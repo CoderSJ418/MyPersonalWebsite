@@ -10,6 +10,8 @@
 
     <div class="home__gap home__gap--tight"></div>
 
+    <HomeReel />
+
     <FeaturedProjects />
 
     <div class="home__gap">
@@ -17,6 +19,11 @@
     </div>
 
     <DeferredHomeSections />
+
+    <!-- M11 隧道过渡：深色段，Featured 与 Goal（宇航员）之间；只做接线，逻辑在 TunnelSection 内。 -->
+    <TunnelSection />
+
+    <AstronautFall />
 
     <!-- Static vignette for depth framing -->
     <div class="home__vignette home__vignette--top" aria-hidden="true"></div>
@@ -34,11 +41,20 @@
  * - 静态背景渐变 + 简单vignette
  */
 import { defineAsyncComponent } from 'vue'
+import AstronautFall from '@/components/home/AstronautFall.vue'
 import FeaturedProjects from '@/components/home/FeaturedProjects.vue'
 import HeroSection from '@/components/home/HeroSection.vue'
 import HomeMotionShowcase from '@/components/home/HomeMotionShowcase.vue'
+import HomeReel from '@/components/home/HomeReel.vue'
 import SEOHead from '@/components/common/SEOHead.vue'
+import TunnelSection from '@/components/home/TunnelSection.vue'
 import { personStructuredData } from '@/utils/structuredData'
+import { useHomeScrollSections } from '@/composables/useHomeScrollSections'
+
+// M3 首页四段滚动编排：Hero → Reel → Featured → Goal（AstronautFall 收尾）。
+// 只做编排接线：标题区入场 + .home 浅色 tint 切换；逻辑全在 composable 里。
+// 不改已有结构与文案；不碰宇航员、M2 3D 主视觉与 10 个已落地模块。
+useHomeScrollSections()
 
 // Projects 是首页核心转化路径，必须先参与布局，避免下方观察点在异步占位前误触发。
 const DeferredHomeSections = defineAsyncComponent(() => import('@/components/home/DeferredHomeSections.vue'))
@@ -62,6 +78,26 @@ const DeferredHomeSections = defineAsyncComponent(() => import('@/components/hom
   color: var(--us-text-primary);
   padding-top: var(--us-header-height);
   overflow-x: hidden;
+}
+
+/* ── M3 四段色调：只在 .home 上叠一层极淡浅色 tint（现有 --us-* token，
+   不新造色值；Goal 段无 tint——宇航员深色段是全站唯一深色大段，归它自己）── */
+.home.home--tint-hero {
+  background-image:
+    linear-gradient(180deg, var(--us-accent-subtle), transparent 45%),
+    linear-gradient(180deg, var(--us-bg-start) 0%, var(--us-bg-end) 100%);
+}
+
+.home.home--tint-reel {
+  background-image:
+    linear-gradient(180deg, var(--us-light-warm), transparent 45%),
+    linear-gradient(180deg, var(--us-bg-start) 0%, var(--us-bg-end) 100%);
+}
+
+.home.home--tint-featured {
+  background-image:
+    linear-gradient(180deg, var(--us-light-cool), transparent 45%),
+    linear-gradient(180deg, var(--us-bg-start) 0%, var(--us-bg-end) 100%);
 }
 
 /* ── Section Spacing ── */

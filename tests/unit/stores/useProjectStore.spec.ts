@@ -33,4 +33,14 @@ describe('useProjectStore', () => {
     await store.loadProjects()
     expect(store.loading).toBe(false)
   })
+
+  it('resolves the next project in display order, wrapping at the end', () => {
+    const store = useProjectStore()
+    // 展示顺序（order 升序）：6 → 4 → 5 → 1 → 2 → 3 → 循环回 6
+    expect(store.getNextProject('6')?.id).toBe('4')
+    expect(store.getNextProject('4')?.id).toBe('5')
+    expect(store.getNextProject('5')?.id).toBe('1')
+    expect(store.getNextProject('3')?.id).toBe('6')
+    expect(store.getNextProject('missing')).toBeNull()
+  })
 })

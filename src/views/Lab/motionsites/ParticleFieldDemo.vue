@@ -13,6 +13,7 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { useRenderQuality } from '@/composables/useRenderQuality'
 import type { LabParams } from '@/types/lab'
 import type { MotionSceneRuntime } from '@/types/motionScene'
 
@@ -24,10 +25,11 @@ const num=(key:string,fallback:number)=>typeof props.params[key]==='number'?Numb
 const handlePointer=(event:PointerEvent)=>{if(!(event.currentTarget instanceof HTMLElement)||event.pointerType==='touch')return;const r=event.currentTarget.getBoundingClientRect();pointer.x=event.clientX-r.left;pointer.y=event.clientY-r.top;pointer.active=true}
 const resetPointer=()=>{pointer.active=false}
 
+const { pixelRatioFor } = useRenderQuality()
 onMounted(()=>{
   const shell=shellRef.value,canvas=canvasRef.value;if(!shell||!canvas)return
   const ctx=canvas.getContext('2d');if(!ctx)return
-  const rebuild=()=>{const ratio=Math.min(devicePixelRatio||1,1.7);canvas.width=Math.max(1,Math.floor(shell.clientWidth*ratio));canvas.height=Math.max(1,Math.floor(shell.clientHeight*ratio));canvas.style.width=`${shell.clientWidth}px`;canvas.style.height=`${shell.clientHeight}px`;ctx.setTransform(ratio,0,0,ratio,0,0);const count=Math.round(num('density',82));particles=Array.from({length:count},(_,i)=>({x:Math.random()*shell.clientWidth,y:Math.random()*shell.clientHeight,px:0,py:0,vx:(Math.random()-.5)*.18,vy:(Math.random()-.5)*.18,seed:i*.73}))}
+  const rebuild=()=>{const ratio=pixelRatioFor(shell.clientWidth,shell.clientHeight);canvas.width=Math.max(1,Math.floor(shell.clientWidth*ratio));canvas.height=Math.max(1,Math.floor(shell.clientHeight*ratio));canvas.style.width=`${shell.clientWidth}px`;canvas.style.height=`${shell.clientHeight}px`;ctx.setTransform(ratio,0,0,ratio,0,0);const count=Math.round(num('density',82));particles=Array.from({length:count},(_,i)=>({x:Math.random()*shell.clientWidth,y:Math.random()*shell.clientHeight,px:0,py:0,vx:(Math.random()-.5)*.18,vy:(Math.random()-.5)*.18,seed:i*.73}))}
   observer=new ResizeObserver(rebuild);observer.observe(shell);rebuild()
   const tick=(time:number)=>{
     const w=shell.clientWidth,h=shell.clientHeight,speed=num('speed',.62),strength=num('pointerStrength',.78)

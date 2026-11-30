@@ -112,6 +112,18 @@ export const useProjectStore = defineStore('project', () => {
     return (projects.value.find((p) => p.id === id) as ProjectDetail) ?? null
   }
 
+  /**
+   * 下一篇项目：按展示顺序（order 升序，未设 order 的排最后）取当前项目的
+   * 下一个，末尾循环回第一个。供详情页初始化时预取下一篇（M17）。
+   */
+  const getNextProject = (id: string): Project | null => {
+    const ordered = [...projects.value].sort(byDisplayOrder)
+    if (ordered.length <= 1) return null
+    const index = ordered.findIndex((p) => p.id === id)
+    if (index === -1) return null
+    return ordered[(index + 1) % ordered.length] ?? null
+  }
+
   const getRelatedProjects = (id: string) => {
     const currentProject = projects.value.find((p) => p.id === id)
     if (!currentProject) return []
@@ -150,6 +162,7 @@ export const useProjectStore = defineStore('project', () => {
     loadProjectDetail,
     getProjectById,
     getProjectDetail,
+    getNextProject,
     getRelatedProjects,
     filterByCategory,
     filterByTechStack,

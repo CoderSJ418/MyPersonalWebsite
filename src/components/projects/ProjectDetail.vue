@@ -2,6 +2,7 @@
 import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useProjectStore } from '@/stores/useProjectStore'
+import { useProjectPrefetch } from '@/composables/useProjectPrefetch'
 import type { ProjectDetail as ProjectDetailType } from '@/types/project'
 import { getRecruitView, getReaderView } from '@/composables/useProjectProjection'
 import { useViewMode } from '@/composables/useViewMode'
@@ -13,6 +14,7 @@ import ReadingProgress from '@/components/blog/ReadingProgress.vue'
 import ProjectDetailHeader from './ProjectDetailHeader.vue'
 import ProjectDetailContent from './ProjectDetailContent.vue'
 import ProjectDetailRelated from './ProjectDetailRelated.vue'
+import ProjectGallery from './ProjectGallery.vue'
 import ProjectNarrative from './ProjectNarrative.vue'
 import ProjectCaseContext from './ProjectCaseContext.vue'
 import ProjectViewModeSwitch from './ProjectViewModeSwitch.vue'
@@ -20,6 +22,7 @@ import ProjectViewModeSwitch from './ProjectViewModeSwitch.vue'
 const route = useRoute()
 const router = useRouter()
 const projectStore = useProjectStore()
+const { prefetchProjectDetail } = useProjectPrefetch()
 const { viewMode: _viewMode, isRecruit, isReader, switchToRecruit, switchToReader } = useViewMode()
 
 const project = computed<ProjectDetailType | null>(() =>
@@ -28,6 +31,10 @@ const project = computed<ProjectDetailType | null>(() =>
 const loading = computed(() => projectStore.loading)
 const error = computed(() => projectStore.error)
 const relatedProjects = computed(() => projectStore.getRelatedProjects(route.params.id as string))
+/** 下一篇项目：复用 M17 预取的同一顺序（order 升序，末尾循环回第一个）。 */
+const nextProject = computed(() =>
+  project.value ? projectStore.getNextProject(project.value.id) : null
+)
 
 /** Projection: Source → Contract */
 const recruitView = computed(() => (project.value ? getRecruitView(project.value) : null))
@@ -46,11 +53,18 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   ]
 })
 
+/** 详情页初始化时预取下一篇（M17）；与当前页共用同一路由分包时命中模块缓存。 */
+const prefetchNextProject = () => {
+  const next = projectStore.getNextProject(route.params.id as string)
+  if (next) prefetchProjectDetail(next.id)
+}
+
 /** 切换项目时重置为recruit模式 */
 watch(
   () => route.params.id,
   () => {
     switchToRecruit()
+    prefetchNextProject()
   }
 )
 
@@ -73,10 +87,16 @@ const handleRelatedNavigate = (projectId: string) => {
   router.push(`/projects/${projectId}`)
 }
 
+/** 画廊“下一篇”：普通路由跳转，走 M6 wipe 转场。 */
+const handleGalleryNext = (projectId: string) => {
+  router.push(`/projects/${projectId}`)
+}
+
 onMounted(() => {
   if (route.params.id) {
     projectStore.loadProjectDetail(route.params.id as string)
   }
+  prefetchNextProject()
 })
 </script>
 
@@ -116,6 +136,15 @@ onMounted(() => {
     <template v-if="hasNarrative && isReader && readerView">
       <ProjectNarrative :data="readerView" density="reader" />
     </template>
+
+    <!-- 横向画廊（M8）：介绍之后、详情之前；:key 保证切项目时滚动与计时器重置 -->
+    <ProjectGallery
+      v-if="project"
+      :key="project.id"
+      :project="project"
+      :next-project="nextProject"
+      @navigate-next="handleGalleryNext"
+    />
 
     <ProjectViewModeSwitch
       v-if="hasNarrative"

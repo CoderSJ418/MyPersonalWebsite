@@ -13,6 +13,12 @@
         <div class="stripe-divider"></div>
       </div>
 
+      <StackMarquee />
+
+      <div class="home-section-gap">
+        <div class="stripe-divider"></div>
+      </div>
+
       <CTASection />
     </template>
   </div>
@@ -23,6 +29,7 @@ import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 
 const FeaturedBlog = defineAsyncComponent(() => import('@/components/home/FeaturedBlog.vue'))
 const AboutSnapshot = defineAsyncComponent(() => import('@/components/home/AboutSnapshot.vue'))
+const StackMarquee = defineAsyncComponent(() => import('@/components/home/StackMarquee.vue'))
 const CTASection = defineAsyncComponent(() => import('@/components/home/CTASection.vue'))
 
 const triggerRef = ref<HTMLElement | null>(null)

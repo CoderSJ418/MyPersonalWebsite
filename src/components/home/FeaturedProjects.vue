@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useProjectStore } from '@/stores/useProjectStore'
+import { useProjectPrefetch } from '@/composables/useProjectPrefetch'
+import { useCardZoom } from '@/composables/useCardZoom'
+import { useCardReveal } from '@/composables/useCardParallax'
+import CardWallParallax from '@/components/projects/CardWallParallax.vue'
 import { ChevronDown } from 'lucide-vue-next'
 import MagicCardDemo from '@/views/Lab/demos/MagicCardDemo.vue'
 import NumberTickerDemo from '@/views/Lab/demos/NumberTickerDemo.vue'
@@ -15,6 +19,8 @@ interface FeaturedProject {
   title: string
   category?: string
   description: string
+  /** 封面图（store 的 Project 自带；只有真实栅格图才渲染，见 CardWallParallax）。 */
+  coverImage?: string
   techStack: Array<string | { name: string }>
   demoUrl?: string
   liveUrl?: string
@@ -27,6 +33,10 @@ interface FeaturedProject {
 }
 
 const projectStore = useProjectStore()
+const { prefetchProjectDetail } = useProjectPrefetch()
+const { zoomFromClick } = useCardZoom()
+/** M4 滚动浮现：卡片进视口时按 stagger 0.1s 依次轻微浮现（ease.lusion）。 */
+const { registerCard, isRevealed, revealDelayStyle } = useCardReveal()
 
 const expandedId = ref<string | null>(null)
 
@@ -105,6 +115,25 @@ const toggleExpand = (id: string) => {
   expandedId.value = expandedId.value === id ? null : id
 }
 
+/** 悬停精选卡片时预取详情分包（M17）；触摸设备由 composable 内部跳过。 */
+const handleCardMouseEnter = (id: string) => {
+  prefetchProjectDetail(id)
+}
+
+/**
+ * 点“查看详情”：整张卡片 FLIP 放大进详情（M5）。
+ * 用普通 <a> 而不用 RouterLink：RouterLink 的 navigate 先于父级 @click
+ * 执行，拦不住；这里由 zoomFromClick 统一处理修饰键（新标签页放行）
+ * 与 preventDefault，再由 composable 导航。卡片标题区点击仍是展开/收起。
+ */
+const handleDetailClick = (project: FeaturedProject, event: MouseEvent) => {
+  zoomFromClick(
+    { name: 'ProjectDetail', params: { id: project.id } },
+    event,
+    `project-${project.id}`
+  )
+}
+
 onMounted(async () => {
   try {
     await projectStore.loadProjects()
@@ -124,14 +153,31 @@ onMounted(async () => {
 
       <div class="fp__field">
         <MagicCardDemo
-          v-for="project in featuredProjects"
+          v-for="(project, index) in featuredProjects"
           :key="project.id"
+          :ref="(el) => registerCard(el, index)"
           class="fp__card"
+          :class="{
+            'fp__card--reveal': true,
+            'fp__card--revealed': isRevealed(index)
+          }"
+          :style="revealDelayStyle(index)"
+          :data-card-zoom-id="`project-${project.id}`"
           :border-width="1"
           embedded
           data-effect-consumer="magic-card"
           @click="toggleExpand(project.id)"
+          @mouseenter="handleCardMouseEnter(project.id)"
         >
+          <!-- M4 封面槽位：内层元素（视差只动它，卡片根节点不动，M5 FLIP 安全） -->
+          <CardWallParallax
+            mode="cover"
+            :project-id="project.id"
+            :title="project.title"
+            :category="project.category"
+            :cover-image="project.coverImage"
+            :cover-alt="project.title"
+          />
           <button
             type="button"
             class="fp__card-header"
@@ -230,7 +276,11 @@ onMounted(async () => {
                     <path d="M7 17L17 7M17 7H7M17 7V17" />
                   </svg>
                 </a>
-                <RouterLink :to="`/projects/${project.id}`" class="fp__card-link" @click.stop>
+                <a
+                  :href="`/projects/${project.id}`"
+                  class="fp__card-link"
+                  @click.stop="handleDetailClick(project, $event)"
+                >
                   查看详情
                   <svg
                     width="14"
@@ -242,7 +292,7 @@ onMounted(async () => {
                   >
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
-                </RouterLink>
+                </a>
               </div>
             </div>
           </div>
@@ -317,6 +367,39 @@ onMounted(async () => {
   border-radius: var(--radius-xl);
   cursor: pointer;
   overflow: hidden;
+}
+
+/* M4 滚动浮现：进视口时按 stagger 0.1s 依次轻微浮现（ease.lusion 0.7s）。
+   transition-delay 只在未浮现态生效（--reveal-delay 变量），浮现后不再
+   延迟卡片自身的 hover 背景/阴影过渡；只改根节点 opacity/transform，
+   M5 克隆时强制 opacity 1 / transform none，点中途的卡片也安全。 */
+.fp__card--reveal:not(.fp__card--revealed) {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.7s cubic-bezier(0.35, 0, 0, 1),
+    transform 0.7s cubic-bezier(0.35, 0, 0, 1),
+    background var(--us-duration-normal) var(--us-easing),
+    box-shadow var(--us-duration-normal) var(--us-easing);
+  transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms, 0ms;
+}
+
+.fp__card--reveal.fp__card--revealed {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.7s cubic-bezier(0.35, 0, 0, 1),
+    transform 0.7s cubic-bezier(0.35, 0, 0, 1),
+    background var(--us-duration-normal) var(--us-easing),
+    box-shadow var(--us-duration-normal) var(--us-easing);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp__card--reveal:not(.fp__card--revealed) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 .fp__card-header {

@@ -1,0 +1,49 @@
+[
+  {
+    "description": "7 年前端开发经验，Vue 专家，专注于构建高性能、可维护的前端应用。擅长 Vue 3、TypeScript、Vite 等现代化技术栈，有丰富的企业级项目开发经验。",
+    "id": "001",
+    "name": "佘杰",
+    "number": "001",
+    "projects": [
+      "澳斯康生物官网重构项目",
+      "企业后台管理系统"
+    ],
+    "role": "前端开发工程师",
+    "skills": [
+      "Vue.js",
+      "TypeScript",
+      "JavaScript",
+      "Vite"
+    ]
+  },
+  {
+    "description": "正在独立开发原创 3D 游戏 Project Peach Grove：东方田园幻想模拟经营，Unity 6 + URP、Blender、C#，目前处于视觉开发阶段。",
+    "id": "002",
+    "name": "佘杰",
+    "number": "002",
+    "projects": [
+      "Project Peach Grove"
+    ],
+    "role": "独立开发者 · Project Peach Grove",
+    "skills": [
+      "TypeScript",
+      "JavaScript",
+      "Git"
+    ]
+  },
+  {
+    "description": "以“造境实验室”记录 AI、游戏开发与创作过程，长期目标是成为能借助 AI 独立完成产品创造的人。",
+    "id": "003",
+    "name": "佘杰",
+    "number": "003",
+    "projects": [
+      "Project Peach Grove"
+    ],
+    "role": "AI 原生创造者 · 造境实验室",
+    "skills": [
+      "Vue.js",
+      "TypeScript",
+      "Vite"
+    ]
+  }
+]

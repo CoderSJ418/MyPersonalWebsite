@@ -13,6 +13,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
 import { motionColors } from '@/design-system/tokens/motion'
+import { useRenderQuality } from '@/composables/useRenderQuality'
 import type { LabParams } from '@/types/lab'
 import type { MotionSceneRuntime } from '@/types/motionScene'
 
@@ -22,6 +23,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const { pixelRatioFor } = useRenderQuality()
 const shellRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const pointer = { x: 0.5, y: 0.5 }
@@ -110,7 +112,7 @@ onMounted(() => {
   gl.uniform3f(secondaryLoc,secondary[0]??0,secondary[1]??0,secondary[2]??0)
   gl.uniform3f(baseLoc,base[0]??1,base[1]??1,base[2]??1)
 
-  const resize=()=>{if(!gl)return;const ratio=Math.min(window.devicePixelRatio||1,1.8);canvas.width=Math.max(1,Math.floor(shell.clientWidth*ratio));canvas.height=Math.max(1,Math.floor(shell.clientHeight*ratio));gl.viewport(0,0,canvas.width,canvas.height)}
+  const resize=()=>{if(!gl)return;const ratio=pixelRatioFor(shell.clientWidth,shell.clientHeight);canvas.width=Math.max(1,Math.floor(shell.clientWidth*ratio));canvas.height=Math.max(1,Math.floor(shell.clientHeight*ratio));gl.viewport(0,0,canvas.width,canvas.height)}
   observer=new ResizeObserver(resize);observer.observe(shell);resize()
   const variant=props.scene.variant==='ribbon'?0:props.scene.variant==='heat'?1:2
   const tick=(time:number)=>{if(!gl)return;gl.uniform1f(timeLoc,time*.001);gl.uniform2f(resolutionLoc,canvas.width,canvas.height);gl.uniform2f(pointerLoc,pointer.x,pointer.y);gl.uniform1f(speedLoc,numberParam('speed',.4));gl.uniform1f(intensityLoc,numberParam('intensity',.75));gl.uniform1f(scaleLoc,numberParam('scale',1));gl.uniform1i(variantLoc,variant);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);frame=requestAnimationFrame(tick)}

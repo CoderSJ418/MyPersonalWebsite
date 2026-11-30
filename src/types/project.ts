@@ -12,6 +12,19 @@ export interface TechStack {
 }
 
 /**
+ * 项目画廊媒体项（M8 横向画廊的真实媒体接入点）。
+ * 等他补了项目截图/录屏，直接往 projects.json 的项目里加 `gallery` 数组就能用，
+ * 每项 type 为 image（图片）或 video（视频），src 用站内路径；video 可另配 poster。
+ * 未配 gallery 的项目，画廊显示渐变 + 项目名占位，不伪造截图。
+ */
+export interface ProjectGalleryItem {
+  type: 'image' | 'video'
+  src: string
+  alt: string
+  poster?: string
+}
+
+/**
  * 项目信息
  */
 export interface Project {
@@ -28,6 +41,7 @@ export interface Project {
   demoUrl?: string
   liveUrl?: string
   githubUrl?: string
+  gallery?: ProjectGalleryItem[]
   order?: number
   createdAt: string
   updatedAt: string
@@ -215,4 +229,19 @@ export interface SkillCategory {
 export interface SkillRadarData {
   name: string
   value: number
+}
+
+/**
+ * About 角色切换器的一面（M9）
+ * 独立开发者的三面角色，不是团队成员；数据在 `about-roles.json`，
+ * 描述只用已核实事实（personal-info / skills / projects / 项目记录）。
+ */
+export interface AboutRole {
+  id: string
+  number: string
+  name: string
+  role: string
+  description: string
+  skills: string[]
+  projects: string[]
 }

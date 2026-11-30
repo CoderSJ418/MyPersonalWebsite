@@ -17,7 +17,7 @@
        REMOVED: Light Field Fadeout (::before/::after)
        REMOVED: Depth Fade (translateZ + tier opacity)
        REMOVED: Ambient Transition (radial gradient) -->
-  <footer class="sf">
+  <footer id="site-footer" class="sf">
     <!-- Effect 1: Spatial Dissolve — top soft blend -->
     <div class="sf__dissolve-top" aria-hidden="true"></div>
 
@@ -109,12 +109,17 @@ v-if="contact.social.twitter" :href="contact.social.twitter" target="_blank"
             </a>
           </div>
         </div>
+
+        <!-- Newsletter — M14 页脚订阅（后端未配置时如实提示尚未开通） -->
+        <NewsletterSubscribe />
       </div>
 
       <!-- Bottom — Copyright + Tech badges (tier-4, farthest) -->
       <div class="sf__bottom">
         <p class="sf__copyright">&copy; {{ currentYear }} 佘杰. All rights reserved.</p>
         <button type="button" class="sf__privacy" @click="openAnalyticsPreferences">统计偏好</button>
+        <!-- M12 音频开关：默认关闭，用户手动开启才出声 -->
+        <AudioToggle />
         <div class="sf__tech">
           <span class="sf__tech-chip">
             <Zap class="w-3 h-3" />
@@ -139,6 +144,8 @@ import { computed, onMounted, ref } from 'vue'
 import contactInfo from '@/assets/data/contact-info.json'
 import { useSpringPhysics } from '@/composables/useSpringPhysics'
 import { openAnalyticsPreferences } from '@/services/privacyAnalytics'
+import NewsletterSubscribe from '@/components/common/NewsletterSubscribe.vue'
+import AudioToggle from '@/components/common/AudioToggle.vue'
 import { Mail, MapPin, Zap, Palette, Monitor } from 'lucide-vue-next'
 
 const contact = contactInfo
@@ -261,7 +268,7 @@ onMounted(() => {
 
 .sf__main {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr 1fr 1.4fr;
   gap: var(--us-space-12);
   margin-bottom: var(--us-space-10);
   padding-bottom: var(--us-space-10);

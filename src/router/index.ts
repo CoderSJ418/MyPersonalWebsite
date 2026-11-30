@@ -15,6 +15,12 @@ NProgress.configure({
     '<div class="bar" role="progressbar" aria-label="页面加载进度"><div class="peg"></div></div><div class="spinner" role="status"><div class="spinner-icon"></div></div>'
 })
 
+/**
+ * 项目详情页懒加载入口。路由记录与项目预取（M17，useProjectPrefetch）
+ * 共用同一个 import，预取命中的就是路由分包，不另起加载方式。
+ */
+export const loadProjectDetailView = () => import('@/views/ProjectDetail.vue')
+
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -37,10 +43,12 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/projects/:id',
     name: 'ProjectDetail',
-    component: () => import('@/views/ProjectDetail.vue'),
+    component: loadProjectDetailView,
     meta: {
       title: '项目详情',
-      description: '项目职责、工程挑战、技术方案与可验证成果'
+      description: '项目职责、工程挑战、技术方案与可验证成果',
+      // 卡片放大进详情（M5）时 wipe 走 1.5s；其余导航仍走默认 1.0s。
+      wipeDuration: 1500
     },
     props: true
   },
@@ -89,7 +97,9 @@ const routes: RouteRecordRaw[] = [
     props: true,
     meta: {
       title: 'MotionSites 效果复刻',
-      description: '基于 MotionSites 公开预览原创实现的可运行 Three.js、Canvas、Shader 与 DOM Motion 实验'
+      description: '基于 MotionSites 公开预览原创实现的可运行 Three.js、Canvas、Shader 与 DOM Motion 实验',
+      // 卡片放大进工作台（M5）时 wipe 走 1.5s；其余导航仍走默认 1.0s。
+      wipeDuration: 1500
     }
   },
   {

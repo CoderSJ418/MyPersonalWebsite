@@ -11,6 +11,8 @@ import personalInfoData from '@/assets/data/personal-info.json'
 import skillsData from '@/assets/data/skills.json'
 import type { PersonalInfo, Skill } from '@/types/project'
 import { useStripeScrollAnimation } from '@/composables/useStripeScrollAnimation'
+import AboutParticles from '@/components/home/AboutParticles.vue'
+import AboutRoleSwitcher from '@/components/home/AboutRoleSwitcher.vue'
 
 const personalInfo = computed<PersonalInfo>(() => personalInfoData as PersonalInfo)
 const skills = computed<Skill[]>(() => skillsData as Skill[])
@@ -47,6 +49,8 @@ onUnmounted(() => {
     <div class="stripe-orb-extra stripe-orb-extra--violet" style="bottom:10%;right:-5%;" aria-hidden="true"></div>
     <div class="as__container">
       <div class="as__panel stripe-card vs-light-surface stripe-border stripe-border--animated">
+        <!-- M9：粒子地形在面板背后（absolute + pointer-events: none），不挡文字 -->
+        <AboutParticles />
         <div class="as__content">
           <div class="as__left">
             <h2 class="as__title">关于我</h2>
@@ -64,6 +68,10 @@ onUnmounted(() => {
               }}</span>
             </div>
           </div>
+        </div>
+        <!-- M9：角色切换器（DOM 档），在面板内 bio/技能下方 -->
+        <div class="as__roles">
+          <AboutRoleSwitcher />
         </div>
       </div>
     </div>
@@ -116,6 +124,14 @@ onUnmounted(() => {
 
 .as__panel:active {
   transform: translateY(var(--us-lift-sm)) scale(0.95);
+}
+
+/* ── M9 角色切换器区（面板内，压在粒子 canvas 之上） ── */
+.as__roles {
+  position: relative;
+  z-index: var(--z-local);
+  padding: var(--us-space-5);
+  border-top: 1px solid var(--us-border);
 }
 
 /* ── Content ── */
@@ -260,6 +276,10 @@ onUnmounted(() => {
     gap: var(--us-space-4);
   }
 
+  .as__roles {
+    padding: var(--us-space-5) var(--us-space-8) var(--us-space-8);
+  }
+
   .as__skill {
     padding: var(--us-space-1) var(--us-space-4);
   }
@@ -275,6 +295,10 @@ onUnmounted(() => {
     align-items: flex-start;
     padding: var(--us-space-10) var(--us-space-10);
     gap: var(--us-space-12);
+  }
+
+  .as__roles {
+    padding: var(--us-space-5) var(--us-space-10) var(--us-space-10);
   }
 
   .as__left {

@@ -3,7 +3,7 @@
     class="relative isolate overflow-hidden bg-white px-4 pb-20 pt-32 sm:px-6 sm:pb-28 sm:pt-40"
     data-effect-consumer="shader-ribbon"
   >
-    <HeroMotionScene />
+    <HomeHero3D />
     <div
       class="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/75 to-transparent"
       aria-hidden="true"
@@ -57,7 +57,7 @@ import { useRouter } from 'vue-router'
 
 import CTA from '@/components/ui/CTA.vue'
 import { trackLabAnalytics } from '@/services/privacyAnalytics'
-import HeroMotionScene from '@/components/home/HeroMotionScene.vue'
+import HomeHero3D from '@/components/home/HomeHero3D.vue'
 
 const router = useRouter()
 

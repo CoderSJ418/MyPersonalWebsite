@@ -1,0 +1,32 @@
+{
+  "1": {
+    "bg": "#1D4ED8",
+    "text": "#EFF6FF",
+    "shadow": 0.9
+  },
+  "2": {
+    "bg": "#0F766E",
+    "text": "#F0FDFA",
+    "shadow": 0.85
+  },
+  "3": {
+    "bg": "#6D28D9",
+    "text": "#F5F3FF",
+    "shadow": 0.85
+  },
+  "4": {
+    "bg": "#1F2937",
+    "text": "#F9FAFB",
+    "shadow": 0.9
+  },
+  "5": {
+    "bg": "#B45309",
+    "text": "#FFFBEB",
+    "shadow": 0.8
+  },
+  "6": {
+    "bg": "#3F6212",
+    "text": "#F7FEE7",
+    "shadow": 0.85
+  }
+}

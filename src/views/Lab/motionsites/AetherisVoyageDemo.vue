@@ -22,6 +22,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
 
+import { useRenderQuality } from '@/composables/useRenderQuality'
 import type { LabParams } from '@/types/lab'
 import type { MotionSceneRuntime } from '@/types/motionScene'
 
@@ -50,6 +51,7 @@ const compileShader = (context: WebGLRenderingContext, type: number, source: str
   return context.getShaderParameter(shader, context.COMPILE_STATUS) ? shader : null
 }
 
+const { pixelRatioFor } = useRenderQuality()
 onMounted(() => {
   const shell = shellRef.value
   const canvas = canvasRef.value
@@ -85,7 +87,7 @@ onMounted(() => {
 
   const resize = () => {
     if (!gl) return
-    const ratio = Math.min(devicePixelRatio || 1, 1.7)
+    const ratio = pixelRatioFor(shell.clientWidth, shell.clientHeight)
     canvas.width = Math.max(1, Math.floor(shell.clientWidth * ratio))
     canvas.height = Math.max(1, Math.floor(shell.clientHeight * ratio))
     gl.viewport(0, 0, canvas.width, canvas.height)

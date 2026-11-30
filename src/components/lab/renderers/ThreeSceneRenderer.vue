@@ -21,6 +21,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import * as THREE from 'three'
 
 import { motionColors } from '@/design-system/tokens/motion'
+import { useRenderQuality } from '@/composables/useRenderQuality'
 import type { LabParams } from '@/types/lab'
 import type { MotionSceneRuntime } from '@/types/motionScene'
 
@@ -30,6 +31,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const { pixelRatioFor } = useRenderQuality()
 const shellRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const pointer = { x: 0, y: 0 }
@@ -136,7 +138,7 @@ onMounted(() => {
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100)
   camera.position.set(0, 0, 5.2)
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8))
+  renderer.setPixelRatio(pixelRatioFor(shell.clientWidth, shell.clientHeight))
 
   scene.add(new THREE.HemisphereLight(motionColors.panel, motionColors.line, 2.2))
   const light = new THREE.DirectionalLight(motionColors.panel, 3.5)
@@ -153,6 +155,7 @@ onMounted(() => {
     if (!renderer || !shell) return
     const width = Math.max(1, shell.clientWidth)
     const height = Math.max(1, shell.clientHeight)
+    renderer.setPixelRatio(pixelRatioFor(width, height))
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()

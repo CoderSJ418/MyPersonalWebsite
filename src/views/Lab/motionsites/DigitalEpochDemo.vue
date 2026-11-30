@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import * as THREE from 'three'
+import { useRenderQuality } from '@/composables/useRenderQuality'
 import type { LabParams } from '@/types/lab'
 import type { MotionSceneRuntime } from '@/types/motionScene'
 
@@ -48,6 +49,7 @@ const roundedSquare = () => {
   return new THREE.ExtrudeGeometry(shape, { depth: 0.28, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.1, bevelSegments: 6 })
 }
 
+const { pixelRatioFor } = useRenderQuality()
 onMounted(() => {
   const shell = shellRef.value, canvas = canvasRef.value
   if (!shell || !canvas) return
@@ -56,7 +58,7 @@ onMounted(() => {
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 50)
   camera.position.set(0, 0, 6)
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7))
+  renderer.setPixelRatio(pixelRatioFor(shell.clientWidth, shell.clientHeight))
   root = new THREE.Group(); root.position.x = 1.35; scene.add(root)
   const core = new THREE.Mesh(roundedSquare(), new THREE.MeshPhysicalMaterial({ color: '#2563eb', roughness: 0.2, metalness: 0.08, clearcoat: 1 }))
   core.geometry.center(); core.rotation.set(-0.62, 0.42, 0.78); root.add(core)
@@ -66,7 +68,7 @@ onMounted(() => {
   })
   scene.add(new THREE.HemisphereLight('#ffffff', '#bfdbfe', 2.4))
   const light = new THREE.DirectionalLight('#ffffff', 4); light.position.set(4, 4, 5); scene.add(light)
-  const resize = () => { if (!renderer) return; renderer.setSize(shell.clientWidth, shell.clientHeight, false); camera.aspect = shell.clientWidth / Math.max(1, shell.clientHeight); camera.updateProjectionMatrix() }
+  const resize = () => { if (!renderer) return; renderer.setPixelRatio(pixelRatioFor(shell.clientWidth, shell.clientHeight)); renderer.setSize(shell.clientWidth, shell.clientHeight, false); camera.aspect = shell.clientWidth / Math.max(1, shell.clientHeight); camera.updateProjectionMatrix() }
   observer = new ResizeObserver(resize); observer.observe(shell); resize()
   const tick = (time: number) => {
     if (!renderer || !root) return

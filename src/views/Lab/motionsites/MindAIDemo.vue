@@ -8,6 +8,7 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { useRenderQuality } from '@/composables/useRenderQuality'
 import type { LabParams } from '@/types/lab'
 import type { MotionSceneRuntime } from '@/types/motionScene'
 
@@ -20,12 +21,13 @@ const num=(key:string,fallback:number)=>typeof props.params[key]==='number'?Numb
 const compile=(ctx:WebGLRenderingContext,type:number,src:string)=>{const sh=ctx.createShader(type);if(!sh)return null;ctx.shaderSource(sh,src);ctx.compileShader(sh);return ctx.getShaderParameter(sh,ctx.COMPILE_STATUS)?sh:null}
 const handlePointer=(e:PointerEvent)=>{if(!(e.currentTarget instanceof HTMLElement)||e.pointerType==='touch')return;const r=e.currentTarget.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width;pointer.y=1-(e.clientY-r.top)/r.height}
 const resetPointer=()=>{pointer.x=.5;pointer.y=.5}
+const { pixelRatioFor } = useRenderQuality()
 onMounted(()=>{
   const shell=shellRef.value,canvas=canvasRef.value;if(!shell||!canvas)return;gl=canvas.getContext('webgl');if(!gl)return
   const vs=compile(gl,gl.VERTEX_SHADER,vertex),fs=compile(gl,gl.FRAGMENT_SHADER,fragment);if(!vs||!fs)return;const program=gl.createProgram();if(!program)return;gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.useProgram(program)
   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const pos=gl.getAttribLocation(program,'aPosition');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0)
   const time=gl.getUniformLocation(program,'uTime'),speed=gl.getUniformLocation(program,'uSpeed'),intensity=gl.getUniformLocation(program,'uIntensity'),scale=gl.getUniformLocation(program,'uScale'),resolution=gl.getUniformLocation(program,'uResolution'),mouse=gl.getUniformLocation(program,'uPointer')
-  const resize=()=>{if(!gl)return;const ratio=Math.min(devicePixelRatio||1,1.7);canvas.width=Math.max(1,Math.floor(shell.clientWidth*ratio));canvas.height=Math.max(1,Math.floor(shell.clientHeight*ratio));gl.viewport(0,0,canvas.width,canvas.height)};observer=new ResizeObserver(resize);observer.observe(shell);resize()
+  const resize=()=>{if(!gl)return;const ratio=pixelRatioFor(shell.clientWidth,shell.clientHeight);canvas.width=Math.max(1,Math.floor(shell.clientWidth*ratio));canvas.height=Math.max(1,Math.floor(shell.clientHeight*ratio));gl.viewport(0,0,canvas.width,canvas.height)};observer=new ResizeObserver(resize);observer.observe(shell);resize()
   const tick=(now:number)=>{if(!gl)return;gl.uniform1f(time,now*.001);gl.uniform1f(speed,num('speed',.42));gl.uniform1f(intensity,num('intensity',.95));gl.uniform1f(scale,num('scale',1.15));gl.uniform2f(resolution,canvas.width,canvas.height);gl.uniform2f(mouse,pointer.x,pointer.y);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick)
 })
 onUnmounted(()=>{cancelAnimationFrame(frame);observer?.disconnect();gl=null})

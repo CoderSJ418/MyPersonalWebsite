@@ -20,6 +20,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
 import { motionCanvasColors } from '@/design-system/tokens/motion'
+import { useRenderQuality } from '@/composables/useRenderQuality'
 import type { LabParams } from '@/types/lab'
 import type { MotionSceneRuntime } from '@/types/motionScene'
 
@@ -29,6 +30,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const { pixelRatioFor, particleScale } = useRenderQuality()
 const shellRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const pointer = { x: 0.5, y: 0.5, active: false }
@@ -55,7 +57,7 @@ const resetPointer = () => {
 }
 
 const drawParticles = (context: CanvasRenderingContext2D, width: number, height: number, time: number) => {
-  const density = Math.round(numberParam('density', 48))
+  const density = Math.round(numberParam('density', 48) * particleScale.value)
   const speed = numberParam('speed', 0.6)
   const strength = numberParam('pointerStrength', 0.5)
   const px = pointer.x * width
@@ -90,7 +92,7 @@ const drawParticles = (context: CanvasRenderingContext2D, width: number, height:
 }
 
 const drawNetwork = (context: CanvasRenderingContext2D, width: number, height: number, time: number) => {
-  const density = Math.max(12, Math.round(numberParam('density', 36) / 3))
+  const density = Math.max(12, Math.round((numberParam('density', 36) * particleScale.value) / 3))
   const speed = numberParam('speed', 0.55)
   const nodes = Array.from({ length: density }, (_, index) => ({
     x: width * (0.08 + (((index * 37) % 89) / 100)),
@@ -132,7 +134,7 @@ const drawFilmstrip = (
   time: number
 ) => {
   const speed = numberParam('speed', 0.9)
-  const density = Math.max(8, Math.round(numberParam('density', 18) / 2))
+  const density = Math.max(8, Math.round((numberParam('density', 18) * particleScale.value) / 2))
   for (let index = 0; index < density; index += 1) {
     const lane = index % 3
     const cardWidth = width * (0.2 + lane * 0.025)
@@ -162,7 +164,7 @@ onMounted(() => {
   if (!context) return
 
   const resize = () => {
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.8)
+    const ratio = pixelRatioFor(shell.clientWidth, shell.clientHeight)
     canvas.width = Math.max(1, Math.floor(shell.clientWidth * ratio))
     canvas.height = Math.max(1, Math.floor(shell.clientHeight * ratio))
     canvas.style.width = `${shell.clientWidth}px`

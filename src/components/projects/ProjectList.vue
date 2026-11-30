@@ -6,15 +6,18 @@
  * 新增: useScrollReveal composable 集成
  */
 import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
 import { Search, X } from 'lucide-vue-next'
 import { useProjectStore } from '@/stores/useProjectStore'
+import { useProjectPrefetch } from '@/composables/useProjectPrefetch'
+import { useCardZoom } from '@/composables/useCardZoom'
 import ContentCard from '@/components/common/ContentCard.vue'
+import CardWallParallax from '@/components/projects/CardWallParallax.vue'
 import { useScrollReveal } from '@/composables/useScrollReveal'
 import type { Project } from '@/types/project'
 
-const router = useRouter()
 const projectStore = useProjectStore()
+const { prefetchProjectDetail } = useProjectPrefetch()
+const { zoomTo } = useCardZoom()
 
 const filteredProjects = computed(() => projectStore.filteredProjects)
 const loading = computed(() => projectStore.loading)
@@ -28,8 +31,20 @@ const clearSearch = () => {
   projectStore.searchProjects('')
 }
 
+/**
+ * 点卡片：FLIP 放大进详情（M5）。zoomTo 内部已做导航（减少动态 /
+ * 转场中 / 量不到卡片时退回普通 router.push），返回时反向收回。
+ */
 const handleProjectClick = (project: Project) => {
-  router.push({ name: 'ProjectDetail', params: { id: project.id } })
+  const cardEl = document.querySelector<HTMLElement>(
+    `[data-card-zoom-id="project-${project.id}"]`
+  )
+  zoomTo({ name: 'ProjectDetail', params: { id: project.id } }, cardEl, `project-${project.id}`)
+}
+
+/** 悬停卡片时预取详情分包（M17）；触摸设备由 composable 内部跳过。 */
+const handleProjectMouseEnter = (project: Project) => {
+  prefetchProjectDetail(project.id)
 }
 
 const gridRef = ref<HTMLElement | null>(null)
@@ -102,14 +117,26 @@ onUnmounted(() => {
 
     <!-- 项目列表 -->
     <div v-else ref="gridRef" class="project-list__grid">
-      <ContentCard
-v-for="project in filteredProjects" :key="project.id" variant="project"
-        :cover-image="project.coverImage" :cover-alt="project.title" :title="project.title"
-        :description="project.description" :tags="project.techStack.map(t => t.name)" :max-tags="4"
-        :featured="project.featured" :year="project.createdAt ? String(new Date(project.createdAt).getFullYear()) : ''"
-        :link-url="project.demoUrl || project.liveUrl || ''" link-label="查看详情" :href="`/projects/${project.id}`"
-        class="vs-reveal vs-reveal--stagger" @click="handleProjectClick(project)"
-        @tag-click="(tag: string) => projectStore.searchProjects(tag)" />
+      <!-- M4：整卡 wrapper（视差 + 项目配色作用在外层 div 上；ContentCard 根节点
+           不动，M5 FLIP 量根节点 rect 不受影响；滚动浮现仍走既有的 useScrollReveal） -->
+      <CardWallParallax
+        v-for="project in filteredProjects"
+        :key="project.id"
+        mode="wrap"
+        :project-id="project.id"
+        :title="project.title"
+      >
+        <ContentCard
+          variant="project"
+          :cover-image="project.coverImage" :cover-alt="project.title" :title="project.title"
+          :description="project.description" :tags="project.techStack.map(t => t.name)" :max-tags="4"
+          :featured="project.featured" :year="project.createdAt ? String(new Date(project.createdAt).getFullYear()) : ''"
+          :link-url="project.demoUrl || project.liveUrl || ''" link-label="查看详情" :href="`/projects/${project.id}`"
+          :data-card-zoom-id="`project-${project.id}`"
+          class="vs-reveal vs-reveal--stagger" @click="handleProjectClick(project)"
+          @mouseenter="handleProjectMouseEnter(project)"
+          @tag-click="(tag: string) => projectStore.searchProjects(tag)" />
+      </CardWallParallax>
     </div>
   </div>
 </template>

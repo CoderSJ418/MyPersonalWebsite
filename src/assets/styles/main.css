@@ -166,6 +166,10 @@
     /* Fixed header */
     --z-header-elevated: 110;
     /* Header dropdowns/menus */
+    --z-route-wipe: 200;
+    /* Route wipe transition overlay (above header, below dropdowns/modals) */
+    --z-preloader: 2000;
+    /* First-screen preloader overlay (above toasts, below custom cursor) */
     --z-dropdown: 1000;
     /* Dropdown menus */
     --z-sticky-filter: 1020;

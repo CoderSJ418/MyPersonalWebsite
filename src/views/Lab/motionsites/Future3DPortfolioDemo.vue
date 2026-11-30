@@ -14,6 +14,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import * as THREE from 'three'
+import { useRenderQuality } from '@/composables/useRenderQuality'
 import type { LabParams } from '@/types/lab'
 import type { MotionSceneRuntime } from '@/types/motionScene'
 
@@ -42,11 +43,12 @@ const handlePointer = (event: PointerEvent) => {
 }
 const resetPointer = () => { pointer.x = 0; pointer.y = 0 }
 
+const { pixelRatioFor } = useRenderQuality()
 onMounted(() => {
   const shell = shellRef.value, canvas = canvasRef.value; if (!shell || !canvas) return
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#050505'); scene.fog = new THREE.Fog('#050505', 5, 12)
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 30); camera.position.set(0, 0, 5.8)
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7))
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); renderer.setPixelRatio(pixelRatioFor(shell.clientWidth, shell.clientHeight))
   root = new THREE.Group(); scene.add(root)
   const layout = [[-1.65,0.7,-1.7,-0.28],[0.2,0.1,0,0.08],[1.55,0.82,-1.1,0.28],[-0.9,-1.05,-2.2,-0.12]]
   layout.forEach((v,index) => {
@@ -57,7 +59,7 @@ onMounted(() => {
   const stars = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color:'#64748b', size:0.018 }))
   const positions = new Float32Array(240 * 3); for(let i=0;i<positions.length;i+=3){positions[i]=(Math.random()-.5)*10;positions[i+1]=(Math.random()-.5)*6;positions[i+2]=-Math.random()*7}
   stars.geometry.setAttribute('position', new THREE.BufferAttribute(positions,3)); scene.add(stars)
-  const resize=()=>{if(!renderer)return;renderer.setSize(shell.clientWidth,shell.clientHeight,false);camera.aspect=shell.clientWidth/Math.max(1,shell.clientHeight);camera.updateProjectionMatrix()}
+  const resize=()=>{if(!renderer)return;renderer.setPixelRatio(pixelRatioFor(shell.clientWidth,shell.clientHeight));renderer.setSize(shell.clientWidth,shell.clientHeight,false);camera.aspect=shell.clientWidth/Math.max(1,shell.clientHeight);camera.updateProjectionMatrix()}
   observer=new ResizeObserver(resize);observer.observe(shell);resize()
   const tick=(time:number)=>{if(!renderer||!root)return;const speed=num('speed',.3),depth=num('depth',1.3),strength=num('pointerStrength',.42);root.position.z=(depth-1)*-.25;root.rotation.y+=(pointer.x*strength*.18-root.rotation.y)*.025;root.rotation.x+=(-pointer.y*strength*.1-root.rotation.x)*.025;root.position.y=Math.sin(time*.00035*speed)*.08;renderer.render(scene,camera);frame=requestAnimationFrame(tick)}
   frame=requestAnimationFrame(tick)

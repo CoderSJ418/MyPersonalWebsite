@@ -28,6 +28,14 @@ stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
             </svg>
           </button>
 
+          <!-- 菜单面板 - 桌面端 -->
+          <button
+            ref="panelButtonRef" class="header__action-btn header__panel-btn" :aria-expanded="isPanelOpen"
+            aria-controls="side-menu-panel" aria-haspopup="dialog" :aria-label="isPanelOpen ? '关闭菜单面板' : '打开菜单面板'"
+            @click="openPanel">
+            菜单
+          </button>
+
           <!-- 汉堡菜单 - 移动端 -->
           <button
 ref="menuButtonRef" class="header__action-btn header__menu-btn" :aria-expanded="isMenuOpen"
@@ -75,6 +83,9 @@ stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
       </div>
     </div>
 
+    <!-- 右侧菜单面板（桌面端；移动端仍用上方抽屉菜单） -->
+    <SideMenuPanel :open="isPanelOpen" :items="navItems" @close="closePanel" />
+
     <!-- 搜索模态框 -->
     <SearchModal v-if="searchStore.isOpen" />
   </header>
@@ -85,6 +96,7 @@ import { ref, onMounted, onUnmounted, watch, nextTick, defineAsyncComponent } fr
 import { useRoute } from 'vue-router'
 import { trackLabAnalytics } from '@/services/privacyAnalytics'
 import { useSearchStore } from '@/stores/useSearchStore'
+import SideMenuPanel from '@/components/common/SideMenuPanel.vue'
 // SearchModal 懒加载 — 仅在用户触发搜索时加载，避免引入 useBlogStore→blogLoader→yaml-parser 依赖链阻塞首屏
 const SearchModal = defineAsyncComponent(() => import('@/components/common/SearchModal.vue'))
 
@@ -92,17 +104,24 @@ const route = useRoute()
 const searchStore = useSearchStore()
 const isScrolled = ref(false)
 const isMenuOpen = ref(false)
+const isPanelOpen = ref(false)
 
 // Refs for focus management
 const menuButtonRef = ref<HTMLButtonElement | null>(null)
+const panelButtonRef = ref<HTMLButtonElement | null>(null)
 const mobileMenuRef = ref<HTMLElement | null>(null)
 const searchBtnRef = ref<HTMLButtonElement | null>(null)
 const navLinkRefs = ref<(HTMLAnchorElement | null)[]>([])
 
 // Helper to collect nav link refs
+// :ref on RouterLink resolves to the component instance, not the <a> element.
+// Unwrap $el so the focus trap gets real DOM nodes; otherwise .focus() throws
+// and the Tab-trap comparisons against document.activeElement never match.
 const setNavLinkRef = (el: unknown, index: number) => {
-  if (el) {
-    navLinkRefs.value[index] = el as HTMLAnchorElement
+  if (!el) return
+  const node = (el as { $el?: unknown }).$el ?? el
+  if (node instanceof HTMLAnchorElement) {
+    navLinkRefs.value[index] = node
   }
 }
 
@@ -185,11 +204,29 @@ const openMenu = () => {
 }
 
 // 关闭菜单
-const closeMenu = () => {
+const closeMenu = (restoreFocus = true) => {
   isMenuOpen.value = false
   // Return focus to menu button
+  if (restoreFocus) {
+    nextTick(() => {
+      menuButtonRef.value?.focus()
+    })
+  }
+}
+
+// 打开右侧菜单面板（仅桌面端；移动端仍用抽屉菜单，不与面板并存）
+const openPanel = () => {
+  if (!window.matchMedia('(min-width: 769px)').matches) return
+  if (isMenuOpen.value) closeMenu(false)
+  isPanelOpen.value = true
+}
+
+// 关闭右侧菜单面板
+const closePanel = () => {
+  isPanelOpen.value = false
+  // Return focus to panel button
   nextTick(() => {
-    menuButtonRef.value?.focus()
+    panelButtonRef.value?.focus()
   })
 }
 
@@ -233,6 +270,12 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
   if (e.key === 'Escape' && isMenuOpen.value) {
     e.preventDefault()
     closeMenu()
+  }
+
+  // ESC 关闭右侧菜单面板
+  if (e.key === 'Escape' && isPanelOpen.value) {
+    e.preventDefault()
+    closePanel()
   }
 }
 
@@ -406,6 +449,21 @@ onUnmounted(() => {
 
 .header__menu-btn {
   display: none;
+}
+
+/* 菜单面板入口 — 仅桌面端显示（与横排导航同一断点，移动端用抽屉菜单） */
+.header__panel-btn {
+  display: none;
+  width: auto;
+  padding: 0 var(--us-space-4);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+@media (min-width: 769px) {
+  .header__panel-btn {
+    display: flex;
+  }
 }
 
 /* 遮罩层 */

@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 
+import { useRenderQuality } from '@/composables/useRenderQuality'
 import fragmentSource from '../../../shaders/labRibbon/fragment.glsl?raw'
 import vertexSource from '../../../shaders/labRibbon/vertex.glsl?raw'
 
@@ -37,7 +38,7 @@ const props = withDefaults(defineProps<Props>(), {
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const shellRef = ref<HTMLElement | null>(null)
 const pointer = { x: 0.5, y: 0.5 }
-const isLowEndDevice = ref(false)
+const { isLowEndDevice, pixelRatioFor } = useRenderQuality()
 const prefersReducedMotion = ref(false)
 let frame = 0
 let observer: ResizeObserver | null = null
@@ -65,7 +66,7 @@ const resize = () => {
   const canvas = canvasRef.value
   const shell = shellRef.value
   if (!canvas || !shell || !gl) return
-  const ratio = Math.min(window.devicePixelRatio || 1, 2)
+  const ratio = pixelRatioFor(shell.clientWidth, shell.clientHeight)
   canvas.width = Math.max(1, Math.floor(shell.clientWidth * ratio))
   canvas.height = Math.max(1, Math.floor(shell.clientHeight * ratio))
   gl.viewport(0, 0, canvas.width, canvas.height)
@@ -101,7 +102,6 @@ const resetPointer = () => {
 
 onMounted(() => {
   prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  isLowEndDevice.value = (navigator.hardwareConcurrency || 4) < 4
   const canvas = canvasRef.value
   if (!canvas) return
 

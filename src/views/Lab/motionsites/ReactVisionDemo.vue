@@ -13,6 +13,7 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { useRenderQuality } from '@/composables/useRenderQuality'
 import type { LabParams } from '@/types/lab'
 import type { MotionSceneRuntime } from '@/types/motionScene'
 
@@ -23,9 +24,10 @@ const num=(key:string,fallback:number)=>typeof props.params[key]==='number'?Numb
 const handlePointer=(event:PointerEvent)=>{if(!(event.currentTarget instanceof HTMLElement)||event.pointerType==='touch')return;const r=event.currentTarget.getBoundingClientRect();pointer.x=(event.clientX-r.left)/r.width;pointer.y=(event.clientY-r.top)/r.height}
 const resetPointer=()=>{pointer.x=.72;pointer.y=.56}
 
+const { pixelRatioFor } = useRenderQuality()
 onMounted(()=>{
   const shell=shellRef.value,canvas=canvasRef.value;if(!shell||!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return
-  const resize=()=>{const ratio=Math.min(devicePixelRatio||1,1.7);canvas.width=Math.max(1,Math.floor(shell.clientWidth*ratio));canvas.height=Math.max(1,Math.floor(shell.clientHeight*ratio));canvas.style.width=`${shell.clientWidth}px`;canvas.style.height=`${shell.clientHeight}px`;ctx.setTransform(ratio,0,0,ratio,0,0)}
+  const resize=()=>{const ratio=pixelRatioFor(shell.clientWidth,shell.clientHeight);canvas.width=Math.max(1,Math.floor(shell.clientWidth*ratio));canvas.height=Math.max(1,Math.floor(shell.clientHeight*ratio));canvas.style.width=`${shell.clientWidth}px`;canvas.style.height=`${shell.clientHeight}px`;ctx.setTransform(ratio,0,0,ratio,0,0)}
   observer=new ResizeObserver(resize);observer.observe(shell);resize()
   const tick=(time:number)=>{
     const w=shell.clientWidth,h=shell.clientHeight,density=Math.max(20,Math.round(num('density',48))),speed=num('speed',.5),strength=num('pointerStrength',.5)
