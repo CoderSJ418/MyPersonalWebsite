@@ -21,7 +21,7 @@ import { useAstronautFall } from '@/composables/useAstronautFall'
 const sectionRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const progressRef = ref<HTMLSpanElement | null>(null)
-const { reducedMotion, usedProcedural, loadError, stageOpacity, webglUnavailable } = useAstronautFall({
+const { reducedMotion, usedProcedural, loadError, stageOpacity, copyOpacity, webglUnavailable } = useAstronautFall({
   sectionRef,
   canvasRef,
   progressRef,
@@ -43,13 +43,23 @@ const { reducedMotion, usedProcedural, loadError, stageOpacity, webglUnavailable
       <canvas ref="canvasRef" class="absolute inset-0 block h-full w-full" aria-hidden="true"></canvas>
 
       <!-- 手机窄屏文字底衬：宇航员在起段穿越文字区时（约 p=0.05–0.25）从衬底后经过，
-           白字不直接压在白色宇航服上；sm 以上隐藏，桌面不受影响。 -->
+           白字不直接压在白色宇航服上；sm 以上隐藏，桌面不受影响。
+           DEFECT-2 回归（2026-12-01 最小修复）：原渐变 0.8→0.45@60%→透明，
+           在副标题末行（约 y=280–312px）只剩 0.22–0.31，13% 进度时白衣吞掉
+           “滚回顶部，他就回到起点。”约一半字。改为 0.88→0.82@55%→0.7@80%→
+           0.55@92%→透明，副标题带全程 ≥0.7，388px 后快速收尾，模型一过文案
+           即恢复明亮；高度仍为 h-[46%]，不改布局、不改文案、不改运动路径。 -->
       <div
-        class="pointer-events-none absolute inset-x-0 top-0 h-[46%] bg-[linear-gradient(to_bottom,rgba(2,6,23,0.8),rgba(2,6,23,0.45)_60%,transparent)] sm:hidden"
+        data-testid="astronaut-copy-scrim"
+        class="pointer-events-none absolute inset-x-0 top-0 h-[46%] bg-[linear-gradient(to_bottom,rgba(2,6,23,0.88),rgba(2,6,23,0.82)_55%,rgba(2,6,23,0.7)_80%,rgba(2,6,23,0.55)_92%,transparent)] sm:hidden"
         aria-hidden="true"
       ></div>
 
-      <div class="pointer-events-none absolute inset-0 flex flex-col justify-between px-6 pb-12 pt-20 sm:p-10">
+      <div
+        data-testid="astronaut-copy"
+        class="pointer-events-none absolute inset-0 flex flex-col justify-between px-6 pb-12 pt-20 sm:p-10"
+        :style="{ opacity: copyOpacity }"
+      >
         <div class="max-w-2xl">
           <p class="text-sm font-semibold uppercase tracking-[0.18em] text-sky-300">
             {{ astronautData.eyebrow }}
@@ -71,8 +81,10 @@ const { reducedMotion, usedProcedural, loadError, stageOpacity, webglUnavailable
           </p>
         </div>
 
-        <div class="flex items-end justify-between gap-4">
+        <div class="flex items-end gap-4">
           <p class="text-sm font-medium text-slate-400">{{ astronautData.hint }}</p>
+          <!-- 宇航员段 % 同样被联系气泡盖住（P4-I2 同类）：进度读数原在右下，
+               移到左下提示行旁，同一个 progressRef span，composable 代码不动。 -->
           <p class="font-mono text-sm text-sky-300" aria-hidden="true">
             <span ref="progressRef">0</span>%
           </p>

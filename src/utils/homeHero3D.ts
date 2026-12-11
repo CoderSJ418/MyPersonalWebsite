@@ -14,8 +14,25 @@
  * - 指针目标角速度上限 ±0.12 rad、闲置自转 0.05 rad/s —— 替代
  *
  * 本文件是纯函数，不依赖 Vue / three，方便单测。
- * 几何与画面本身是原创组合（切面水晶 + 细圆环 + 轻粒子），
- * 不复制 Lusion 的十字管造型、模型、贴图与文案。
+ *
+ * 封面重做（2026-12-01，桌面首屏当原创作品集封面重做）：
+ * 旧十字管 + 双轨道环 + 120 颗粒子在 1440×900 稳态下只有约 250px，
+ * 像塑料管拼装，橙环抢主体、右侧空。整件替换为一件连续、非对称的
+ * 工程雕塑——主环嵌合切面核心（见 buildHeroScene）：
+ * 一只深钴蓝主环（雕塑本体，不是轨道）+ 一颗偏心嵌合的切面核心
+ * （二十面体，flatShading）+ 一根穿过环与核心的连续脊柱（TubeGeometry
+ * 沿 CatmullRom 曲线，一件成形）+ 脊柱上端一颗极小暖色端珠（全件唯一
+ * 暖色）+ 两只脊柱套环（核心出入处的接头件）。无粒子、无轨道环、
+ * 无多套轨道。配色统一深钴蓝主体 + 青蓝高光 + 极少量暖色；灯光为
+ * 方向主光 + 青蓝轮廓光（背面）+ 半球柔和补光；材质全部
+ * MeshStandardMaterial，有明暗层次，不用 MeshBasicMaterial。
+ *
+ * 入场镜头/时序数值一律不动（相机 z 25→17.5 / 0.3–2.0s、FOV 偏移
+ * 100→0 / 0.3–3.0s、back-out、dolly 补偿、SOD f=1.5/ζ=0.8/r=2、
+ * DPR 上限 1.5）。循环启停逻辑不在本文件。
+ * 成形时序（本站自定，见 sculptFormProgress）：文字在预加载器退出
+ * 后即刻可读（t=0），雕塑 0.8s 才开始成形、2.0s 成形完毕——先读到
+ * 内容，再看见主体成形；成形只改缩放，不动相机/入场计时。
  *
  * 例外：文件末尾的 buildHeroScene / layoutHeroGroup / disposeHeroScene
  * 依赖 three，仅为让 HomeHero3D.vue 保持 < 200 行而放在此处；
@@ -61,8 +78,74 @@ export const NARROW_FACTOR_MAX = 2.2
 export const POINTER_MAX_ANGLE = 0.12
 export const IDLE_ROTATION_SPEED = 0.05
 
-/** 粒子总数；低端机按 renderQuality 的 particleScale 减半 */
-export const PARTICLE_COUNT = 200
+/** 雕塑成形窗口（秒，本站自定）：0.8s 开始、2.0s 成形完毕。
+ * 文字在 t=0 即刻可读，雕塑晚于文字可读时刻成形；成形只改缩放。 */
+export const HERO_FORM_START_S = 0.8
+export const HERO_FORM_END_S = 2.0
+
+/** 主环：半径 3.0、管 0.55，倾角 x 0.45 / y −0.30（近乎正对相机，
+ * 环缘 z 见 ringRimMaxZ 锁定 < 2.4；旧侧立环是入场粗线冲出的根因）。 */
+export const HERO_MAIN_RING_RADIUS = 3.0
+export const HERO_MAIN_RING_TUBE = 0.55
+export const HERO_MAIN_RING_TILT_X = 0.45
+export const HERO_MAIN_RING_TILT_Y = -0.3
+/** 主环缘 z 上限：相机初段 z≈3.27，环缘须 < 2.4 才安全。 */
+export const HERO_RING_MAX_Z = 2.4
+/** 主环色：深钴蓝（雕塑主体色）。 */
+export const HERO_MAIN_RING_COLOR = 0x1e40af
+
+/** 切面核心：二十面体半径 1.35，偏心嵌合在主环内（非对称的来源），
+ * flatShading 切面 catches 主光与轮廓光。 */
+export const HERO_CORE_RADIUS = 1.35
+export const HERO_CORE_COLOR = 0x2563eb
+export const HERO_CORE_OFFSET: readonly [number, number, number] = [0.45, -0.35, 0.15]
+
+/** 连续脊柱：沿 CatmullRom 曲线的一根 Tube，穿过主环与核心，
+ * 全件唯一的连续贯穿件；管 0.34，青蓝色。 */
+export const HERO_SPINE_RADIUS = 0.34
+export const HERO_SPINE_COLOR = 0x3b82f6
+export const HERO_SPINE_POINTS: ReadonlyArray<readonly [number, number, number]> = [
+  [-3.4, -2.0, 0.5],
+  [-1.2, -0.7, 0.25],
+  [0.45, -0.35, 0.15],
+  [1.8, 0.9, -0.1],
+  [3.0, 1.9, -0.4]
+]
+/** 脊柱上端暖色端珠：全件唯一暖色，半径 0.42，暮光橙。 */
+export const HERO_WARM_BEAD_RADIUS = 0.42
+export const HERO_WARM_BEAD_COLOR = 0xe8915a
+/** 脊柱套环：核心出入处各一只（接头件），半径 0.5、管 0.09，深色。 */
+export const HERO_SPINE_COLLAR_RADIUS = 0.5
+export const HERO_SPINE_COLLAR_TUBE = 0.09
+export const HERO_SPINE_COLLAR_COLOR = 0x1e3a8a
+/** 套环中心沿脊柱方向的位置（距核心中心的有向距离）：−1.5 / +1.5。 */
+export const HERO_SPINE_COLLAR_OFFSETS = [-1.5, 1.5] as const
+
+/** 雕塑外廓半径：最远部件点到组中心的距离（主环 3.0+0.55=3.55；
+ * 脊柱端点 (3.0,1.9,−0.4) 模 ≈ 3.57；取 3.95 含暖色端珠与指针摆动余量）。
+ * 供布局断言：左缘屏占比与指针极端态不得穿进文字区。 */
+export const HERO_SCULPT_EXTENT = 3.95
+
+/** 灯光：方向主光 1.15（相机侧 5,7,9）+ 青蓝轮廓光 0.85（背面 −6,4,−7）
+ * + 半球柔和补光 0.5；配合 emissive 下限，明暗层次与饱和品牌蓝兼得。 */
+export const HERO_KEY_LIGHT_INTENSITY = 1.15
+export const HERO_RIM_LIGHT_INTENSITY = 0.85
+export const HERO_RIM_LIGHT_COLOR = 0x7dd3fc
+export const HERO_HEMISPHERE_INTENSITY = 0.5
+export const HERO_EMISSIVE_INTENSITY = 0.3
+/** 桌面布局：雕塑组中心 (3.6, 0.1)，缩放 1——右栏主角，左缘屏占比
+ * 约 0.485（1440×900），与文字区右缘（约 0.455）留约 3% 空隙；
+ * 指针极端摆动（±0.12 rad）下左缘仍 > 0.455，见单测。 */
+export const DESKTOP_GROUP_X = 3.6
+export const DESKTOP_GROUP_Y = 0.1
+/** 窄屏布局：管组放右上口袋（0.62 × 半宽，+0.77 × 半高），贴近标题
+ * 右上方、悬浮联系按钮与两个 CTA 之上；缩放保持 0.7 不动——位置重构
+ * 才是解法，不许再缩（旧值右下 (0.68, −0.75) 正压在联系按钮上）。
+ * 注意符号：three.js 里 +Y 朝上，屏占比 y = 0.5 − posY/(2·半高），
+ * 所以“靠上”必须是 +0.77（−0.77 是靠下，返工第一轮实拍已证实）。 */
+export const NARROW_GROUP_X_FRAC = 0.62
+export const NARROW_GROUP_Y_FRAC = 0.77
+export const NARROW_GROUP_SCALE = 0.7
 
 /** SecondOrderDynamics 默认值（交接单 §3.3，确证） */
 export const SOD_FREQUENCY = 1.5
@@ -118,6 +201,17 @@ export const introCameraZ = (t: number): number => {
 export const introFovOffset = (t: number): number => {
   const p = windowProgress(t, INTRO_FOV_START_S, INTRO_FOV_END_S)
   return INTRO_FOV_OFFSET_START * (1 - backOut(p))
+}
+
+/**
+ * 雕塑成形进度（本站自定）：入场 t=0 时文字即刻可读，雕塑在
+ * HERO_FORM_START_S（0.8s）前为 0（未现形），到 HERO_FORM_END_S
+ *（2.0s）平滑到 1（成形完毕）；smoothstep，单调不减。
+ * 只用作组缩放系数，不动相机、FOV 与入场计时。
+ */
+export const sculptFormProgress = (elapsedS: number): number => {
+  const p = windowProgress(elapsedS, HERO_FORM_START_S, HERO_FORM_END_S)
+  return p * p * (3 - 2 * p)
 }
 
 /**
@@ -233,96 +327,170 @@ export interface HeroSceneParts {
   scene: THREE.Scene
   camera: THREE.PerspectiveCamera
   group: THREE.Group
-  rings: THREE.Mesh[]
+  /** 主环（雕塑本体），供组件在入场中保持其姿态（不另转）。 */
+  mainRing: THREE.Mesh
+  /** 切面核心。 */
+  core: THREE.Mesh
 }
 
 /**
- * 原创组合：切面水晶（Icosahedron detail 0 + flatShading，品牌蓝为主，
- * 暖米八面体 + 暮光橙四面体点缀）+ 2 个细圆环轨道 + 轻粒子；
- * 半球光 + 主方向光 + 品牌蓝点光。浅色底由组件的 CSS 渐变提供。
+ * 原创工程雕塑“主环嵌合切面核心”：一只深钴蓝主环（R 3.0 / 管 0.55，
+ * 近乎正对相机）+ 一颗偏心嵌合的切面核心（二十面体 r 1.35，flatShading，
+ * 偏置 (0.45,−0.35,0.15)）+ 一根穿过环与核心的连续脊柱（TubeGeometry
+ * 沿 CatmullRom 曲线，管 0.34）+ 脊柱上端一颗暖色端珠（全件唯一暖色）
+ * + 两只脊柱套环（核心出入处的接头件）。无粒子、无轨道环、无多套轨道。
+ * 材质全部 MeshStandardMaterial（粗糙 0.32–0.45、低金属、同色自发光
+ * 0.3 作颜色下限）；场景配方向主光 + 青蓝轮廓光（背面）+ 半球柔和补光。
+ * 浅色底由组件 CSS 渐变提供。组内共 6 件。
  */
-export const buildHeroScene = (particleCount: number): HeroSceneParts => {
+export const buildHeroScene = (): HeroSceneParts => {
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(HERO_FOV, 1, HERO_NEAR, HERO_FAR)
   camera.position.set(0, 0, INTRO_CAMERA_Z_END)
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xdbeafe, 0.35))
-  const sun = new THREE.DirectionalLight(0xffffff, 0.7)
-  sun.position.set(5, 8, 6)
-  scene.add(sun)
-  const accent = new THREE.PointLight(HERO_BRAND_BLUE, 40, 0, 2)
-  accent.position.set(-4, 2, 4)
-  scene.add(accent)
   const group = new THREE.Group()
-  group.add(
-    new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.6, 0),
-      new THREE.MeshStandardMaterial({
-        color: HERO_BRAND_BLUE,
-        flatShading: true,
-        roughness: 1,
-        metalness: 0.1,
-        // 粗糙度 0.35 时切面镜面高光把白光反射进相机，主体面被冲淡成
-        // (164,180,220) 淡蓝灰；改为 1.0 消除镜面泛光，只留漫反射 +
-        // 自发光，主体面应读作品牌蓝（协调人复核后一次调整）。
-        // 自发光 0.3：桌面终态终面曾被半球光 + 方向光冲淡成淡蓝灰，
-        // 加一点品牌蓝自发光让主体面在任何朝向都一眼读作品牌蓝。
-        // 注：只加自发光不够——实测终态中位色仍为 (167,187,233) 淡蓝灰，
-        // 白光（半球 0.75 + 方向 1.2）才是冲淡主因，故同轮把半球光
-        // 0.75 → 0.35、方向光 1.2 → 0.7；此后再不调灯光。
-        emissive: HERO_BRAND_BLUE,
-        emissiveIntensity: 0.3
-      })
-    )
+  const keyLight = new THREE.DirectionalLight(0xffffff, HERO_KEY_LIGHT_INTENSITY)
+  keyLight.position.set(5, 7, 9)
+  scene.add(keyLight)
+  const rimLight = new THREE.DirectionalLight(HERO_RIM_LIGHT_COLOR, HERO_RIM_LIGHT_INTENSITY)
+  rimLight.position.set(-6, 4, -7)
+  scene.add(rimLight)
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xdbeafe, HERO_HEMISPHERE_INTENSITY))
+  const standard = (
+    color: number,
+    roughness = 0.4,
+    metalness = 0.2,
+    emissiveIntensity = HERO_EMISSIVE_INTENSITY,
+    flatShading = false
+  ): THREE.MeshStandardMaterial =>
+    new THREE.MeshStandardMaterial({
+      color,
+      roughness,
+      metalness,
+      emissive: color,
+      emissiveIntensity,
+      flatShading
+    })
+  // 主环：雕塑本体，不是轨道。近乎正对相机，环缘 z 由 ringRimMaxZ 锁定。
+  const mainRing = new THREE.Mesh(
+    new THREE.TorusGeometry(HERO_MAIN_RING_RADIUS, HERO_MAIN_RING_TUBE, 24, 128),
+    standard(HERO_MAIN_RING_COLOR, 0.35, 0.25)
   )
+  mainRing.rotation.x = HERO_MAIN_RING_TILT_X
+  mainRing.rotation.y = HERO_MAIN_RING_TILT_Y
+  group.add(mainRing)
+  // 切面核心：偏心嵌合，非对称的来源；切面 catch 主光与轮廓光。
   const core = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.55, 0),
-    new THREE.MeshStandardMaterial({ color: HERO_WARM_BEIGE, flatShading: true, roughness: 0.6 })
+    new THREE.IcosahedronGeometry(HERO_CORE_RADIUS, 0),
+    standard(HERO_CORE_COLOR, 0.42, 0.15, HERO_EMISSIVE_INTENSITY, true)
   )
-  core.position.set(0.9, 0.7, 0.9)
+  core.position.set(...HERO_CORE_OFFSET)
+  core.rotation.set(0.3, 0.5, 0.15)
   group.add(core)
-  const ember = new THREE.Mesh(
-    new THREE.TetrahedronGeometry(0.42, 0),
-    new THREE.MeshStandardMaterial({ color: HERO_DUSK_ORANGE, flatShading: true, roughness: 0.5 })
+  // 连续脊柱：沿 CatmullRom 曲线的一根管，穿过主环与核心，一件成形。
+  const spineCurve = new THREE.CatmullRomCurve3(
+    HERO_SPINE_POINTS.map(([x, y, z]) => new THREE.Vector3(x, y, z))
   )
-  ember.position.set(-1.1, -0.8, 0.7)
-  group.add(ember)
-  const rings = [2.6, 3.2].map((radius, index) => {
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(radius, 0.02, 8, 128),
-      new THREE.MeshBasicMaterial({ color: index === 0 ? 0x93c5fd : HERO_DUSK_ORANGE })
+  const spine = new THREE.Mesh(
+    new THREE.TubeGeometry(spineCurve, 64, HERO_SPINE_RADIUS, 24, false),
+    standard(HERO_SPINE_COLOR, 0.38, 0.2)
+  )
+  group.add(spine)
+  // 暖色端珠：脊柱上端，全件唯一暖色。
+  const beadEnd = HERO_SPINE_POINTS[HERO_SPINE_POINTS.length - 1]
+  const bead = new THREE.Mesh(
+    new THREE.SphereGeometry(HERO_WARM_BEAD_RADIUS, 24, 18),
+    standard(HERO_WARM_BEAD_COLOR, 0.45, 0.1, 0.25)
+  )
+  bead.position.set(...beadEnd)
+  group.add(bead)
+  // 两只脊柱套环：核心出入处的接头件，环面垂直于脊柱方向。
+  const spineDir = new THREE.Vector3(6.4, 3.9, -0.9).normalize()
+  const collarGeometry = new THREE.TorusGeometry(
+    HERO_SPINE_COLLAR_RADIUS,
+    HERO_SPINE_COLLAR_TUBE,
+    16,
+    48
+  )
+  const collarMaterial = standard(HERO_SPINE_COLLAR_COLOR, 0.55, 0.15, 0.25)
+  HERO_SPINE_COLLAR_OFFSETS.forEach((offset) => {
+    const collar = new THREE.Mesh(collarGeometry, collarMaterial)
+    collar.position.set(
+      HERO_CORE_OFFSET[0] + spineDir.x * offset,
+      HERO_CORE_OFFSET[1] + spineDir.y * offset,
+      HERO_CORE_OFFSET[2] + spineDir.z * offset
     )
-    ring.rotation.x = Math.PI / 2.6 + index * 0.35
-    ring.rotation.y = index * 0.5
-    group.add(ring)
-    return ring
+    collar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), spineDir)
+    group.add(collar)
   })
-  const count = Math.max(1, Math.round(particleCount))
-  const positions = new Float32Array(count * 3)
-  for (let i = 0; i < count; i++) {
-    const radius = 2.5 + Math.random() * 4
-    const theta = Math.random() * Math.PI * 2
-    const phi = Math.acos(2 * Math.random() - 1)
-    positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta)
-    positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta)
-    positions[i * 3 + 2] = radius * Math.cos(phi)
-  }
-  const particleGeometry = new THREE.BufferGeometry()
-  particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-  group.add(
-    new THREE.Points(
-      particleGeometry,
-      new THREE.PointsMaterial({ color: HERO_BRAND_BLUE, size: 0.06, transparent: true, opacity: 0.55 })
-    )
-  )
   scene.add(group)
-  return { scene, camera, group, rings }
+  return { scene, camera, group, mainRing, core }
 }
 
 /**
- * 组合布局：桌面（宽高比 ≥ 1.1 且非小屏）放右侧，x=3.1；
- * 窄屏放右下角：中心 (0.68 × 半宽，-0.75 × 半高），缩放 0.7。
- * 375×812 实测：两颗 CTA 上下叠放、右缘约 x=250、下缘约 y=645，
- * 右下角是唯一既偏下又不压标题/CTA 的空位（实测环边 x≥267、底 ≤636）。
+ * 主环缘 z 上限（纯函数，供单测锁定入场粗线缺陷）：环面法线经 tiltX/tiltY、
+ * 再经整组绕 Y 转 groupRotY 后，环缘点 z 的最大值 = r·√(1 − (n·ẑ)²)。
+ * 入场转角范围约 0.25–0.7 rad（闲置 0.4→0.55 + 指针弹簧 ±0.15），
+ * 该区间内主环的上限都须 < HERO_RING_MAX_Z（2.4），相机初段 z≈3.27。
+ */
+export const ringRimMaxZ = (
+  radius: number,
+  tiltX: number,
+  tiltY: number,
+  groupRotY: number
+): number => {
+  // 环面法线初值 (0,0,1)，先绕 X 转 tiltX、再绕 Y 转 tiltY（three.js
+  // Euler 'XYZ'：R = Rx·Ry·Rz，法线 → (sin y, −sin x·cos y, cos x·cos y)），
+  // 再随整组绕 Y 转 groupRotY。
+  const nx = Math.sin(tiltY)
+  const nz = Math.cos(tiltY) * Math.cos(tiltX)
+  const cosY = Math.cos(groupRotY)
+  const sinY = Math.sin(groupRotY)
+  const nzAfter = -sinY * nx + cosY * nz
+  return radius * Math.sqrt(Math.max(0, 1 - nzAfter * nzAfter))
+}
+
+export type RgbTuple = readonly [number, number, number]
+
+/**
+ * 终态像素中位色：对 RGBA 平铺数组按通道取中位数（抗边缘/抗锯齿噪点，
+ * 比均值更能代表管体主体面）。空数组返回 [0, 0, 0]。
+ */
+export const medianPixelColor = (pixels: ArrayLike<number>): [number, number, number] => {
+  const count = Math.floor(pixels.length / 4)
+  if (count === 0) return [0, 0, 0]
+  const channels: Array<Array<number>> = [[], [], []]
+  for (let i = 0; i < count; i++) {
+    channels[0].push(pixels[i * 4])
+    channels[1].push(pixels[i * 4 + 1])
+    channels[2].push(pixels[i * 4 + 2])
+  }
+  return channels.map((values) => {
+    const sorted = values.sort((a, b) => a - b)
+    const mid = Math.floor(sorted.length / 2)
+    return sorted.length % 2 === 1
+      ? sorted[mid]
+      : Math.round((sorted[mid - 1] + sorted[mid]) / 2)
+  }) as [number, number, number]
+}
+
+/**
+ * 饱和品牌蓝判定（M2 缺陷 3 的验收线）：B ≥ 180 且 B−R ≥ 90 且 R ≤ 120。
+ * 品牌蓝 (37,99,235)：B−R=198 → 通过；M2 淡蓝灰 (167,187,233)：
+ * B−R=66、R=167 → 不通过；手机旧读数 (85,115,183)：B−R=98 → 通过。
+ */
+export const isSaturatedBrandBlue = (rgb: RgbTuple): boolean => {
+  const [r, , b] = rgb
+  return b >= 180 && b - r >= 90 && r <= 120
+}
+
+/**
+ * 组合布局：桌面（宽高比 ≥ 1.1 且非小屏）放右侧，x=3.6、y=0.1——右栏
+ * 主角，左缘屏占比约 0.485（1440×900），不穿进文字区；
+ * 窄屏放右上口袋：中心 (0.62 × 半宽，+0.77 × 半高），缩放保持 0.7。
+ * 375×812 实测：标题/副标题在左，右上是徽章右方到标题上方的空口袋；
+ * 旧右下 (0.68, −0.75) 正压在悬浮联系按钮（375 宽：x 307–355、
+ * y 684–732）上，且擦到两个 CTA 下缘——位置重构，不靠缩小。
+ * 窄屏分支自返工 ① 起未变，见单测“窄屏三档”锁定。
  */
 export const layoutHeroGroup = (
   group: THREE.Group,
@@ -335,21 +503,30 @@ export const layoutHeroGroup = (
   const distance = finalCameraDistance(width, height)
   const halfHeight = Math.tan(THREE.MathUtils.degToRad(HERO_FOV / 2)) * distance
   if (aspect >= NARROW_ASPECT_THRESHOLD && !smallScreen) {
-    group.position.set(3.1, 0.3, 0)
+    group.position.set(DESKTOP_GROUP_X, DESKTOP_GROUP_Y, 0)
     group.scale.setScalar(1)
   } else {
-    group.position.set(halfHeight * aspect * 0.68, -halfHeight * 0.75, 0)
-    group.scale.setScalar(0.7)
+    group.position.set(
+      halfHeight * aspect * NARROW_GROUP_X_FRAC,
+      halfHeight * NARROW_GROUP_Y_FRAC,
+      0
+    )
+    group.scale.setScalar(NARROW_GROUP_SCALE)
   }
 }
 
-/** 释放场景内全部几何体与材质（渲染器本身由调用方 dispose）。 */
+/** 释放场景内全部几何体、材质与贴图（渲染器本身由调用方 dispose）。 */
 export const disposeHeroScene = (scene: THREE.Scene): void => {
   scene.traverse((object) => {
     const mesh = object as THREE.Mesh
     if (mesh.geometry) mesh.geometry.dispose()
     const material = mesh.material as THREE.Material | THREE.Material[] | undefined
-    if (Array.isArray(material)) material.forEach((item) => item.dispose())
-    else if (material) material.dispose()
+    const disposeOne = (item: THREE.Material): void => {
+      const withMap = item as THREE.MeshStandardMaterial
+      if (withMap.map) withMap.map.dispose()
+      item.dispose()
+    }
+    if (Array.isArray(material)) material.forEach(disposeOne)
+    else if (material) disposeOne(material)
   })
 }

@@ -32,6 +32,16 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 首访同意横幅显示时才留出底部空间（65px = PrivacyPreferences slim
+   横幅实测高度）：scrollIntoView / 锚点滚动把贴底横幅当作已占用的
+   视口带，画廊“下一篇”pill 与大卡的最小滚动落点不再停在横幅后。
+   PrivacyPreferences 在同意状态 unknown 时给 <html> 挂
+   data-consent-banner="shown"、决定后移除；横幅消失后恢复为 0，
+   不影响其他滚动。 */
+html[data-consent-banner='shown'] {
+  scroll-padding-bottom: 65px;
+}
+
 /* 仅鼠标用户启用smooth scroll，键盘导航时保持instant */
 :root[data-scroll-smooth] {
   scroll-behavior: smooth;

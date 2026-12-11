@@ -22,11 +22,20 @@
   触摸说明：触摸上滑（touch-up）是向下滚动意图；键盘（ArrowDown /
   PageDown / End / Space）绝不触发转页，键盘用户用 Tab 到链接自己点。
   减少动态：不监听 wheel / touch，自动转页永不触发，只留静态链接。
+
+  DEFECT-1 回归（2026-12-01 最小修复）：手机 390×844 滚到底时提示条
+  在文档流中落在视口上方（rect y=-27.4~17.6），被 73px 固定顶栏盖住，
+  用户看不到警告、再上滑就直接跳页；375×812 下更严重（y=-46~-26，
+  完全出视口）。修法两层：① 窄屏（<768px）提示条改 fixed 贴底，
+  武装即在视口内可见，桌面仍走文档流、行为不变；② 结构守卫——
+  tryTurn 前实测提示条纵向中点是否在视口内，不可见时绝不触发。
 -->
 <template>
   <div
     v-if="nextRoute !== null"
-    class="page-turn overflow-hidden transition-[max-height,opacity,transform] duration-500 ease-[cubic-bezier(0.35,0,0,1)] motion-reduce:transition-none"
+    ref="promptBarRef"
+    data-testid="page-turn-prompt"
+    class="page-turn overflow-hidden transition-[max-height,opacity,transform] duration-500 ease-[cubic-bezier(0.35,0,0,1)] motion-reduce:transition-none max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40"
     :class="
       armed
         ? 'max-h-24 translate-y-0 opacity-100'
@@ -109,11 +118,29 @@ const props = withDefaults(
 
 const router = useRouter()
 const pages: readonly PageTurnEntry[] = pageTurnData
+
+/**
+ * DEFECT-1 回归：提示条是否真的在用户视野内。用提示条纵向中点判定——
+ * 手机武装时它曾落在视口上方（rect y=-27.4~17.6，中点 -4.9），被
+ * 73px 固定顶栏盖住；中点在视口内即算可见。量不到（无布局 / 未挂载 /
+ * 高度为 0）时返回 true，不拦截。
+ */
+const promptBarRef = ref<HTMLDivElement | null>(null)
+const isPromptVisible = (): boolean => {
+  const el = promptBarRef.value
+  if (!el || typeof el.getBoundingClientRect !== 'function') return true
+  const rect = el.getBoundingClientRect()
+  if (rect.height === 0) return true
+  const centerY = rect.top + rect.height / 2
+  return centerY >= 0 && centerY <= window.innerHeight
+}
+
 const { armed, nextRoute, prefersReducedMotion, armFromObserver, noteScrollUp, tryTurn } =
   useEndOfPageTurn(router, {
     pages,
     wipeActive: toRef(props, 'wipeActive'),
-    preloaderVisible: toRef(props, 'preloaderVisible')
+    preloaderVisible: toRef(props, 'preloaderVisible'),
+    promptVisible: isPromptVisible
   })
 
 const sentinelRef = ref<HTMLDivElement | null>(null)

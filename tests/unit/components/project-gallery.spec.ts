@@ -97,6 +97,62 @@ describe('project gallery', () => {
     }
   })
 
+  it('renders text gallery items with title, bullet lines and metric chips', () => {
+    const wrapper = mount(ProjectGallery, {
+      props: {
+        project: makeProject({
+          gallery: [
+            {
+              type: 'text',
+              title: '竞拍有限状态机 · 服务器时间同步',
+              body: [
+                '以 VALID_TRANSITIONS 显式声明竞拍状态的合法流转路径',
+                '用 serverTimeOffset 统一多个倒计时组件'
+              ],
+              metrics: [
+                { label: '业务端', value: '2' },
+                { label: '角色分区', value: '6' }
+              ],
+              label: '文字版'
+            }
+          ]
+        }),
+        nextProject: makeNext()
+      }
+    })
+    expect(wrapper.text()).toContain('竞拍有限状态机 · 服务器时间同步')
+    expect(wrapper.text()).toContain('以 VALID_TRANSITIONS 显式声明竞拍状态的合法流转路径')
+    expect(wrapper.text()).toContain('用 serverTimeOffset 统一多个倒计时组件')
+    expect(wrapper.text()).toContain('文字版')
+    expect(wrapper.text()).toContain('业务端')
+    expect(wrapper.text()).toContain('角色分区')
+    expect(wrapper.find('img').exists()).toBe(false)
+    // 1 个文字项 + 1 张下一篇卡片，同宽同 snap。
+    expect(wrapper.findAll('[data-gallery-item]')).toHaveLength(2)
+  })
+
+  it('renders the 示意 · 复现 badge on labelled media items and none without a label', () => {
+    const wrapper = mount(ProjectGallery, {
+      props: {
+        project: makeProject({
+          gallery: [
+            {
+              type: 'image',
+              src: '/images/projects/agricultural-machinery.webp',
+              alt: '脱敏演示画面：田间作业地图与实时监控',
+              label: '示意 · 复现'
+            },
+            { type: 'image', src: '/images/projects/auskang-1.svg', alt: '未标注图片' }
+          ]
+        }),
+        nextProject: makeNext()
+      }
+    })
+    expect(wrapper.text()).toContain('示意 · 复现')
+    expect(wrapper.text().match(/示意 · 复现/g)).toHaveLength(1)
+    expect(wrapper.findAll('img')).toHaveLength(2)
+  })
+
   it('emits navigate-next with the next project id from both the end card and the button', async () => {
     const wrapper = mount(ProjectGallery, {
       props: { project: makeProject(), nextProject: makeNext() }
@@ -108,5 +164,21 @@ describe('project gallery', () => {
       .find((button) => button.text().includes('下一篇：企业后台管理系统'))
     await nextButton?.trigger('click')
     expect(wrapper.emitted('navigateNext')).toEqual([['2'], ['2']])
+  })
+
+  it('uses the tight title gap and a zero desktop row margin so the next pill clears the 65px consent banner at 1920 initial load', () => {
+    const wrapper = mount(ProjectGallery, {
+      props: { project: makeProject(), nextProject: makeNext() }
+    })
+    // 标题间距收紧：DetailSection 带 ds--title-tight（桌面端 24px -> 12px）
+    expect(wrapper.find('section.ds--title-tight').exists()).toBe(true)
+    // 下方行距：桌面端 mt-0（与标题共省 28px），移动端保留 mt-4
+    const pillButton = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('下一篇：企业后台管理系统'))
+    expect(pillButton?.exists()).toBe(true)
+    const rowClasses = pillButton?.element.parentElement?.className ?? ''
+    expect(rowClasses).toContain('md:mt-0')
+    expect(rowClasses).toContain('mt-4')
   })
 })

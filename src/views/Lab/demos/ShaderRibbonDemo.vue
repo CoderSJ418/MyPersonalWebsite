@@ -42,6 +42,9 @@ const { isLowEndDevice, pixelRatioFor } = useRenderQuality()
 const prefersReducedMotion = ref(false)
 let frame = 0
 let observer: ResizeObserver | null = null
+let viewObserver: IntersectionObserver | null = null
+/** 是否在视口内：离屏时不排帧（dot 实测问题 ②）。初始 false，待 IO 首报。 */
+let inView = false
 let gl: WebGLRenderingContext | null = null
 let timeLocation: WebGLUniformLocation | null = null
 let resolutionLocation: WebGLUniformLocation | null = null
@@ -73,6 +76,8 @@ const resize = () => {
 }
 
 const draw = (time: number) => {
+  // 当前帧已触发：先清待处理标记，尾部再按需排下一帧。
+  frame = 0
   const canvas = canvasRef.value
   if (!gl || !canvas) return
   gl.uniform1f(timeLocation, time * 0.001)
@@ -83,8 +88,22 @@ const draw = (time: number) => {
   gl.uniform1f(pointerStrengthLocation, props.pointerStrength)
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
 
-  if (!prefersReducedMotion.value && !isLowEndDevice.value) {
-    frame = requestAnimationFrame(draw)
+  if (inView && !prefersReducedMotion.value && !isLowEndDevice.value) {
+    scheduleDraw()
+  }
+}
+
+/** 只在有 GL 且无待处理帧时排一帧；重复调用是空操作。 */
+const scheduleDraw = () => {
+  if (frame !== 0 || !gl) return
+  frame = requestAnimationFrame(draw)
+}
+
+/** 取消待处理帧（离屏暂停 / 卸载时用），并清标记。 */
+const cancelDraw = () => {
+  if (frame !== 0) {
+    cancelAnimationFrame(frame)
+    frame = 0
   }
 }
 
@@ -144,12 +163,26 @@ onMounted(() => {
   observer = new ResizeObserver(resize)
   if (shellRef.value) observer.observe(shellRef.value)
   resize()
-  frame = requestAnimationFrame(draw)
+  // dot 实测问题 ②（2026-12-01 最小修复）：离屏暂停、入视口恢复。
+  // 首页首屏时这块在 y≈1726、完全离屏，旧实现仍每帧绘制（800ms 内 39 次）。
+  // IntersectionObserver 初始回调即上报当前可见性，离屏首访不排第一帧。
+  viewObserver = new IntersectionObserver((entries) => {
+    const entry = entries[0]
+    if (!entry) return
+    inView = entry.isIntersecting
+    if (inView) {
+      scheduleDraw()
+    } else {
+      cancelDraw()
+    }
+  })
+  if (shellRef.value) viewObserver.observe(shellRef.value)
 })
 
 onUnmounted(() => {
-  cancelAnimationFrame(frame)
+  cancelDraw()
   observer?.disconnect()
+  viewObserver?.disconnect()
 })
 </script>
 

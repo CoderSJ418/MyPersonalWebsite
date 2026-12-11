@@ -184,6 +184,12 @@ const onTablistKeydown = (event: KeyboardEvent): void => {
   color: #fff;
 }
 
+/* P4-I5：.ars__dot:hover 特异度高于 .ars__dot--active（scoped 下均为 0,3,0
+   对 0,2,0），悬停时蓝字压蓝底、编号隐形；同特异度后写胜出，编号全程白字。 */
+.ars__dot--active:hover {
+  color: #fff;
+}
+
 .ars__arrow {
   display: inline-flex;
   align-items: center;

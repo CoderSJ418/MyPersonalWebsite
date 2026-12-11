@@ -190,7 +190,7 @@
     "id": "3",
     "title": "Rixoptics 光学品牌官网",
     "description": "基于 WordPress 主题定制的精密光学产品官网，首屏加载从 4 秒优化到 2 秒以内，产品询盘量有明显增长。",
-    "coverImage": "/images/projects/auskang.svg",
+    "coverImage": "",
     "techStack": [
       {
         "name": "WordPress",
@@ -255,10 +255,32 @@
       "feedback": "客户反馈网站\"专业、清晰、易用\"，品牌形象得到提升",
       "conversion": "转化率有明显提升"
     },
-    "screenshots": [
-      "/images/projects/auskang-1.svg",
-      "/images/projects/auskang-2.svg",
-      "/images/projects/auskang-3.svg"
+    "screenshots": [],
+    "gallery": [
+      {
+        "type": "text",
+        "title": "WordPress 定制 · 产品对比与 360° 展示",
+        "body": [
+          "WordPress 主题深度定制，原生 JavaScript 实现产品对比、放大镜与 360° 展示",
+          "WebP 图片转换和懒加载 + CDN 加速 + 代码压缩，首屏从 4 秒以上降至 1.8 秒",
+          "询盘表单优化后，产品询盘量增长 35%，客户评价“专业清晰易用”"
+        ],
+        "metrics": [
+          {
+            "label": "首屏加载",
+            "value": "1.8s"
+          },
+          {
+            "label": "询盘增长",
+            "value": "+35%"
+          },
+          {
+            "label": "原站→优化",
+            "value": "4s→1.8s"
+          }
+        ],
+        "label": "文字版"
+      }
     ],
     "narrative": {
       "challenge": "原站加载超 4 秒、产品展示交互差，精密光学客户无法在线对比参数，询盘转化低",
@@ -366,7 +388,51 @@
         "关键贡献均可追溯到个人提交和对应源码"
       ]
     },
-    "screenshots": ["/images/projects/heitaoshe-platform.svg"],
+    "screenshots": [],
+    "gallery": [
+      {
+        "type": "image",
+        "src": "/images/projects/heitaoshe-platform.svg",
+        "alt": "双端多角色架构示意",
+        "label": "示意 · 复现"
+      },
+      {
+        "type": "text",
+        "title": "竞拍有限状态机 · 服务器时间同步 · 请求序列",
+        "body": [
+          "以 VALID_TRANSITIONS 显式声明竞拍状态的合法流转路径",
+          "用 serverTimeOffset 和全局时间戳统一多个倒计时组件",
+          "通过 requestSeq 丢弃过期列表响应，避免筛选结果被旧请求覆盖",
+          "将分页、筛选和双列瀑布流抽象为可由页面覆写的列表 Mixin"
+        ],
+        "metrics": [
+          {
+            "label": "业务端",
+            "value": "2"
+          },
+          {
+            "label": "角色分区",
+            "value": "6"
+          },
+          {
+            "label": "组件规模",
+            "value": "100+"
+          }
+        ],
+        "label": "文字版"
+      },
+      {
+        "type": "text",
+        "title": "双端 · 6 类角色 · 100+ 组件",
+        "body": [
+          "消费者端：商品、回收、估价、订单和地址流程",
+          "商家端：多角色首页、仓储、鉴定和身份切换",
+          "竞拍专区状态管理、详情展示和确认流程",
+          "双端沉淀 100+ 可复用业务组件，按 6 类业务角色组织分包"
+        ],
+        "label": "文字版"
+      }
+    ],
     "narrative": {
       "challenge": "双端需要承载多角色、长链路和时间敏感业务，页面状态、网络响应与服务器时间很容易互相污染。",
       "approach": "以有限状态机、服务器时间同步和请求序列控制建立可靠基础，再通过分包、Mixin 与通用组件收敛跨端重复逻辑。",
@@ -460,7 +526,50 @@
         "个人贡献与 CI/AI 协作优化成果在案例中分开标注"
       ]
     },
-    "screenshots": ["/images/projects/fengniao-migration.svg"],
+    "screenshots": [],
+    "gallery": [
+      {
+        "type": "image",
+        "src": "/images/projects/fengniao-migration.svg",
+        "alt": "迁移验证链路示意",
+        "label": "示意 · 复现"
+      },
+      {
+        "type": "text",
+        "title": "登录 · 扫码 · 分享三链路",
+        "body": [
+          "完成小程序授权登录流程收尾，修复登录态与 H5 兼容分支",
+          "修复小程序码 scene 中商品 id、邀请 pid 等参数的解析与传递",
+          "修复商品分享链路，确保分享进入后仍能恢复正确业务上下文"
+        ],
+        "metrics": [
+          {
+            "label": "覆盖平台",
+            "value": "2"
+          },
+          {
+            "label": "业务分包",
+            "value": "8"
+          },
+          {
+            "label": "协作减包",
+            "value": "56.9%"
+          }
+        ],
+        "label": "文字版"
+      },
+      {
+        "type": "text",
+        "title": "主包 4.06MB → 1.75MB",
+        "body": [
+          "将非首屏业务拆入 8 组分包，缩小主包职责",
+          "协作裁剪 uView 与 SCSS 生成内容，减少无用样式进入产物",
+          "形成 1 个主包、8 组业务分包和 50+ 页面规模的跨端商城",
+          "清理不适用于小程序的 IM 与浏览器环境代码"
+        ],
+        "label": "文字版"
+      }
+    ],
     "narrative": {
       "challenge": "既有 H5 代码包含大量浏览器环境假设，迁移后登录、扫码、分享、路由和包体积都需要按小程序约束重新验证。",
       "approach": "先建立平台差异清单，再逐项收敛授权、scene 参数、pid 分享链路和页面跳转，并通过分包与样式裁剪完成交付。",
@@ -544,7 +653,38 @@
         "公开作品集只保留脱敏产品视觉和可说明的工程实践"
       ]
     },
-    "screenshots": ["/images/projects/agricultural-machinery.svg"],
+    "screenshots": ["/images/projects/agricultural-machinery.webp"],
+    "gallery": [
+      {
+        "type": "image",
+        "src": "/images/projects/agricultural-machinery.webp",
+        "alt": "脱敏演示画面：田间作业地图与实时监控",
+        "label": "示意 · 复现"
+      },
+      {
+        "type": "text",
+        "title": "五项业务模块 · 地块 / 设备 / 任务链路",
+        "body": [
+          "农场切换与配置聚合：农场、地块、设备配置集中到统一配置入口",
+          "地块详情与整田路径规划：套行 / 对角耙地表单与预览链路",
+          "设备地图、轨迹与地图工具：OpenLayers 设备 Marker、轨迹与定位视野",
+          "任务详情实时监控与控制面板：页面级抽屉实现两档 BottomSheet",
+          "统计分析与地块分析：按任务、设备和 GIS 数据边界拆分职责"
+        ],
+        "label": "文字版"
+      },
+      {
+        "type": "text",
+        "title": "架构与关键实现",
+        "body": [
+          "在 uni-app 2.x + Vue 2 + Vuex + OpenLayers 既有体系中增量开发，遵循最小修改原则",
+          "结合 OpenLayers 与业务接口处理设备 Marker、轨迹、地图工具和定位视野",
+          "以页面级抽屉实现实时监控两档 BottomSheet，避免未确认修改公共组件",
+          "按任务、设备和 GIS 数据边界拆分地块分析职责，明确前端与 GIS 联调接口"
+        ],
+        "label": "文字版"
+      }
+    ],
     "narrative": {
       "challenge": "既有 Vue 2 / uni-app 架构、GIS 数据链路和多角色协作同时存在，需求还会随原型与接口逐步补齐。",
       "approach": "先核对需求和代码事实源，再做最小实现；涉及地图、接口和多端行为分别做运行验证，不把构建成功当成功能完成。",

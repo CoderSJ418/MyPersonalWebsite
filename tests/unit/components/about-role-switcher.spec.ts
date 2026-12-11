@@ -104,3 +104,21 @@ describe('about role switcher', () => {
     expect(wrapper.text()).toContain('Project Peach Grove')
   })
 })
+
+describe('about role switcher 激活圆点悬停（P4-I5）', () => {
+  it('源码里 .ars__dot--active:hover 在 .ars__dot--active 之后、color 为 #fff', async () => {
+    // happy-dom 不算 :hover 伪类样式，浏览器实测为准；此处断言源码规则
+    // 的顺序与取值，防止回归到蓝字蓝底。
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const source = readFileSync(
+      resolve(process.cwd(), 'src/components/home/AboutRoleSwitcher.vue'),
+      'utf8'
+    )
+    const activeIndex = source.indexOf('.ars__dot--active {')
+    const hoverIndex = source.indexOf('.ars__dot--active:hover')
+    expect(activeIndex).toBeGreaterThan(-1)
+    expect(hoverIndex).toBeGreaterThan(activeIndex)
+    expect(source.slice(hoverIndex, hoverIndex + 120)).toContain('color: #fff')
+  })
+})

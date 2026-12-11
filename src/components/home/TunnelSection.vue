@@ -22,6 +22,8 @@ const progressRef = ref<HTMLSpanElement | null>(null)
 const reducedMotion = ref(false)
 const webglUnavailable = ref(false)
 const stageOpacity = ref(0)
+/** P4-I1：文案不透明度（与舞台解耦，见 tunnelScene.tunnelCopyOpacityForRect）。 */
+const copyOpacity = ref(1)
 const mode = ref<TunnelMode>('webgl')
 const { particleScale, pixelRatioFor } = useRenderQuality()
 
@@ -43,6 +45,9 @@ onMounted(() => {
     callbacks: {
       onStageOpacity: (value) => {
         stageOpacity.value = value
+      },
+      onCopyOpacity: (value) => {
+        copyOpacity.value = value
       },
       onMode: (value) => {
         mode.value = value
@@ -100,7 +105,9 @@ onUnmounted(() => {
       ></div>
 
       <div
+        data-testid="tunnel-copy"
         class="pointer-events-none absolute inset-0 flex flex-col justify-between px-6 pb-12 pt-20 sm:p-10"
+        :style="{ opacity: copyOpacity }"
       >
         <div class="max-w-2xl">
           <p class="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-300">继续向下</p>
@@ -116,8 +123,10 @@ onUnmounted(() => {
           </p>
         </div>
 
-        <div class="flex items-end justify-between gap-4">
+        <div class="flex items-end gap-4">
           <p class="text-sm font-medium text-slate-200">向下滚动，穿过隧道 · 滚回即后退</p>
+          <!-- P4-I2：进度读数原在右下，被常驻联系气泡全程盖住；移到左下提示行旁，
+               同一个 progressRef span，session 代码不动。 -->
           <p class="font-mono text-sm text-cyan-300" aria-hidden="true">
             <span ref="progressRef">0</span>%
           </p>

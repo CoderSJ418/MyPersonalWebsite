@@ -29,6 +29,9 @@
 import * as THREE from 'three'
 
 import { dampProgress } from '@/utils/astronautFall'
+import { isWebGLAvailable } from '@/utils/webglSupport'
+
+export { isWebGLAvailable }
 
 /** 隧道内相机 FOV（交接单 §4.6，L24124，确证） */
 export const TUNNEL_FOV = 60
@@ -181,6 +184,21 @@ export const stageOpacityForRect = (
   return opacity < 0.1 ? 0 : opacity
 }
 
+/**
+ * 文案不透明度（P4-I1：与舞台解耦，防隧道→宇航员边界两段文案重叠）：
+ * 隧道文案在段底进入视口后半屏内淡出——rectBottom ≥ vh 时 1，
+ * ≤ 0.75vh 时 0；与宇航员文案的淡入窗口（段顶 ≤ 0.5vh 时 1，
+ * ≥ 0.75vh 时 0）在隧道底 = 宇航员顶（0 间隙）处恰好衔接：
+ * 同一时刻最多一段文案的 opacity > 0，3D 舞台交叉本身保留。
+ */
+export const tunnelCopyOpacityForRect = (
+  rectBottom: number,
+  viewportHeight: number
+): number => {
+  if (viewportHeight <= 0) return 0
+  return clamp01((rectBottom - viewportHeight * 0.75) / (viewportHeight * 0.25))
+}
+
 /** 回退判定：无 WebGL → 静态；有 WebGL 但减少动态 → 单帧；其余 → 完整滚动驱动。 */
 export const decideTunnelMode = (options: {
   webglSupported: boolean
@@ -281,13 +299,6 @@ export const disposeTunnelScene = (scene: THREE.Scene): void => {
   })
 }
 
-/** 先探针后创建：无 WebGL 时 three 自己也会打 console 错误，先判可 0 报错回退。 */
-export const isWebGLAvailable = (): boolean => {
-  if (typeof document === 'undefined') return false
-  const probe = document.createElement('canvas')
-  return probe.getContext('webgl2') !== null || probe.getContext('webgl') !== null
-}
-
 export const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
@@ -295,6 +306,8 @@ export const prefersReducedMotion = (): boolean =>
 
 export interface TunnelSessionCallbacks {
   onStageOpacity: (value: number) => void
+  /** P4-I1：文案不透明度（与舞台解耦），可选——不接的调用方只影响文案淡入淡出。 */
+  onCopyOpacity?: (value: number) => void
   onMode: (mode: TunnelMode) => void
   onWebglUnavailable: () => void
   onReducedMotion: (value: boolean) => void
@@ -334,6 +347,8 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
   let targetProgress = 0
   let currentProgress = 0
   let reduced = false
+  /** P4-I3：静态回退（无 WebGL）无循环写读数，onScroll 里直接按公式同步读数。 */
+  let staticMode = false
   let resizeObserver: ResizeObserver | null = null
   let homeResizeObserver: ResizeObserver | null = null
   let viewObserver: IntersectionObserver | null = null
@@ -372,11 +387,23 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
     frame = requestAnimationFrame(loop)
   }
 
+  /** 舞台与文案两处不透明度同处计算（P4-I1：文案与舞台解耦，窗口不同）。 */
+  const emitOpacities = (rect: DOMRect): void => {
+    callbacks.onStageOpacity(stageOpacityForRect(rect.top, rect.bottom, window.innerHeight))
+    callbacks.onCopyOpacity?.(tunnelCopyOpacityForRect(rect.bottom, window.innerHeight))
+  }
+
   const onScroll = (): void => {
     const rect = section.getBoundingClientRect()
-    callbacks.onStageOpacity(stageOpacityForRect(rect.top, rect.bottom, window.innerHeight))
-    if (reduced) return
+    emitOpacities(rect)
+    // P4-I3：先算目标进度再看是否提前返回——减少动态/静态下无循环写读数，
+    // 直接把读数同步到公式值（只写读数，不动相机首帧）。
     targetProgress = tunnelProgress(rect.top, section.offsetHeight, window.innerHeight)
+    if (reduced || staticMode) {
+      currentProgress = targetProgress
+      updateReadout()
+      if (reduced) return
+    }
     startLoop()
   }
 
@@ -404,7 +431,6 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
     if (scene) disposeTunnelScene(scene)
     if (renderer) {
       renderer.dispose()
-      renderer.forceContextLoss()
     }
     scene = null
     camera = null
@@ -412,6 +438,7 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
   }
 
   const toStatic = (): void => {
+    staticMode = true
     callbacks.onMode('static')
     callbacks.onWebglUnavailable()
     onScroll()
@@ -426,9 +453,7 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
       (entries) => {
         visible = entries.some((entry) => entry.isIntersecting)
         const rect = entries[0]?.boundingClientRect
-        if (rect) {
-          callbacks.onStageOpacity(stageOpacityForRect(rect.top, rect.bottom, window.innerHeight))
-        }
+        if (rect) emitOpacities(rect)
         if (visible) {
           onScroll()
           if (reduced && camera) {
@@ -459,6 +484,7 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
     })
     callbacks.onMode(mode)
     if (mode === 'static') {
+      staticMode = true
       callbacks.onWebglUnavailable()
       onScroll()
       return
@@ -479,8 +505,9 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
     camera = parts.camera
     onResize()
     if (reduced) {
+      // 先 onScroll：把读数同步到公式值（P4-I3），再定格首帧相机。
+      onScroll()
       applyCamera(0, 0)
-      updateReadout()
       renderOnce()
       return
     }

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
 import Header from '@/components/common/Header.vue'
+import { isMenuPanelOpen, setMenuPanelOpen } from '@/services/menuPanelState'
 
 // RouterLink stub that renders a real <a>: the component instance's $el is an
 // anchor element, which is exactly the situation the focus-trap fix handles —
@@ -79,5 +80,83 @@ describe('Header mobile menu focus trap', () => {
     expect(document.activeElement).toBe(wrapper.find('.mobile-menu__btn').element)
 
     wrapper.unmount()
+  })
+})
+
+describe('Header menu panel state sync (F-2)', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+    setMenuPanelOpen(false)
+  })
+
+  // 面板桩：open 时渲染一个关闭按钮（触发 @close），其余行为与真实面板无关。
+  const SideMenuPanelStub = defineComponent({
+    name: 'SideMenuPanel',
+    props: {
+      open: { type: Boolean, default: false },
+      items: { type: Array, default: () => [] }
+    },
+    emits: ['close'],
+    setup(props, { emit }) {
+      return () =>
+        props.open
+          ? h('button', { 'aria-label': 'stub-close-panel', onClick: () => emit('close') }, 'close')
+          : null
+    }
+  })
+
+  const mountHeaderWithPanelStub = () => {
+    // openPanel 有 min-width: 769px 门控；happy-dom 的 matchMedia 默认不匹配，
+    // 此处按桌面端桩实现。
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) => ({
+        matches: query.includes('769px'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn()
+      })
+    )
+    setActivePinia(createPinia())
+    return mount(Header, {
+      attachTo: document.body,
+      global: {
+        stubs: {
+          RouterLink: RouterLinkStub,
+          SideMenuPanel: SideMenuPanelStub
+        }
+      }
+    })
+  }
+
+  it('打开面板时同步共享状态为 true，关闭时同步回 false', async () => {
+    const wrapper = mountHeaderWithPanelStub()
+    expect(isMenuPanelOpen.value).toBe(false)
+
+    await wrapper.find('button[aria-label="打开菜单面板"]').trigger('click')
+    await nextTick()
+    expect(isMenuPanelOpen.value).toBe(true)
+    expect(wrapper.find('button[aria-label="stub-close-panel"]').exists()).toBe(true)
+
+    await wrapper.find('button[aria-label="stub-close-panel"]').trigger('click')
+    await nextTick()
+    expect(isMenuPanelOpen.value).toBe(false)
+    expect(wrapper.find('button[aria-label="stub-close-panel"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('卸载 Header 时复位共享状态，不给横幅留残留 true', async () => {
+    const wrapper = mountHeaderWithPanelStub()
+    await wrapper.find('button[aria-label="打开菜单面板"]').trigger('click')
+    await nextTick()
+    expect(isMenuPanelOpen.value).toBe(true)
+
+    wrapper.unmount()
+    expect(isMenuPanelOpen.value).toBe(false)
   })
 })

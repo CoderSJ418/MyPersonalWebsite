@@ -15,15 +15,17 @@ import * as THREE from 'three'
 
 import { useRenderQuality } from '@/composables/useRenderQuality'
 import {
+  astronautCopyOpacityForRect,
   astronautPose,
-  clamp01,
   dampProgress,
   narrowFallY,
   NARROW_ASTRONAUT_SCALE,
   NARROW_SCREEN_ASPECT,
-  sectionScrollProgress
+  sectionScrollProgress,
+  stageOpacityForRect
 } from '@/utils/astronautFall'
 import { buildStarfield, disposeAstronautLoader, loadAstronautModel } from '@/utils/astronautModel'
+import { isWebGLAvailable } from '@/utils/webglSupport'
 
 export interface AstronautFallRefs {
   sectionRef: Ref<HTMLElement | null>
@@ -41,6 +43,8 @@ export function useAstronautFall(args: AstronautFallRefs) {
   const webglUnavailable = ref(false)
   /** 舞台不透明度（0..1，滚动驱动）：段进出视口时淡入淡出，模拟 sticky 的滑出感。 */
   const stageOpacity = ref(0)
+  /** 文案不透明度（P4-I1：与舞台解耦，淡入窗口比舞台窄，防边界两段文案重叠）。 */
+  const copyOpacity = ref(0)
   const { particleScale, pixelRatioFor, prefersReducedMotion } = useRenderQuality()
 
   let renderer: THREE.WebGLRenderer | null = null
@@ -113,15 +117,16 @@ export function useAstronautFall(args: AstronautFallRefs) {
    * fixed 舞台不会像 sticky 那样随段底滑走，不淡出就会在页脚上方
    * 残留一层全屏遮罩（实测页底遮住页脚技术栈一排）；淡出窗口取
    * 段底进视口后的半屏，这样滚到底时舞台已完全消失、页脚干净。
+   * 本体是 astronautFall.stageOpacityForRect（纯函数，可单测）：
+   * 旧退出零点在 rect.bottom = 0.5vh，滚到底时段底只能到 vh − 页脚高
+   * 而到不了零点，13.8% 淡影即由此来；新零点在 rect.bottom = vh，
+   * 滚到底恒可达（见该函数注释）。
    */
   const updateStageOpacity = (rect: DOMRect): void => {
-    const vh = window.innerHeight
-    const enter = clamp01((vh - rect.top) / (vh * 0.5))
-    const exit = clamp01((rect.bottom - vh * 0.5) / (vh * 0.5))
-    const opacity = Math.min(enter, exit)
-    // 死区：低于 10% 直接归零，否则滚到底时 3% 的残影会让标题以
-    // 淡影留在页脚上方（实测翻车过）；10%→0 的跳变肉眼不可见。
-    stageOpacity.value = opacity < 0.1 ? 0 : opacity
+    stageOpacity.value = stageOpacityForRect(rect.top, rect.bottom, window.innerHeight)
+    // P4-I1：文案与舞台解耦——与 updateStageOpacity 同处计算，onScroll 与
+    // IO 回调都走这里（含减少动态提前 return 之前），无 WebGL 路径也一样。
+    copyOpacity.value = astronautCopyOpacityForRect(rect.top, window.innerHeight)
   }
 
   const onScroll = (): void => {
@@ -155,36 +160,15 @@ export function useAstronautFall(args: AstronautFallRefs) {
     renderFrame()
   }
 
-  onMounted(() => {
-    const canvas = canvasRef.value
-    const section = sectionRef.value
-    if (!canvas || !section) return
-    reducedMotion.value = prefersReducedMotion.value
-
-    scene = new THREE.Scene()
-    camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100)
-    camera.position.set(0, 0, 5.2)
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
-    } catch {
-      // 无 WebGL 时 THREE 建渲染器会抛错；必须就地接住，不能冒泡到全站
-      // ErrorBoundary（否则一次挂载失败会让后续所有路由都显示错误页）。
-      webglUnavailable.value = true
-      renderer = null
-      return
-    }
-    renderer.setPixelRatio(pixelRatioFor(section.clientWidth, window.innerHeight))
-    renderer.setClearColor(new THREE.Color('#0b1120'), 1)
-    scene.add(new THREE.HemisphereLight('#ffffff', '#1e293b', 2.4))
-    const light = new THREE.DirectionalLight('#ffffff', 3.2)
-    light.position.set(3, 4, 5)
-    scene.add(light)
-    stars = buildStarfield(Math.round(220 * particleScale.value))
-    scene.add(stars)
-    onResize()
-
-    resizeObserver = new ResizeObserver(onResize)
-    resizeObserver.observe(section)
+  /**
+   * P4-F1：滚动接线（IntersectionObserver + scroll 监听）与 WebGL 无关，
+   * 只驱动 stageOpacity / copyOpacity 与进度目标——无 WebGL 提前返回
+   * 分支与渲染器构造失败分支也必须调它，否则 stageOpacity 恒为 0，
+   * 降级文案随舞台一并透明，260vh 段落全白。含首次 onScroll() 调用，
+   * 挂载即按当前滚动位置算一次不透明度。渲染循环本身仍由 startLoop
+   * 的 astronaut / renderer 守卫挡住，不建渲染器、不加载模型。
+   */
+  const registerScrollWiring = (section: HTMLElement): void => {
     viewObserver = new IntersectionObserver(
       (entries) => {
         visible = entries.some((entry) => entry.isIntersecting)
@@ -202,6 +186,51 @@ export function useAstronautFall(args: AstronautFallRefs) {
     )
     viewObserver.observe(section)
     window.addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+  }
+
+  onMounted(() => {
+    const canvas = canvasRef.value
+    const section = sectionRef.value
+    if (!canvas || !section) return
+    reducedMotion.value = prefersReducedMotion.value
+
+    scene = new THREE.Scene()
+    camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100)
+    camera.position.set(0, 0, 5.2)
+    // dot 实测问题 ③（2026-12-01 最小修复）：先探测后创建。直接
+    // new THREE.WebGLRenderer 时，THREE 在抛错前已把 context 创建错误
+    // 写进 console，try/catch 拦不住日志；探测失败直接标不可用返回，
+    // try/catch 仍保留作第二道防线。
+    if (!isWebGLAvailable()) {
+      webglUnavailable.value = true
+      renderer = null
+      registerScrollWiring(section)
+      return
+    }
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
+    } catch {
+      // 无 WebGL 时 THREE 建渲染器会抛错；必须就地接住，不能冒泡到全站
+      // ErrorBoundary（否则一次挂载失败会让后续所有路由都显示错误页）。
+      webglUnavailable.value = true
+      renderer = null
+      registerScrollWiring(section)
+      return
+    }
+    renderer.setPixelRatio(pixelRatioFor(section.clientWidth, window.innerHeight))
+    renderer.setClearColor(new THREE.Color('#0b1120'), 1)
+    scene.add(new THREE.HemisphereLight('#ffffff', '#1e293b', 2.4))
+    const light = new THREE.DirectionalLight('#ffffff', 3.2)
+    light.position.set(3, 4, 5)
+    scene.add(light)
+    stars = buildStarfield(Math.round(220 * particleScale.value))
+    scene.add(stars)
+    onResize()
+
+    resizeObserver = new ResizeObserver(onResize)
+    resizeObserver.observe(section)
+    registerScrollWiring(section)
 
     void loadAstronautModel(modelSrc).then(({ group, procedural, error }) => {
       usedProcedural.value = procedural
@@ -238,5 +267,5 @@ export function useAstronautFall(args: AstronautFallRefs) {
     stars = null
   })
 
-  return { reducedMotion, usedProcedural, loadError, stageOpacity, webglUnavailable }
+  return { reducedMotion, usedProcedural, loadError, stageOpacity, copyOpacity, webglUnavailable }
 }

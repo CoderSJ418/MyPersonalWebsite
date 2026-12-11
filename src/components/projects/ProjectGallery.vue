@@ -76,7 +76,7 @@ onUnmounted(cancelAutoAdvance)
 </script>
 
 <template>
-  <DetailSection title="项目画廊" :divided="false">
+  <DetailSection title="项目画廊" :divided="false" title-gap="tight">
     <div
       ref="trackRef"
       tabindex="0"
@@ -115,7 +115,10 @@ onUnmounted(cancelAutoAdvance)
       </button>
     </div>
 
-    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+    <!-- 桌面端行距为 0：与上方紧凑标题共省 28px，让 1920 初载的「下一篇」pill
+         底边越过 65px 横幅带（轨道自身的 md:pb-2 仍保留 8px 视觉间隔）；
+         移动端保留 mt-4 不动。 -->
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 md:mt-0">
       <p class="hidden text-sm text-slate-500 md:block" aria-live="polite">
         {{ currentIndex + 1 }} / {{ displayItems.length }}
       </p>

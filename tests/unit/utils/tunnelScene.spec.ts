@@ -23,6 +23,7 @@ import {
   ringColorAt,
   smoothstep,
   stageOpacityForRect,
+  tunnelCopyOpacityForRect,
   tunnelProgress
 } from '@/utils/tunnelScene'
 
@@ -205,5 +206,26 @@ describe('tunnelScene 场景搭建（自建几何，不搬 Lusion grid/greeble�
 describe('tunnelScene 跑道常量', () => {
   it('跑道高 220vh（本站自定，替代；比宇航员 260vh 短）', () => {
     expect(TUNNEL_RUNWAY_VH).toBe(220)
+  })
+})
+
+describe('tunnelCopyOpacityForRect（P4-I1：文案与舞台解耦）', () => {
+  it('rectBottom ≥ vh 时为 1，≤ 0.75vh 时为 0，中点 0.875vh 为 0.5', () => {
+    expect(tunnelCopyOpacityForRect(800, 800)).toBe(1)
+    expect(tunnelCopyOpacityForRect(600, 800)).toBe(0)
+    expect(tunnelCopyOpacityForRect(700, 800)).toBe(0.5)
+    expect(tunnelCopyOpacityForRect(0, 800)).toBe(0)
+    expect(tunnelCopyOpacityForRect(2400, 800)).toBe(1)
+  })
+
+  it('视口高非法时归零', () => {
+    expect(tunnelCopyOpacityForRect(700, 0)).toBe(0)
+    expect(tunnelCopyOpacityForRect(700, -50)).toBe(0)
+  })
+
+  it('淡出窗口比舞台退出窗口窄：舞台仍在、文案已先淡出', () => {
+    // scrollY 7334 @1440×900：rectBottom 700，舞台 opacity 0.556、文案 0.111。
+    expect(stageOpacityForRect(-1280, 700, 900)).toBeCloseTo(0.556, 3)
+    expect(tunnelCopyOpacityForRect(700, 900)).toBeCloseTo(0.111, 3)
   })
 })

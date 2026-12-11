@@ -495,7 +495,11 @@
    ============================================ */
 .stripe-orbs {
   position: relative;
-  overflow: hidden;
+  /* overflow: clip 而非 hidden：视觉裁剪相同（光斑 ::before/::after
+     照样被裁），但不产生滚动容器——第一轮探针 arm H 已证实它能根除
+     点击时滚动分流到 section 的问题。clip 不建立滚动容器，程序化
+     滚动该元素也不再可能（本站无此用法）。 */
+  overflow: clip;
 }
 
 .stripe-orbs::before,

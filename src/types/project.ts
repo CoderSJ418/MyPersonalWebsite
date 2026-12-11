@@ -16,13 +16,35 @@ export interface TechStack {
  * 等他补了项目截图/录屏，直接往 projects.json 的项目里加 `gallery` 数组就能用，
  * 每项 type 为 image（图片）或 video（视频），src 用站内路径；video 可另配 poster。
  * 未配 gallery 的项目，画廊显示渐变 + 项目名占位，不伪造截图。
+ *
+ * 素材铁律（Phase 2）：站内现有的视觉素材一律是示意 / 复现（脱敏演示画面或
+ * 自绘架构示意图），不是真实产品截图——media 项必须配 `label: '示意 · 复现'`，
+ * 在画廊右上角以徽章明示；text 项是文字版画廊项（标题 + 要点 + 可选指标），
+ * 用本项目自己的 narrative / features / techHighlights 写成，不借别项目的词。
  */
-export interface ProjectGalleryItem {
+export interface ProjectGalleryMediaItem {
   type: 'image' | 'video'
   src: string
   alt: string
   poster?: string
+  /** 视觉素材标注：现有素材一律填 '示意 · 复现'。 */
+  label?: string
 }
+
+/**
+ * 文字版画廊项：没有真实截图时，用本项目自己的事实写成的文字卡片，
+ * 与 media 项同宽、同 snap 行为，占同一个 16/10 画廊帧。
+ */
+export interface ProjectGalleryTextItem {
+  type: 'text'
+  title: string
+  body: string[]
+  metrics?: Array<{ label: string; value: string }>
+  /** 文字项填 '文字版'。 */
+  label?: string
+}
+
+export type ProjectGalleryItem = ProjectGalleryMediaItem | ProjectGalleryTextItem
 
 /**
  * 项目信息

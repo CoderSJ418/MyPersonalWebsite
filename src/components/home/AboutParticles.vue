@@ -156,7 +156,6 @@ const disposeAll = (): void => {
   material?.dispose()
   if (renderer) {
     renderer.dispose()
-    renderer.forceContextLoss()
   }
   geometry = null
   material = null

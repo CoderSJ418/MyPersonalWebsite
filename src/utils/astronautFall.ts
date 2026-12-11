@@ -68,6 +68,53 @@ export const astronautPose = (progress: number): AstronautPose => {
 export const dampProgress = (current: number, target: number, factor = 0.12): number =>
   current + (target - current) * factor
 
+/** 舞台淡入淡出窗口（视口高倍数）：淡入/淡出各用半屏滚动距离完成。 */
+export const STAGE_FADE_VH = 0.5
+
+/**
+ * 舞台不透明度（纯函数，useAstronautFall.updateStageOpacity 的本体）：
+ * 段顶进入视口后半屏内淡入；段底进入视口后半屏内淡出；低于 10% 直接归零。
+ *
+ * 根因（2026-12-01 页底 13.8% 淡影）：旧退出式是
+ * `exit = clamp01((rect.bottom - vh*0.5) / (vh*0.5))`，零点在
+ * rect.bottom = 0.5vh；但滚到底时段底只能到 rect.bottom = vh − 页脚高
+ * （1440×900 下页脚约 388px，rect.bottom ≈ 512px > 450px），零点根本
+ * 到不了，exit 算出 (512−450)/450 ≈ 0.138，高过 10% 死区，标题淡影
+ * 就残留在页脚上方。新式把退出窗口整体上移半屏：
+ * `exit = clamp01((rect.bottom - vh) / (vh*0.5))`，零点在
+ * rect.bottom = vh（段底贴到视口底边），淡出时长仍是 0.5vh 滚动距离；
+ * 滚到底时 rect.bottom = vh − 页脚高 < vh 恒成立，与页脚多高无关，
+ * 不透明度必归零。淡出窗口对应段进度约 0.58–0.84，模型中心已落到
+ * 视口中部以下（见单测），收尾路径与顶部副标题带无交集，故不改
+ * narrowFallY / astronautPose、不动 DEFECT-2 底衬。
+ */
+export const stageOpacityForRect = (
+  rectTop: number,
+  rectBottom: number,
+  viewportHeight: number
+): number => {
+  if (viewportHeight <= 0) return 0
+  const enter = clamp01((viewportHeight - rectTop) / (viewportHeight * STAGE_FADE_VH))
+  const exit = clamp01((rectBottom - viewportHeight) / (viewportHeight * STAGE_FADE_VH))
+  const opacity = Math.min(enter, exit)
+  return opacity < 0.1 ? 0 : opacity
+}
+
+/**
+ * 文案不透明度（P4-I1：与舞台解耦，防隧道→宇航员边界两段文案重叠）：
+ * 宇航员文案在段顶进入视口后半屏内淡入——段顶 ≤ 0.5vh 时 1，≥ 0.75vh
+ * 时 0；与隧道文案的淡出窗口（rectBottom ≥ vh 时 1，≤ 0.75vh 时 0）
+ * 在隧道底 = 宇航员顶（0 间隙）处恰好衔接：同一时刻最多一段文案
+ * 的 opacity > 0，3D 舞台交叉本身保留。
+ */
+export const astronautCopyOpacityForRect = (
+  rectTop: number,
+  viewportHeight: number
+): number => {
+  if (viewportHeight <= 0) return 0
+  return clamp01((viewportHeight * 0.75 - rectTop) / (viewportHeight * 0.25))
+}
+
 /**
  * 窄屏下落映射：只改 y，不改翻转与漂移，起/落端点与桌面一致（2.6 → -2.6）。
  *

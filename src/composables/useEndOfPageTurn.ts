@@ -61,6 +61,12 @@ export interface PageTurnGuardContext {
   wipeActive: boolean
   preloaderVisible: boolean
   prefersReducedMotion: boolean
+  /**
+   * 提示条是否对用户可见（DEFECT-1 回归守卫）。undefined = 未提供
+   * 可见性信息（纯状态机单测 / 未接线时），视为可见、不拦截；
+   * false = 实测提示条不在视口内，绝不触发下一页。
+   */
+  promptVisible?: boolean
 }
 
 export interface PageTurnMachineState {
@@ -165,6 +171,10 @@ export function createPageTurnMachine(pages: readonly PageTurnEntry[]): PageTurn
     if (intent !== 'wheel-down' && intent !== 'touch-up') return false
     if (!state.armed) return false
     if (state.turnedOnce) return false
+    // DEFECT-1：提示条对用户不可见时绝不触发下一页。手机上提示条曾
+    // 在武装时落在视口上方（rect y=-27.4~17.6），被 73px 固定顶栏盖住，
+    // 用户看不到警告、再上滑就直接跳页。可见性由组件实测传入。
+    if (ctx.promptVisible === false) return false
     if (ctx.nowMs < state.cooldownUntilMs) return false
     // 武装后须静置：滚到底那一波滚轮/触摸惯性不能直接把用户带走。
     if (ctx.nowMs - state.armedAtMs < PAGE_TURN_ARM_SETTLE_MS) return false
@@ -199,6 +209,11 @@ export interface UseEndOfPageTurnOptions {
   wipeActive?: Ref<boolean>
   /** 预加载器显示中（App 传入 showPreloader）；显示中不触发。 */
   preloaderVisible?: Ref<boolean>
+  /**
+   * 提示条可见性实测（组件传入，读提示条 getBoundingClientRect）。
+   * 未提供时视为可见。DEFECT-1 回归守卫的另一半。
+   */
+  promptVisible?: () => boolean
 }
 
 export interface UseEndOfPageTurnReturn {
@@ -263,7 +278,8 @@ export function useEndOfPageTurn(
       nowMs: Date.now(),
       wipeActive: options.wipeActive?.value ?? false,
       preloaderVisible: options.preloaderVisible?.value ?? false,
-      prefersReducedMotion: prefersReducedMotion.value
+      prefersReducedMotion: prefersReducedMotion.value,
+      promptVisible: options.promptVisible?.() ?? true
     }
     if (!machine.shouldTurn(intent, ctx)) return false
     machine.markTurned(ctx.nowMs)

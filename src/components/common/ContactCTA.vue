@@ -5,7 +5,10 @@
        Fixed bottom-right button that expands a contact panel.
        Shortens recruiter action path — no page navigation needed.
        ═══════════════════════════════════════════════════════════ -->
-  <div class="contact-cta" :class="{ 'contact-cta--open': isOpen }">
+  <div
+    class="contact-cta"
+    :class="{ 'contact-cta--open': isOpen, 'contact-cta--banner-shown': bannerShown }"
+  >
     <!-- Expanded Panel -->
     <Transition name="contact-cta-panel">
       <div
@@ -76,12 +79,21 @@ class="contact-cta__btn" :aria-label="isOpen ? '关闭联系方式' : '打开联
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import contactInfo from '@/assets/data/contact-info.json'
 import { MessageCircle, X, Mail } from 'lucide-vue-next'
+import { analyticsConsent } from '@/services/privacyAnalytics'
 
 const contact = contactInfo
 const isOpen = ref(false)
+
+/**
+ * 首访同意横幅显示时把气泡抬到横幅上方：横幅 65px + 原 2rem 离底
+ * 间距，气泡底边落在横幅顶边之上 32px；横幅决定后（同意/拒绝）
+ * 类名消失，回到原位。面板是绝对定位在容器上方，跟随容器一起
+ * 抬升。只读同意状态，不改同意机制。
+ */
+const bannerShown = computed(() => analyticsConsent.value === 'unknown')
 
 const togglePanel = () => {
   isOpen.value = !isOpen.value
@@ -348,6 +360,13 @@ onUnmounted(() => {
     width: 260px;
     right: -4px;
   }
+}
+
+/* 首访同意横幅显示时把气泡抬到横幅上方：横幅 65px + 原 2rem 离底
+   间距，气泡底边落在横幅顶边之上 32px；横幅决定后类名消失，回到
+   原位。放在移动端媒体查询之后，同名特异度下后写的规则胜出。 */
+.contact-cta--banner-shown {
+  bottom: calc(65px + 2rem);
 }
 
 /* ═══════════════════════════════════════════════════════════

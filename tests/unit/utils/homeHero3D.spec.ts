@@ -1,14 +1,46 @@
 import { describe, expect, it } from 'vitest'
 
+import * as THREE from 'three'
+
 import {
+  DESKTOP_GROUP_X,
+  DESKTOP_GROUP_Y,
+  HERO_CORE_COLOR,
+  HERO_CORE_OFFSET,
+  HERO_CORE_RADIUS,
+  HERO_FORM_END_S,
+  HERO_FORM_START_S,
+  HERO_MAIN_RING_COLOR,
+  HERO_MAIN_RING_RADIUS,
+  HERO_MAIN_RING_TILT_X,
+  HERO_MAIN_RING_TILT_Y,
+  HERO_MAIN_RING_TUBE,
+  HERO_RIM_LIGHT_COLOR,
+  HERO_RIM_LIGHT_INTENSITY,
+  HERO_RING_MAX_Z,
+  HERO_SCULPT_EXTENT,
+  HERO_SPINE_COLLAR_COLOR,
+  HERO_SPINE_COLLAR_OFFSETS,
+  HERO_SPINE_COLLAR_RADIUS,
+  HERO_SPINE_COLOR,
+  HERO_SPINE_RADIUS,
+  HERO_WARM_BEAD_COLOR,
+  HERO_WARM_BEAD_RADIUS,
   HERO_FOV,
+  POINTER_MAX_ANGLE,
   SecondOrderDynamics,
   backOut,
+  buildHeroScene,
   decideHeroMode,
   dollyCompensation,
   introCameraZ,
   introFovOffset,
-  narrowDistanceFactor
+  isSaturatedBrandBlue,
+  layoutHeroGroup,
+  medianPixelColor,
+  narrowDistanceFactor,
+  ringRimMaxZ,
+  sculptFormProgress
 } from '@/utils/homeHero3D'
 
 describe('homeHero3D', () => {
@@ -87,5 +119,197 @@ describe('homeHero3D', () => {
     expect(decideHeroMode({ webglSupported: false, prefersReducedMotion: true })).toBe('static')
     expect(decideHeroMode({ webglSupported: true, prefersReducedMotion: true })).toBe('reduced')
     expect(decideHeroMode({ webglSupported: true, prefersReducedMotion: false })).toBe('webgl')
+  })
+
+  it('buildHeroScene: 主环嵌合切面核心 + 连续脊柱 + 暖色端珠 + 2 套环，3 灯，无粒子无轨道环', () => {
+    const { scene, group, mainRing, core } = buildHeroScene()
+    // 灯光 3 只：方向主光 1 + 青蓝轮廓光 1（背面）+ 半球柔和补光 1，
+    // 不许出现点光/聚光。
+    const lights = [] as THREE.Light[]
+    scene.traverse((object) => {
+      if ((object as THREE.Light).isLight) lights.push(object as THREE.Light)
+    })
+    expect(lights).toHaveLength(3)
+    expect(lights.filter((light) => light instanceof THREE.DirectionalLight)).toHaveLength(2)
+    expect(lights.filter((light) => light instanceof THREE.HemisphereLight)).toHaveLength(1)
+    const rim = lights.find(
+      (light) => light instanceof THREE.DirectionalLight && light.position.z < 0
+    ) as THREE.DirectionalLight
+    expect(rim).toBeDefined()
+    expect(rim.color.getHex()).toBe(HERO_RIM_LIGHT_COLOR)
+    expect(rim.intensity).toBe(HERO_RIM_LIGHT_INTENSITY)
+    // 组内共 6 件：主环 + 核心 + 脊柱 + 暖色端珠 + 2 套环。
+    expect(group.children).toHaveLength(6)
+    // 无粒子、无轨道环：组内没有 Points，没有第二只环。
+    expect(group.children.filter((child) => child instanceof THREE.Points)).toHaveLength(0)
+    const rings = group.children.filter(
+      (child) => child instanceof THREE.Mesh && child.geometry instanceof THREE.TorusGeometry
+    )
+    // 主环（R 3.0）+ 2 只脊柱套环（R 0.5），共 3 只环形件；套环是接头件，
+    // 不是轨道。
+    expect(rings).toHaveLength(3)
+    // 主环：深钴蓝，受光材质，近乎正对相机（倾角 ≤ 0.6 rad）。
+    expect(mainRing.geometry).toBeInstanceOf(THREE.TorusGeometry)
+    const ringGeo = mainRing.geometry as THREE.TorusGeometry
+    expect(ringGeo.parameters.radius).toBe(HERO_MAIN_RING_RADIUS)
+    expect(ringGeo.parameters.tube).toBe(HERO_MAIN_RING_TUBE)
+    expect((mainRing.material as THREE.MeshStandardMaterial).color.getHex()).toBe(HERO_MAIN_RING_COLOR)
+    expect(Math.abs(mainRing.rotation.x)).toBeLessThanOrEqual(0.6)
+    // 切面核心：二十面体，偏心嵌合（非对称），flatShading 切面。
+    expect(core.geometry).toBeInstanceOf(THREE.IcosahedronGeometry)
+    expect((core.geometry as THREE.IcosahedronGeometry).parameters.radius).toBe(HERO_CORE_RADIUS)
+    expect((core.material as THREE.MeshStandardMaterial).color.getHex()).toBe(HERO_CORE_COLOR)
+    expect((core.material as THREE.MeshStandardMaterial).flatShading).toBe(true)
+    expect([core.position.x, core.position.y, core.position.z]).toEqual([...HERO_CORE_OFFSET])
+    expect(Math.hypot(core.position.x, core.position.y)).toBeGreaterThan(0.3)
+    // 连续脊柱：TubeGeometry 一根，穿过核心中心（曲线过核心偏置点）。
+    const spine = group.children.find(
+      (child) => child instanceof THREE.Mesh && child.geometry instanceof THREE.TubeGeometry
+    ) as THREE.Mesh
+    expect(spine).toBeDefined()
+    expect((spine.geometry as THREE.TubeGeometry).parameters.radius).toBe(HERO_SPINE_RADIUS)
+    expect((spine.material as THREE.MeshStandardMaterial).color.getHex()).toBe(HERO_SPINE_COLOR)
+    // 暖色端珠：全件唯一暖色球，落在脊柱上端。
+    const beads = group.children.filter(
+      (child) =>
+        child instanceof THREE.Mesh &&
+        child.geometry instanceof THREE.SphereGeometry &&
+        (child.material as THREE.MeshStandardMaterial).color.getHex() === HERO_WARM_BEAD_COLOR
+    ) as THREE.Mesh[]
+    expect(beads).toHaveLength(1)
+    expect((beads[0].geometry as THREE.SphereGeometry).parameters.radius).toBe(HERO_WARM_BEAD_RADIUS)
+    expect(beads[0].position.y).toBeGreaterThan(1.5)
+    // 两只脊柱套环：深色，半径 0.5，沿脊柱方向分列核心两侧。
+    const collars = rings.filter(
+      (ring) =>
+        Math.abs((ring.geometry as THREE.TorusGeometry).parameters.radius - HERO_SPINE_COLLAR_RADIUS) <
+        0.01
+    ) as THREE.Mesh[]
+    expect(collars).toHaveLength(2)
+    collars.forEach((collar) => {
+      expect((collar.material as THREE.MeshStandardMaterial).color.getHex()).toBe(HERO_SPINE_COLLAR_COLOR)
+    })
+    expect(HERO_SPINE_COLLAR_OFFSETS).toEqual([-1.5, 1.5])
+    // 全部受光材质 + 同色自发光托底，无 MeshBasicMaterial。
+    group.children.forEach((child) => {
+      if (child instanceof THREE.Mesh) {
+        expect(child.material).toBeInstanceOf(THREE.MeshStandardMaterial)
+        const material = child.material as THREE.MeshStandardMaterial
+        expect(material.emissive.getHex()).toBe(material.color.getHex())
+        expect(material.emissiveIntensity).toBeGreaterThan(0)
+      }
+    })
+  })
+
+  it('ringRimMaxZ: 入场转角 0.25–0.7 rad 内主环环缘 z 均 < 2.4（粗线回归）', () => {
+    for (let rotY = 0.25; rotY <= 0.7; rotY += 0.05) {
+      expect(
+        ringRimMaxZ(
+          HERO_MAIN_RING_RADIUS,
+          HERO_MAIN_RING_TILT_X,
+          HERO_MAIN_RING_TILT_Y,
+          rotY
+        )
+      ).toBeLessThan(HERO_RING_MAX_Z)
+    }
+    // 对照：旧侧立环在同样转角下会越线，证明该断言真能抓住缺陷。
+    expect(ringRimMaxZ(3.2, Math.PI / 2.6 + 0.35, 0.5, 0.4)).toBeGreaterThanOrEqual(HERO_RING_MAX_Z)
+  })
+
+  it('sculptFormProgress: 文字先可读、雕塑后成形——0.8s 前为 0，2.0s 到 1，单调', () => {
+    expect(HERO_FORM_START_S).toBe(0.8)
+    expect(HERO_FORM_END_S).toBe(2.0)
+    // t=0 文字即刻可读时雕塑未现形；0.4s 入场帧仍为 0。
+    expect(sculptFormProgress(0)).toBe(0)
+    expect(sculptFormProgress(0.4)).toBe(0)
+    expect(sculptFormProgress(0.8)).toBe(0)
+    expect(sculptFormProgress(2.0)).toBe(1)
+    expect(sculptFormProgress(3.0)).toBe(1)
+    expect(sculptFormProgress(10)).toBe(1)
+    // 中段成形中：1.2s 约 0.26，1.4s（中点）为 0.5。
+    expect(sculptFormProgress(1.2)).toBeGreaterThan(0.15)
+    expect(sculptFormProgress(1.2)).toBeLessThan(0.4)
+    expect(sculptFormProgress(1.4)).toBeCloseTo(0.5, 10)
+    // 单调不减。
+    let prev = 0
+    for (let t = 0; t <= 2.0; t += 0.1) {
+      const value = sculptFormProgress(t)
+      expect(value).toBeGreaterThanOrEqual(prev)
+      prev = value
+    }
+  })
+
+  it('layoutHeroGroup 桌面：右栏主角，左缘不穿进文字区，指针极端态仍留空隙', () => {
+    // 文字区右缘约 0.455（max-w-7xl 容器内 lg:max-w-xl，1440 宽约 656px）。
+    const TEXT_RIGHT_FRAC = 0.455
+    const cases: Array<[number, number]> = [
+      [1440, 900],
+      [1920, 1080]
+    ]
+    cases.forEach(([width, height]) => {
+      const { group } = buildHeroScene()
+      layoutHeroGroup(group, width, height, false)
+      expect(group.position.x).toBe(DESKTOP_GROUP_X)
+      expect(group.position.y).toBe(DESKTOP_GROUP_Y)
+      expect(group.scale.x).toBe(1)
+      const distance = 17.5
+      const halfHeight = Math.tan(THREE.MathUtils.degToRad(HERO_FOV / 2)) * distance
+      const halfWidth = halfHeight * (width / height)
+      const leftFrac = 0.5 + (group.position.x - HERO_SCULPT_EXTENT) / (2 * halfWidth)
+      // 静态左缘须在文字区右缘之外，留至少 2% 空隙。
+      expect(leftFrac).toBeGreaterThan(TEXT_RIGHT_FRAC + 0.02)
+      // 指针极端摆动（±0.12 rad）下左缘最坏位移 ≈ 外廓·sin(0.12)，仍不穿进文字区。
+      const worstLeftFrac =
+        leftFrac - (HERO_SCULPT_EXTENT * Math.sin(POINTER_MAX_ANGLE)) / (2 * halfWidth)
+      expect(worstLeftFrac).toBeGreaterThan(TEXT_RIGHT_FRAC)
+      // 右缘不出画（97% 线内）。
+      const rightFrac = 0.5 + (group.position.x + HERO_SCULPT_EXTENT) / (2 * halfWidth)
+      expect(rightFrac).toBeLessThan(0.97)
+    })
+  })
+
+  it('layoutHeroGroup 窄屏三档：管组在右上口袋，不压联系按钮与 CTA（不靠缩放）', () => {
+    // 旧右下布局中心屏占比 y≈0.875，正压联系按钮（375 宽 y 684–732）；
+    // 新布局中心须在画布上部（y 占比 < 0.2）、右部（x 占比 0.7–0.85）。
+    // three.js 里 +Y 朝上，屏占比 y = 0.5 − posY/(2·半高）——“靠上”
+    // 必须是正 posY；负值是靠下（返工第一轮实拍证实），断言须锁住符号。
+    // 本测试不断言缩放值——位置重构才是解法。
+    // 封面重做未动窄屏分支：本测试自返工 ① 起原文保留。
+    const cases: Array<[number, number]> = [
+      [360, 800],
+      [375, 812],
+      [390, 844]
+    ]
+    cases.forEach(([width, height]) => {
+      const { group } = buildHeroScene()
+      layoutHeroGroup(group, width, height, true)
+      const distance = 17.5 * 2.2
+      const halfHeight = Math.tan(THREE.MathUtils.degToRad(HERO_FOV / 2)) * distance
+      const halfWidth = halfHeight * (width / height)
+      const fracX = 0.5 + group.position.x / (2 * halfWidth)
+      const fracY = 0.5 - group.position.y / (2 * halfHeight)
+      expect(group.position.y).toBeGreaterThan(0.6 * halfHeight)
+      expect(fracX).toBeGreaterThan(0.7)
+      expect(fracX).toBeLessThan(0.85)
+      expect(fracY).toBeLessThan(0.2)
+      expect(fracY).toBeGreaterThan(0)
+    })
+  })
+
+  it('medianPixelColor: 按通道取中位数，空数组返回黑', () => {
+    // 像素：纯蓝 (37,99,235) ×2 + 白 (255,255,255) ×1 → 中位仍是纯蓝。
+    expect(
+      medianPixelColor([37, 99, 235, 255, 37, 99, 235, 255, 255, 255, 255, 255])
+    ).toEqual([37, 99, 235])
+    expect(medianPixelColor([])).toEqual([0, 0, 0])
+    expect(medianPixelColor([10, 20, 30, 255, 30, 40, 50, 255])).toEqual([20, 30, 40])
+  })
+
+  it('isSaturatedBrandBlue: 品牌蓝与手机旧读数通过，M2 淡蓝灰不通过', () => {
+    expect(isSaturatedBrandBlue([37, 99, 235])).toBe(true)
+    expect(isSaturatedBrandBlue([85, 115, 183])).toBe(true)
+    expect(isSaturatedBrandBlue([167, 187, 233])).toBe(false)
+    expect(isSaturatedBrandBlue([164, 180, 220])).toBe(false)
+    expect(isSaturatedBrandBlue([242, 230, 201])).toBe(false)
   })
 })

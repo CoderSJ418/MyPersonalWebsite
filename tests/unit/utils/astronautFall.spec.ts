@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
+import { tunnelCopyOpacityForRect } from '@/utils/tunnelScene'
 import {
+  astronautCopyOpacityForRect,
   astronautPose,
   clamp01,
   dampProgress,
   narrowFallY,
   NARROW_ASTRONAUT_SCALE,
-  sectionScrollProgress
+  sectionScrollProgress,
+  stageOpacityForRect
 } from '@/utils/astronautFall'
 
 describe('astronautFall (Lusion M9 手法移植)', () => {
@@ -75,6 +78,93 @@ describe('astronautFall (Lusion M9 手法移植)', () => {
     const halfExtent = 0.95 * NARROW_ASTRONAUT_SCALE
     for (const p of [0.5, 0.72, 0.75]) {
       expect(narrowFallY(p) - halfExtent).toBeGreaterThan(-2.45)
+    }
+  })
+})
+
+describe('stageOpacityForRect — 页底淡影根因回归（第三批 ③）', () => {
+  // 1440×900、段高 260vh = 2340：滚到底时 rect.bottom = vh − 页脚高。
+  const VH = 900
+  const SECTION_HEIGHT = 2340
+
+  it('复现：旧式在页底算出 0.138，新式归零', () => {
+    // 页脚约 388px → 段底 rect.bottom = 900 − 388 = 512。
+    const rectBottom = 512
+    const rectTop = rectBottom - SECTION_HEIGHT
+    // 旧式 exit = (512 − 450) / 450 ≈ 0.138，高过 10% 死区，即报出的淡影。
+    expect(clamp01((rectBottom - VH * 0.5) / (VH * 0.5))).toBeCloseTo(0.138, 2)
+    expect(stageOpacityForRect(rectTop, rectBottom, VH)).toBe(0)
+  })
+
+  it('滚到底时不透明度归零，与页脚多高无关', () => {
+    for (const footerHeight of [0, 100, 388, 600, 800]) {
+      const rectBottom = VH - footerHeight
+      const rectTop = rectBottom - SECTION_HEIGHT
+      expect(stageOpacityForRect(rectTop, rectBottom, VH)).toBe(0)
+    }
+    // 375×812 手机：页脚再高也一样（段底恒在视口底边之上）。
+    for (const footerHeight of [200, 500, 700]) {
+      const rectBottom = 812 - footerHeight
+      expect(stageOpacityForRect(rectBottom - SECTION_HEIGHT, rectBottom, 812)).toBe(0)
+    }
+  })
+
+  it('段中完全可见为 1；淡出窗口起/中/止为 1 / 0.5 / 0', () => {
+    expect(stageOpacityForRect(-1000, 1340, VH)).toBeCloseTo(0.978, 3)
+    expect(stageOpacityForRect(-990, 1350, VH)).toBe(1) // 淡出起点 rect.bottom = 1.5vh
+    expect(stageOpacityForRect(-1215, 1125, VH)).toBe(0.5) // 淡出中点 rect.bottom = 1.25vh
+    expect(stageOpacityForRect(-1440, 900, VH)).toBe(0) // 淡出终点 rect.bottom = vh
+  })
+
+  it('淡入：段顶刚碰视口底为 0，半屏后为 1', () => {
+    expect(stageOpacityForRect(900, 3240, VH)).toBe(0)
+    expect(stageOpacityForRect(450, 2790, VH)).toBe(1)
+  })
+
+  it('死区：低于 10% 归零，恰 10% 保留', () => {
+    expect(stageOpacityForRect(-1404, 936, VH)).toBe(0) // exit = 0.08
+    expect(stageOpacityForRect(-1395, 945, VH)).toBe(0.1) // exit = 0.1
+  })
+
+  it('视口高非法时归零', () => {
+    expect(stageOpacityForRect(-100, 1000, 0)).toBe(0)
+    expect(stageOpacityForRect(-100, 1000, -50)).toBe(0)
+  })
+
+  it('淡出窗口内模型收尾路径已避开顶部副标题带（不靠底衬）', () => {
+    // 淡出窗口对应段进度约 0.58–0.84：桌面与窄屏模型中心都已落到
+    // 视口中部以下（世界 y < −0.4），顶部副标题带（y > 0.6 一带）无交集。
+    for (let i = 59; i <= 84; i += 1) {
+      const p = i / 100
+      expect(astronautPose(p).y).toBeLessThan(-0.4)
+      expect(narrowFallY(p)).toBeLessThan(-0.9)
+    }
+  })
+})
+
+describe('astronautCopyOpacityForRect（P4-I1：文案与舞台解耦）', () => {
+  const VH = 900
+
+  it('段顶 ≤ 0.5vh 时为 1，≥ 0.75vh 时为 0，中点 0.625vh 为 0.5', () => {
+    expect(astronautCopyOpacityForRect(450, VH)).toBe(1)
+    expect(astronautCopyOpacityForRect(675, VH)).toBe(0)
+    expect(astronautCopyOpacityForRect(562.5, VH)).toBe(0.5)
+    expect(astronautCopyOpacityForRect(900, VH)).toBe(0)
+    expect(astronautCopyOpacityForRect(-100, VH)).toBe(1)
+  })
+
+  it('视口高非法时归零', () => {
+    expect(astronautCopyOpacityForRect(100, 0)).toBe(0)
+    expect(astronautCopyOpacityForRect(100, -50)).toBe(0)
+  })
+
+  it('与隧道文案淡出窗口衔接：同一边界处最多一段文案 opacity > 0', () => {
+    // 隧道底 = 宇航员顶（0 间隙）：隧道文案看 rectBottom，宇航员文案看
+    // rectTop，两者是同一数值；逐 25px 扫过边界，断言不同时 > 0。
+    for (let edge = 400; edge <= 950; edge += 25) {
+      const tunnel = tunnelCopyOpacityForRect(edge, VH)
+      const astronaut = astronautCopyOpacityForRect(edge, VH)
+      expect(tunnel > 0 && astronaut > 0).toBe(false)
     }
   })
 })

@@ -15,7 +15,8 @@ import {
   shouldArm,
   useEndOfPageTurn,
   type PageTurnGuardContext,
-  type PageTurnIntent
+  type PageTurnIntent,
+  type UseEndOfPageTurnOptions
 } from '@/composables/useEndOfPageTurn'
 import type { PageTurnEntry } from '@/types/pageTurn'
 
@@ -213,6 +214,26 @@ describe('createPageTurnMachine — 状态机', () => {
   it('主缓动为确证的 ease.lusion', () => {
     expect(PAGE_TURN_EASE).toBe('cubic-bezier(0.35, 0, 0, 1)')
   })
+
+  it('DEFECT-1 回归：提示条不可见（promptVisible: false）时绝不触发', () => {
+    const machine = createPageTurnMachine(PAGES)
+    armAt(machine, 2000)
+    expect(
+      machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3000, promptVisible: false }))
+    ).toBe(false)
+    expect(
+      machine.shouldTurn('touch-up', clearCtx({ nowMs: 3000, promptVisible: false }))
+    ).toBe(false)
+  })
+
+  it('DEFECT-1 回归：提示条可见 / 未提供可见性信息时照常转页（fail-open）', () => {
+    const machine = createPageTurnMachine(PAGES)
+    armAt(machine, 2000)
+    expect(
+      machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3000, promptVisible: true }))
+    ).toBe(true)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3000 }))).toBe(true)
+  })
 })
 
 describe('useEndOfPageTurn — Vue 包装', () => {
@@ -246,12 +267,12 @@ describe('useEndOfPageTurn — Vue 包装', () => {
     return router
   }
 
-  const mountHost = (router: Router) => {
+  const mountHost = (router: Router, extra: Partial<UseEndOfPageTurnOptions> = {}) => {
     let api: ReturnType<typeof useEndOfPageTurn> | undefined
     const wrapper = mount(
       defineComponent({
         setup() {
-          api = useEndOfPageTurn(router, { pages: PAGES })
+          api = useEndOfPageTurn(router, { pages: PAGES, ...extra })
           return () => h('div')
         }
       }),
@@ -326,6 +347,30 @@ describe('useEndOfPageTurn — Vue 包装', () => {
     expect(api.tryTurn('wheel-down')).toBe(false)
     expect(api.tryTurn('touch-up')).toBe(false)
     expect(router.currentRoute.value.path).toBe('/')
+    wrapper.unmount()
+  })
+
+  it('DEFECT-1 回归：promptVisible 回调返回 false 时 tryTurn 不导航（已武装 + 已静置）', async () => {
+    const router = await buildRouter('/')
+    const { wrapper, api } = mountHost(router, { promptVisible: () => false })
+    vi.advanceTimersByTime(2000)
+    expect(api.armFromObserver(1, true, 5000)).toBe(true)
+    vi.advanceTimersByTime(500)
+    expect(api.tryTurn('wheel-down')).toBe(false)
+    expect(router.currentRoute.value.path).toBe('/')
+    wrapper.unmount()
+  })
+
+  it('DEFECT-1 回归：promptVisible 回调返回 true 时照常转页', async () => {
+    const router = await buildRouter('/')
+    const { wrapper, api } = mountHost(router, { promptVisible: () => true })
+    vi.advanceTimersByTime(2000)
+    expect(api.armFromObserver(1, true, 5000)).toBe(true)
+    vi.advanceTimersByTime(500)
+    expect(api.tryTurn('wheel-down')).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    await nextTick()
+    expect(router.currentRoute.value.path).toBe('/projects')
     wrapper.unmount()
   })
 })

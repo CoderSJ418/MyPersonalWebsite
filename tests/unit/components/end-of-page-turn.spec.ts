@@ -100,3 +100,28 @@ describe('EndOfPageTurn 哨兵落点（8.8 回归：Teleport to="#app" 会插到
     w.unmount()
   })
 })
+
+describe('EndOfPageTurn 提示条（DEFECT-1 回归：窄屏贴底）', () => {
+  it('提示条根节点带窄屏 fixed 贴底类，桌面仍为文档流', async () => {
+    mockMatchMedia(false)
+    const router = makeRouter()
+    await router.push('/')
+    await router.isReady()
+    const w = mount(EndOfPageTurn, {
+      attachTo: document.body,
+      global: { plugins: [router] }
+    })
+    await nextTick()
+    await nextTick()
+    const prompt = document.querySelector('[data-testid="page-turn-prompt"]')
+    expect(prompt).not.toBeNull()
+    const classes = (prompt as HTMLElement | null)?.className ?? ''
+    // 窄屏（<768px）贴底：武装即在视口内可见，不再被固定顶栏盖住。
+    expect(classes).toContain('max-md:fixed')
+    expect(classes).toContain('max-md:bottom-0')
+    expect(classes).toContain('max-md:inset-x-0')
+    // 无无条件的 fixed：桌面仍走文档流，行为不变。
+    expect(classes).not.toMatch(/(^|\s)fixed(\s|$)/)
+    w.unmount()
+  })
+})

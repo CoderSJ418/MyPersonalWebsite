@@ -19,17 +19,20 @@ interface Props {
   level?: 2 | 3
   /** 是否显示底部分隔线 */
   divided?: boolean
+  /** 标题与内容的间距：tight 为 12px（默认 24px），仅桌面端生效 */
+  titleGap?: 'default' | 'tight'
 }
 
 withDefaults(defineProps<Props>(), {
   title: '',
   level: 2,
-  divided: true
+  divided: true,
+  titleGap: 'default'
 })
 </script>
 
 <template>
-  <section class="ds" :class="{ 'ds--divided': divided }">
+  <section class="ds" :class="{ 'ds--divided': divided, 'ds--title-tight': titleGap === 'tight' }">
     <h2 v-if="title && level === 2" class="ds__title">
       {{ title }}
     </h2>
@@ -61,6 +64,15 @@ withDefaults(defineProps<Props>(), {
 .ds:last-child {
   border-bottom: none;
   padding-bottom: 0;
+}
+
+/* 紧凑标题间距（仅桌面端）：标题与内容间距由 24px 收至 12px。
+   画廊用它配合下方行距，让 1920 初载的「下一篇」pill 完全越过 65px 横幅带；
+   移动端保持原间距不变。 */
+@media (min-width: 768px) {
+  .ds--title-tight .ds__title {
+    margin-bottom: var(--us-space-3);
+  }
 }
 
 /* ===== 主标题 h2 ===== */

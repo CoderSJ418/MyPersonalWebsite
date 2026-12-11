@@ -96,6 +96,7 @@ import { ref, onMounted, onUnmounted, watch, nextTick, defineAsyncComponent } fr
 import { useRoute } from 'vue-router'
 import { trackLabAnalytics } from '@/services/privacyAnalytics'
 import { useSearchStore } from '@/stores/useSearchStore'
+import { setMenuPanelOpen } from '@/services/menuPanelState'
 import SideMenuPanel from '@/components/common/SideMenuPanel.vue'
 // SearchModal 懒加载 — 仅在用户触发搜索时加载，避免引入 useBlogStore→blogLoader→yaml-parser 依赖链阻塞首屏
 const SearchModal = defineAsyncComponent(() => import('@/components/common/SearchModal.vue'))
@@ -219,11 +220,15 @@ const openPanel = () => {
   if (!window.matchMedia('(min-width: 769px)').matches) return
   if (isMenuOpen.value) closeMenu(false)
   isPanelOpen.value = true
+  // F-2：面板（z-120）与遮罩（z-115）盖在隐私横幅（z-100）之上，菜单打开时
+  // 暂隐横幅，关闭后恢复；同意状态不变（见 PrivacyPreferences）。
+  setMenuPanelOpen(true)
 }
 
 // 关闭右侧菜单面板
 const closePanel = () => {
   isPanelOpen.value = false
+  setMenuPanelOpen(false)
   // Return focus to panel button
   nextTick(() => {
     panelButtonRef.value?.focus()
@@ -297,6 +302,8 @@ onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
   window.removeEventListener('keydown', handleGlobalKeydown)
   document.body.style.overflow = ''
+  // 面板卸载时复位共享状态，避免残留 true 让横幅一直隐藏。
+  setMenuPanelOpen(false)
 })
 </script>
 
