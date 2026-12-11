@@ -49,8 +49,7 @@ const Harness = defineComponent({
     const { stageOpacity, copyOpacity, webglUnavailable } = useAstronautFall({
       sectionRef,
       canvasRef,
-      progressRef,
-      modelSrc: '/models/astronaut/Astronaut.glb'
+      progressRef
     })
     return { sectionRef, canvasRef, progressRef, stageOpacity, copyOpacity, webglUnavailable }
   },

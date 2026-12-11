@@ -152,6 +152,17 @@ describe('AstronautFall 文案淡入淡出与无 WebGL 接线（P4-I1 / P4-F1）
     wrapper.unmount()
   })
 
+  it('文案变换带平移锚点：transform 含 translate、原点为文案块中心 26% 16%（防缩放甩出画外）', async () => {
+    stubBrowserApis()
+    const wrapper = mount(AstronautFall, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    const style = wrapper.find('[data-testid="astronaut-copy"]').attributes('style') ?? ''
+    expect(style).toContain('translate(')
+    expect(style).toContain('transform-origin: 26% 16%')
+    wrapper.unmount()
+  })
+
   it('进度读数在左下提示行旁（宇航员段 %，P4-I2 同类）：全段只有一个 %，与提示文字同行', async () => {
     stubBrowserApis()
     const wrapper = mount(AstronautFall, { attachTo: document.body })
@@ -160,6 +171,9 @@ describe('AstronautFall 文案淡入淡出与无 WebGL 接线（P4-I1 / P4-F1）
 
     const percents = wrapper.findAll('p').filter((p) => p.text().includes('%'))
     expect(percents).toHaveLength(1)
+    // % 必须在 copy 容器之外：复刻版行为在 blackFrameIn 完成时隐藏 goal
+    // 文案，% 留在容器内会被一并隐藏（2026-12-11 渲染验证发现的回归）。
+    expect(percents[0]?.element.closest('[data-testid="astronaut-copy"]')).toBeNull()
     // % 与提示文字是同一行 flex 组的两个子元素，且行不是 justify-between
     //（旧布局 justify-between 会把 % 推到右下、被常驻联系气泡盖住）。
     const row = percents[0]?.element.parentElement

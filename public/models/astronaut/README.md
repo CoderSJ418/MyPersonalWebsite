@@ -5,28 +5,37 @@
 > （缩放、居中、旋转、Draco）要在 `src/utils/astronautModel.ts`
 > 里同步改，不要改组件。
 
-## 当前模型
+## 当前模型（2026-12-11 换装）
 
-- **文件**：`Astronaut.glb`（1,842,340 字节，SHA-256 见下）
-- **来源**：mint.gg，模型页 "White Astronaut Space Suit"（2026-11-24
-  发布，Mint Modeler 生成）
-- **来源页**：https://mint.gg/free-3d-models/white-astronaut-space-suit
-- **SHA-256**：`dcc79c0909d342ad6abb39be70dd93ed30a2e59eb13f211d504bab34e731dbd6`
-- **授权**：CC0 1.0 Universal——来源页明示 "Free under CC0 1.0: no
-  account, no attribution, commercial use allowed"，无需署名、可商用、
-  可改编、可再分发。站内仍留一行来源（`astronaut.json` 的 `source`
-  字段），不作署名义务。
-- **模型参数**：单网格、19,906 三角、1 材质、3 张贴图内嵌、无动画、
-  无骨架；世界包围盒 0.905 × 1.912 × 0.628（Y-up），原点在模型中心
-  （脚底 y ≈ -0.957），加载时按包围盒居中、不旋转、按 1.9 世界单位
-  高缩放（约 0.994）。
-- **几何压缩**：无 `KHR_draco_mesh_compression`、无 transmission，不用
-  DRACOLoader、不用清 transmission。`public/draco/` 的解码器文件
-  仍留在站内（取自 three 依赖自带的 `examples/jsm/libs/draco/`，MIT
-  协议，未改动），当前模型不用，将来换回 Draco 模型时再启用。
+- **文件**：`replica/` 下 7 件 `.buf`（`astronaut_helmet` /
+  `astronaut_helmet_glass` / `astronaut_glove_shoes` /
+  `astronaut_wearpack` / `astronaut_in_animation` /
+  `astronaut_out_animation` / `astronaut_animations`）+ 贴图
+  `public/textures/tunnels/astronaut/`（9 张 webp + `face.png`）
+  + 共享贴图 `public/textures/tunnels/earth.webp` /
+  `white_matcap.jpg`。
+- **来源**：Lusion 复刻版（`~/workspace/lusion-rebuild/mirror/assets/`，
+  原取自 lusion.co/assets），即 Lusion 原资产。
+- **授权**：**无授权**。2026-12-11 13:54 佘杰已知情确认使用（公开站
+  有侵权/下架风险已当面告知），此决定仅针对该宇航员资产，不扩展
+  到其他 Lusion 资产。站内 `astronaut.json` 的 `source` 字段如实写
+  明“无授权，仅本站使用”，不伪装成自有或 CC0。
+- **模型参数**：4 几何部件 + 胸前卡片平面，合计 9,515 顶点；
+  53 骨骼；288 帧骨骼循环 + in/out 各 100 帧根动画；包围盒
+  1.289 × 1.86 × 0.501（Y-up），原点在脚底附近。加载层见
+  `src/utils/replicaBuf.ts`（`.buf` 解包）与
+  `src/utils/astronautModel.ts`（SkinnedMesh rig + matcap 材质）。
 
 ## 历史模型
 
+- **Mint "White Astronaut Space Suit"**（CC0 1.0 Universal，1,842,340
+  字节，SHA-256
+  `dcc79c0909d342ad6abb39be70dd93ed30a2e59eb13f211d504bab34e731dbd6`）：
+  2026-11-30 至 2026-12-11 在用，单网格、无骨骼。2026-12-11 换为
+  复刻版模型后，主模型位置的 `Astronaut.glb` 已删除；备份在
+  `~/workspace/personal-site-mint-swap/backup/Astronaut-mint.glb`
+  （md5 `b67478442f3ca96fc1cf932fd8c8e763`，与原文件一致），仓库内
+  不保留 Mint 作回退（不让 1.8MB 死文件进构建产物）。
 - **NASA 3D Resources 官方 Astronaut.glb**（762,988 字节，SHA-256
   `d18c141410542b935113d1c25a9271d90c40d44015a64295b7b68a30f0ce2820`，
   公有领域）：2026-11-27 至 2026-11-30 在用，因外观被否（金色面罩
@@ -38,8 +47,9 @@
 
 ## 红线
 
-- 绝对不要用 Lusion 的宇航员/人物模型（`port/assets/models/about/`
-  下的 `person.buf` / `person_idle.buf` 等）——那是 Lusion 的商业资产，
+- 除本次佘杰已知情确认的宇航员资产外，绝对不要用 Lusion 的其他
+  模型/项目图/字体/音乐/文案（`port/assets/models/about/` 下的
+  `person.buf` / `person_idle.buf` 等）——那是 Lusion 的商业资产，
   本站一件都没有拿。
 - 换模型时同样核对新模型的授权（可商用、来源可查），并同步更新本文件
   与 `astronaut.json` 的 `source` 字段；授权核实不了就走程序化几何，

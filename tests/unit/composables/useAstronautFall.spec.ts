@@ -20,11 +20,11 @@ vi.mock('three', async (importOriginal) => {
   return { ...actual, WebGLRenderer: StubRenderer }
 })
 
-// 不拉真 GLTFLoader（会去 fetch Mint GLB）：星空与模型都给空壳。
+// 不拉真 .buf 加载层（会去 fetch 复刻版资产）：rig 给 null，模型给空壳。
 vi.mock('@/utils/astronautModel', () => ({
-  buildStarfield: () => ({ traverse(): void {} }),
-  disposeAstronautLoader: () => {},
-  loadAstronautModel: async () => ({
+  BONE_COUNT: 53,
+  loadReplicaAstronaut: async () => ({
+    rig: null,
     group: {
       position: { set(): void {} },
       rotation: { set(): void {} },
@@ -73,8 +73,7 @@ const Harness = defineComponent({
     const { stageOpacity } = useAstronautFall({
       sectionRef,
       canvasRef,
-      progressRef,
-      modelSrc: '/models/astronaut/Astronaut.glb'
+      progressRef
     })
     return { sectionRef, canvasRef, progressRef, stageOpacity }
   },
