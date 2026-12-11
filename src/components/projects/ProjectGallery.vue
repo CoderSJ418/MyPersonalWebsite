@@ -98,7 +98,7 @@ onUnmounted(cancelAutoAdvance)
         v-if="nextProject"
         type="button"
         data-gallery-item
-        class="flex aspect-[16/10] w-full shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 p-6 text-left text-white md:w-[72%] lg:w-[64%] md:p-8"
+        class="flex aspect-[16/10] w-full shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl bg-blue-600 p-6 text-left text-white md:w-[72%] lg:w-[64%] md:p-8"
         :aria-label="`下一篇：${nextProject.title}`"
         @click="goNext"
       >
@@ -119,13 +119,13 @@ onUnmounted(cancelAutoAdvance)
          底边越过 65px 横幅带（轨道自身的 md:pb-2 仍保留 8px 视觉间隔）；
          移动端保留 mt-4 不动。 -->
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3 md:mt-0">
-      <p class="hidden text-sm text-slate-500 md:block" aria-live="polite">
+      <p class="hidden text-sm opacity-70 md:block" aria-live="polite">
         {{ currentIndex + 1 }} / {{ displayItems.length }}
       </p>
       <button
         v-if="nextProject"
         type="button"
-        class="inline-flex h-10 max-w-full items-center gap-2 rounded-full bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+        class="inline-flex h-10 max-w-full items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-black transition-colors hover:bg-off-white focus-visible:outline-2 focus-visible:outline-white"
         @click="goNext"
       >
         <span class="truncate">下一篇：{{ nextProject.title }}</span>

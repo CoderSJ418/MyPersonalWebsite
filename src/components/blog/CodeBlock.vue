@@ -3,9 +3,8 @@
  * CodeBlock — IDE-Level Interaction System
  *
  * Visual System Integration:
- * - Global Light: vs-light-surface class provides ambient light follow
- *   via --global-light-x/y from <html> (set by useCursorInteraction)
- * - No independent spotlight — unified light source across the site
+ * - 平涂白面（返工第 3/4 步：--global-light-* 无生产者已清理，
+ *   全站鼠标效果为 ScreenPaint WebGL 扭曲，不作用于 DOM 代码块）
  *
  * Retained Interactions:
  * 1. Line Numbers: Visual anchoring, like a real IDE
@@ -57,7 +56,7 @@ const copyCode = async () => {
 </script>
 
 <template>
-  <!-- vs-light-surface: Global Light Follow — ambient light via --global-light-x/y -->
+  <!-- vs-light-surface: 平涂白面（旧 global-light 机制已清理） -->
   <div class="vs-code-glow code-block vs-light-surface">
     <!-- Header: language + version + copy -->
     <div class="vs-code-glow__header">
@@ -96,9 +95,8 @@ v-if="showCopy" class="code-block__copy" :class="{
    CodeBlock — IDE-Level Interaction System
    ═══════════════════════════════════════════════════════════════
    Visual System Integration:
-   - .vs-light-surface: Global ambient light follow via --global-light-x/y
-   - .vs-code-glow: Border glow + shadow glow + gradient ::before
-   - No independent spotlight — unified light source from <html>
+   - .vs-light-surface: 平涂（覆盖层已退役，见 visual-layers.css）
+   - .vs-code-glow: 白面平涂 + 细边框
 
    Component-specific interactions:
    - Line numbers: visual anchoring

@@ -24,7 +24,7 @@
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.12em;
-  color: #2563eb;
+  color: var(--color-blue);
 }
 .agri-topbar strong {
   color: #0f172a;
@@ -78,7 +78,7 @@
   height: 2.35rem;
   place-items: center;
   border-bottom: 1px solid #e2e8f0;
-  color: #2563eb;
+  color: var(--color-blue);
 }
 .agri-toolbar span:last-child {
   border-bottom: 0;
@@ -179,7 +179,7 @@
   width: 68%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #2563eb, #60a5fa);
+  background: var(--color-blue);
   animation: progress-shift 4s ease-in-out infinite alternate;
 }
 .agri-note {

@@ -189,7 +189,7 @@ onUnmounted(() => {
   bottom: calc(100% + 12px);
   right: 0;
   width: 280px;
-  background: var(--us-material-solid);
+  background: var(--color-white);
   border: 1px solid var(--us-border);
   border-radius: var(--radius-xl);
   box-shadow: var(--us-depth-3);

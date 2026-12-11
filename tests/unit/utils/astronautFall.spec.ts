@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 
-import { tunnelCopyOpacityForRect } from '@/utils/tunnelScene'
 import {
   astronautClonesShowRatio,
-  astronautCopyOpacityForRect,
   astronautShowRatio,
   BrownianMotion,
   clamp01,
+  computeGoalFrameGeometry,
   computeGoalRanges,
   computeGoalRatios,
   dampProgress,
@@ -16,14 +15,11 @@ import {
   goalBackgroundColor,
   goalCameraFov,
   goalCameraLookStrength,
-  goalCopyTransform,
-  goalCopyVisible,
   goalDollyZoomOffset,
   goalExitPushPx,
   goalRangeRatio,
   goalReadout,
-  GOAL_COPY_ORIGIN,
-  GOAL_COPY_TRANSFORM_ORIGIN,
+  goalStageBlackRatio,
   GOAL_TOTAL_WEIGHT,
   loopChannel1,
   loopChannel2Frame,
@@ -32,7 +28,6 @@ import {
   sampleRootAnimation,
   SecondOrderDynamicsVec3,
   stageOpacityForRect,
-  tunnelTitleTransform,
   type RootAnimationData
 } from '@/utils/astronautFall'
 
@@ -41,13 +36,26 @@ const VH = 900
 const SECTION_HEIGHT = 4200 * VH
 const BELOW_HEIGHT = 400
 
+// 第 2 步：真实帧高驱动（1440 宽 grid 几何），不再用虚拟 0.5vh。
+const GEOMETRY = computeGoalFrameGeometry(1440)
 const ranges = (): ReturnType<typeof computeGoalRanges> =>
-  computeGoalRanges(SECTION_HEIGHT, VH, BELOW_HEIGHT)
+  computeGoalRanges(SECTION_HEIGHT, VH, BELOW_HEIGHT, {
+    inHeight: GEOMETRY.inScreen.height,
+    outHeight: GEOMETRY.outScreen.height,
+    inTopOffset: GEOMETRY.inScreen.top
+  })
 
 describe('astronautFall — 复刻版 9 段 ranges（G1/G2）', () => {
   it('权重段合计占跑道主体：blackFrameIn 1 / blackTitle 5 / blackTunnel 12 / whiteTunnel 2 / whiteFrameOut 1 / whiteFrameBreak 1.5', () => {
     const r = ranges()
-    const weighted = SECTION_HEIGHT - 0.5 * VH
+    // 站内适配：权重合计 c 减 2vh（页脚矮，时间轴须在页底走完）。
+    const weighted =
+      SECTION_HEIGHT -
+      GEOMETRY.inScreen.top +
+      VH -
+      (VH + GEOMETRY.inScreen.height) / 2 -
+      (VH + GEOMETRY.outScreen.height) / 2 -
+      2 * VH
     expect(r.items.blackFrameIn.count).toBeCloseTo((weighted * 1) / 22.5)
     expect(r.items.blackTitle.count).toBeCloseTo((weighted * 5) / 22.5)
     expect(r.items.blackTunnel.count).toBeCloseTo((weighted * 12) / 22.5)
@@ -56,24 +64,27 @@ describe('astronautFall — 复刻版 9 段 ranges（G1/G2）', () => {
     expect(r.items.whiteFrameBreak.count).toBeCloseTo((weighted * 1.5) / 22.5)
   })
 
-  it('像素段：blackFrameShow 0.75vh、astronautDrop 1.75vh、astronautWait 为段下内容高', () => {
+  it('像素段：blackFrameShow=(vh+入帧高)/2、astronautDrop=(vh+出帧高)/2+vh、astronautWait 为段下内容高', () => {
     const r = ranges()
-    expect(r.items.blackFrameShow.count).toBe(0.75 * VH)
-    expect(r.items.astronautDrop.count).toBe(1.75 * VH)
+    expect(r.items.blackFrameShow.count).toBeCloseTo((VH + GEOMETRY.inScreen.height) / 2)
+    expect(r.items.astronautDrop.count).toBeCloseTo((VH + GEOMETRY.outScreen.height) / 2 + VH)
     expect(r.items.astronautWait.count).toBe(BELOW_HEIGHT)
+    expect(r.frameInHeight).toBeCloseTo(GEOMETRY.inScreen.height)
+    expect(r.frameOutHeight).toBeCloseTo(GEOMETRY.outScreen.height)
   })
 
   it('权重总和为 22.5（复刻版动态求和）：时间轴总长覆盖整个跑道，无末段死区', () => {
     expect(GOAL_TOTAL_WEIGHT).toBe(22.5)
     const r = ranges()
-    // 总长 = 0.75vh + (4200−0.5)vh + 1.75vh + 段下内容高。
-    expect(r.total).toBeCloseTo(SECTION_HEIGHT + 2 * VH + BELOW_HEIGHT, 0)
+    // 总长 = 段高 − 入帧孔顶偏移 + 段下内容高（原式化简后减 2vh 适配）
+    // = 页底可滚动 offsetY 上限，% 恰在页底到 100。
+    expect(r.total).toBeCloseTo(SECTION_HEIGHT - GEOMETRY.inScreen.top + BELOW_HEIGHT, 0)
   })
 
-  it('总长约 4202vh（≈42 个视口高；复刻版 padding-bottom 4200vh）', () => {
+  it('总长约 4200vh（跑道 4200vh，权重段减 2vh 适配后总长=可滚动上限）', () => {
     const r = ranges()
-    expect(r.total / VH).toBeGreaterThan(4200)
-    expect(r.total / VH).toBeLessThan(4210)
+    expect(r.total / VH).toBeGreaterThan(4195)
+    expect(r.total / VH).toBeLessThan(4205)
   })
 
   it('段首 offsetY=0 时全部 ratio 为 0，段尾 offsetY=total 时全部 ratio 为 1', () => {
@@ -192,12 +203,12 @@ describe('astronautFall — 循环骨骼动画通道（G8/G26）', () => {
 })
 
 describe('astronautFall — 镜头（G10/G27）', () => {
-  it('动态 FOV：blackFrameIn 起点约 79°、完成时 45°（虚拟帧高 0.5vh）', () => {
+  it('动态 FOV：blackFrameIn 起点由真实入帧高决定（1440×900 约 83°）、完成时 45°', () => {
     const r = ranges()
     const start = computeGoalRatios(r, r.items.blackFrameIn.from)
-    expect(goalCameraFov(start, VH, 0.5 * VH)).toBeCloseTo(79.3, 0)
+    expect(goalCameraFov(start, VH, r.frameInHeight)).toBeCloseTo(83.3, 0)
     const done = computeGoalRatios(r, r.items.blackFrameIn.to)
-    expect(goalCameraFov(done, VH, 0.5 * VH)).toBeCloseTo(45, 0)
+    expect(goalCameraFov(done, VH, r.frameInHeight)).toBeCloseTo(45, 0)
   })
 
   it('鼠标视差强度：goal 段约 0.02 起、随 blackTitleRatio 升到 0.1', () => {
@@ -251,64 +262,31 @@ describe('astronautFall — 显隐与背景（G11/G23）', () => {
     expect(goalBackgroundColor(computeGoalRatios(r, r.total))).toBe('#000000')
   })
 
+  it('黑色覆盖率：窗口段随钻框进度、白隧道 0、黑段与掉落后 1（页眉翻色依据）', () => {
+    const r = ranges()
+    // 入框窗口（blackFrameShow 内）：框外 offWhite 遮罩占主导，覆盖率 0。
+    expect(goalStageBlackRatio(computeGoalRatios(r, 0))).toBe(0)
+    // 钻框中点：覆盖率 0.5（已过页眉翻白字阈值 0.25）；钻框完成/黑标题：1。
+    const drillMid = r.items.blackFrameIn.from + r.items.blackFrameIn.count * 0.5
+    expect(goalStageBlackRatio(computeGoalRatios(r, drillMid))).toBeCloseTo(0.5, 6)
+    expect(
+      goalStageBlackRatio(computeGoalRatios(r, r.items.blackTitle.from + 100))
+    ).toBe(1)
+    expect(
+      goalStageBlackRatio(computeGoalRatios(r, r.items.blackTunnel.from + 100))
+    ).toBe(1)
+    // 白隧道（掉落完成前）：0；全程走完（wait 白条段）：1（靠 clip 判白底）。
+    expect(
+      goalStageBlackRatio(computeGoalRatios(r, r.items.whiteTunnel.from + 100))
+    ).toBe(0)
+    expect(goalStageBlackRatio(computeGoalRatios(r, r.total))).toBe(1)
+  })
+
   it('% 读数（G14 有意偏差保留）：总进度 0→100', () => {
     const r = ranges()
     expect(goalReadout(r, 0)).toBe(0)
     expect(goalReadout(r, r.total / 2)).toBe(50)
     expect(goalReadout(r, r.total)).toBe(100)
-  })
-})
-
-describe('astronautFall — 文案（G12/G13）', () => {
-  it('goal 文案在 blackFrameIn 完成时隐藏（visibility 切换点）', () => {
-    const r = ranges()
-    expect(goalCopyVisible(computeGoalRatios(r, r.items.blackFrameIn.from))).toBe(true)
-    expect(goalCopyVisible(computeGoalRatios(r, r.items.blackFrameIn.to))).toBe(false)
-  })
-
-  it('goal 文案缩放 1→2、旋转 0→0.4rad（终值 2.0 为站内收敛，复刻版公式值约 3.55）', () => {
-    expect(goalCopyTransform(0)).toEqual({
-      scale: 1,
-      rotate: 0,
-      translateX: 0,
-      translateY: 0
-    })
-    expect(goalCopyTransform(1)).toEqual({
-      scale: 2,
-      rotate: 0.4,
-      translateX: 24,
-      translateY: 34
-    })
-    expect(goalCopyTransform(0.5).scale).toBeCloseTo(1.5)
-  })
-
-  it('goal 文案平移锚点：锚点随 E 从文案块中心送到视口中心（防绕容器中心甩出画外）', () => {
-    // 原点在文案块中心而非容器中心；E=1 时原点 + 平移恰为视口中心 50%/50%。
-    expect(GOAL_COPY_ORIGIN).toEqual({ x: 26, y: 16 })
-    expect(GOAL_COPY_TRANSFORM_ORIGIN).toBe('26% 16%')
-    for (const e of [0, 0.25, 0.5, 0.75, 1]) {
-      const t = goalCopyTransform(e)
-      expect(GOAL_COPY_ORIGIN.x + t.translateX).toBeCloseTo(26 + 24 * e)
-      expect(GOAL_COPY_ORIGIN.y + t.translateY).toBeCloseTo(16 + 34 * e)
-    }
-    const end = goalCopyTransform(1)
-    expect(GOAL_COPY_ORIGIN.x + end.translateX).toBe(50)
-    expect(GOAL_COPY_ORIGIN.y + end.translateY).toBe(50)
-    // 越界钳制：E<0 恒等、E>1 停在终值（隐藏由 goalCopyVisible 负责）。
-    expect(goalCopyTransform(-0.5)).toEqual(goalCopyTransform(0))
-    expect(goalCopyTransform(1.5)).toEqual(goalCopyTransform(1))
-  })
-
-  it('隧道标题只在 blackTitle 段内可见：r 0.25 前后不可见，scale 峰值 12，末段淡出', () => {
-    const before = tunnelTitleTransform(0.2)
-    expect(before.visible).toBe(false)
-    const mid = tunnelTitleTransform(0.8)
-    expect(mid.visible).toBe(true)
-    expect(mid.scale).toBeGreaterThan(1)
-    expect(mid.scale).toBeLessThanOrEqual(12)
-    const end = tunnelTitleTransform(1)
-    expect(end.visible).toBe(false)
-    expect(end.opacity).toBe(0)
   })
 })
 
@@ -404,28 +382,13 @@ describe('stageOpacityForRect — 页底淡影根因回归（第三批 ③，机
   })
 })
 
-describe('astronautCopyOpacityForRect（P4-I1：文案与舞台解耦）', () => {
-  it('段顶 ≤ 0.5vh 时为 1，≥ 0.75vh 时为 0，中点 0.625vh 为 0.5', () => {
-    expect(astronautCopyOpacityForRect(450, VH)).toBe(1)
-    expect(astronautCopyOpacityForRect(675, VH)).toBe(0)
-    expect(astronautCopyOpacityForRect(562.5, VH)).toBe(0.5)
-    expect(astronautCopyOpacityForRect(900, VH)).toBe(0)
-    expect(astronautCopyOpacityForRect(-100, VH)).toBe(1)
-  })
-
-  it('视口高非法时归零', () => {
-    expect(astronautCopyOpacityForRect(100, 0)).toBe(0)
-    expect(astronautCopyOpacityForRect(100, -50)).toBe(0)
-  })
-
-  it('与隧道文案淡出窗口衔接：同一边界处最多一段文案 opacity > 0', () => {
-    // 隧道底 = 宇航员顶（0 间隙）：隧道文案看 rectBottom，宇航员文案看
-    // rectTop，两者是同一数值；逐 25px 扫过边界，断言不同时 > 0。
-    for (let edge = 400; edge <= 950; edge += 25) {
-      const tunnel = tunnelCopyOpacityForRect(edge, VH)
-      const astronaut = astronautCopyOpacityForRect(edge, VH)
-      expect(tunnel > 0 && astronaut > 0).toBe(false)
-    }
+describe('stageOpacityForRect — 隧道→宇航员边界（P4-I1 改版）', () => {
+  it('边界点段顶 700：舞台按原公式淡入（文案删除后不再有文案重叠问题）', () => {
+    // P4-I1 原意是两段文案在边界不重叠；2026-12-11 文案全部删除后，
+    // 改为断言舞台行为不变（% 读数由 goalReadout 覆盖、DOM 无文案由
+    // 组件测试覆盖）。enter = (900 − 700) / 450 ≈ 0.444。
+    expect(stageOpacityForRect(700, 3040, VH)).toBeCloseTo(0.444, 3)
+    expect(stageOpacityForRect(-500, 1840, VH)).toBe(1)
   })
 })
 

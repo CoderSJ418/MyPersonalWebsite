@@ -67,7 +67,7 @@ const emit = defineEmits<Emits>()
 }
 
 .mode-bar__btn--active {
-  color: var(--us-text-primary);
+  color: var(--project-details-btn-text, #ffffff);
   background: var(--us-accent);
 }
 

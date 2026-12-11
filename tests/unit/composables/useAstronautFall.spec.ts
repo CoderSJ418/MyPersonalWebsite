@@ -23,6 +23,7 @@ vi.mock('three', async (importOriginal) => {
 // 不拉真 .buf 加载层（会去 fetch 复刻版资产）：rig 给 null，模型给空壳。
 vi.mock('@/utils/astronautModel', () => ({
   BONE_COUNT: 53,
+  REPLICA_PART_IDS: ['helmet', 'helmet_glass', 'glove_shoes', 'wearpack', 'card'],
   loadReplicaAstronaut: async () => ({
     rig: null,
     group: {
@@ -36,9 +37,11 @@ vi.mock('@/utils/astronautModel', () => ({
   })
 }))
 
-function stubBrowserApis(): void {
+let ioCallback: ((entries: unknown[]) => void) | null = null
+
+function stubBrowserApis(reducedMotion = false): void {
   const query = {
-    matches: false,
+    matches: reducedMotion,
     media: '(prefers-reduced-motion: reduce)',
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
@@ -50,6 +53,9 @@ function stubBrowserApis(): void {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
+      constructor(callback: (entries: unknown[]) => void) {
+        ioCallback = callback
+      }
       observe(): void {}
       unobserve(): void {}
       disconnect(): void {}
@@ -70,18 +76,19 @@ const Harness = defineComponent({
     const sectionRef = ref<HTMLElement | null>(null)
     const canvasRef = ref<HTMLCanvasElement | null>(null)
     const progressRef = ref<HTMLSpanElement | null>(null)
-    const { stageOpacity } = useAstronautFall({
+    const { stageOpacity, stageClip } = useAstronautFall({
       sectionRef,
       canvasRef,
       progressRef
     })
-    return { sectionRef, canvasRef, progressRef, stageOpacity }
+    return { sectionRef, canvasRef, progressRef, stageOpacity, stageClip }
   },
   template: `
     <section ref="sectionRef" data-testid="harness-section" style="height: 2340px">
       <canvas ref="canvasRef"></canvas>
       <span ref="progressRef" data-testid="harness-progress">0</span>
       <span data-testid="harness-opacity">{{ stageOpacity }}</span>
+      <span data-testid="harness-clip">{{ stageClip }}</span>
     </section>`
 })
 
@@ -115,21 +122,58 @@ async function scrollWithRect(rect: { top: number; bottom: number }): Promise<st
   window.dispatchEvent(new Event('scroll'))
   await nextTick()
   const text = wrapper.find('[data-testid="harness-opacity"]').text()
+  const clip = wrapper.find('[data-testid="harness-clip"]').text()
   wrapper.unmount()
-  return text
+  return { opacity: text, clip }
 }
 
 describe('useAstronautFall — 页底淡影接线回归（第三批 ③）', () => {
-  it('滚到底（段底 512px，页脚约 388px）时 stageOpacity 归零', async () => {
-    // 旧式此处为 0.138；新式必须为 0。
-    expect(await scrollWithRect({ top: -1828, bottom: 512 })).toBe('0')
+  it('滚到底（段底 512px，页脚约 388px）时白条压缩闭合（clip 50，舞台不整面淡出）', async () => {
+    // 2026-12-11 线上对照校准：退出是上下白条把黑画布压成细缝，
+    // 不是整面变白/淡出；wait 段 stageOpacity 保持 1，clip 单侧约 15%（harness 几何下 wait ratio 约 0.3）。
+    const bottom = await scrollWithRect({ top: -1828, bottom: 512 })
+    expect(bottom.opacity).toBe('1')
+    expect(Number(bottom.clip)).toBeCloseTo(15, 0)
   })
 
   it('段中完全可见时 stageOpacity 为 1', async () => {
-    expect(await scrollWithRect({ top: -1000, bottom: 1340 })).toBeCloseTo(0.978, 3)
+    expect((await scrollWithRect({ top: -1000, bottom: 1340 })).opacity).toBeCloseTo(0.978, 3)
   })
 
   it('淡出中点 stageOpacity 约 0.5（淡出仍在走，不是开关跳变）', async () => {
-    expect(await scrollWithRect({ top: -1215, bottom: 1125 })).toBe('0.5')
+    expect((await scrollWithRect({ top: -1215, bottom: 1125 })).opacity).toBe('0.5')
+  })
+})
+
+describe('useAstronautFall — 减少动态读数恒 50', () => {
+  it('减少动态时进入视口后读数恒 50，滚动不改变', async () => {
+    stubBrowserApis(true)
+    // rAF 同步执行：RM 分支只渲染一帧、不再续排，同步回调即可断言。
+    vi.stubGlobal('requestAnimationFrame', (callback: (time: number) => void) => {
+      callback(0)
+      return 1
+    })
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    const wrapper = mount(Harness, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    const rect = {
+      top: -500,
+      bottom: 1840,
+      left: 0,
+      right: 1440,
+      width: 1440,
+      height: 2340,
+      x: 0,
+      y: -500,
+      toJSON: () => ({})
+    } as DOMRect
+    ioCallback?.([{ isIntersecting: true, boundingClientRect: rect }])
+    await nextTick()
+    expect(wrapper.find('[data-testid="harness-progress"]').text()).toBe('50')
+    window.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(wrapper.find('[data-testid="harness-progress"]').text()).toBe('50')
+    wrapper.unmount()
   })
 })

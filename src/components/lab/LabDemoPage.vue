@@ -2,20 +2,20 @@
   <article
     class="mx-auto max-w-6xl space-y-6 px-6 pb-10 pt-[calc(var(--us-header-height)+2.5rem)] lg:px-8"
   >
-    <nav aria-label="面包屑" class="flex items-center gap-2 text-sm text-slate-500">
+    <nav aria-label="面包屑" class="flex items-center gap-2 text-sm text-white/60">
       <RouterLink
         to="/lab"
-        class="inline-flex min-h-11 items-center hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        class="inline-flex min-h-11 items-center hover:text-[#c1ff00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c1ff00]"
       >
         交互实验室
       </RouterLink>
       <span aria-hidden="true">/</span>
-      <span aria-current="page" class="text-slate-800">{{ effect.name }}</span>
+      <span aria-current="page" class="text-white">{{ effect.name }}</span>
     </nav>
     <header>
-      <p class="mb-2 text-sm font-semibold text-blue-600">{{ effect.tags.join(' · ') }}</p>
-      <h1 class="text-3xl font-bold text-slate-950">{{ effect.name }}</h1>
-      <p class="mt-3 max-w-3xl leading-7 text-slate-600">{{ effect.description }}</p>
+      <p class="mb-2 text-sm font-semibold text-[#c1ff00]">{{ effect.tags.join(' · ') }}</p>
+      <h1 class="text-3xl font-bold text-white">{{ effect.name }}</h1>
+      <p class="mt-3 max-w-3xl leading-7 text-white/70">{{ effect.description }}</p>
     </header>
     <LabDemoStage :effect-id="effect.id" :component="effect.component" :params="params" />
     <LabParamPanel
@@ -34,15 +34,15 @@
       @interaction="handleInteraction"
     />
     <aside
-      class="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600 sm:grid-cols-2"
+      class="grid gap-4 rounded-xl border border-black/10 bg-white p-5 text-sm text-black/70 sm:grid-cols-2"
     >
       <div>
-        <h2 class="mb-2 font-semibold text-slate-900">兼容与降级</h2>
+        <h2 class="mb-2 font-semibold text-black">兼容与降级</h2>
         <p>{{ effect.compatibility.browsers }}</p>
         <p class="mt-1">{{ effect.compatibility.fallback }}</p>
       </div>
       <div>
-        <h2 class="mb-2 font-semibold text-slate-900">源码授权</h2>
+        <h2 class="mb-2 font-semibold text-black">源码授权</h2>
         <p>{{ effect.license }} · {{ originLabel }}</p>
         <p class="mt-1">运行时依赖：{{ effect.dependencies.join('、') }}</p>
         <p class="mt-1">

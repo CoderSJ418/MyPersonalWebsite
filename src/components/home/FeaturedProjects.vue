@@ -3,10 +3,9 @@ import { ref, computed, onMounted } from 'vue'
 import { useProjectStore } from '@/stores/useProjectStore'
 import { useProjectPrefetch } from '@/composables/useProjectPrefetch'
 import { useCardZoom } from '@/composables/useCardZoom'
-import { useCardReveal } from '@/composables/useCardParallax'
+import { useFeaturedCardMotion } from '@/composables/useFeaturedCardMotion'
 import CardWallParallax from '@/components/projects/CardWallParallax.vue'
 import { ChevronDown } from 'lucide-vue-next'
-import MagicCardDemo from '@/views/Lab/demos/MagicCardDemo.vue'
 import NumberTickerDemo from '@/views/Lab/demos/NumberTickerDemo.vue'
 
 interface FeaturedMetric {
@@ -35,8 +34,12 @@ interface FeaturedProject {
 const projectStore = useProjectStore()
 const { prefetchProjectDetail } = useProjectPrefetch()
 const { zoomFromClick } = useCardZoom()
-/** M4 滚动浮现：卡片进视口时按 stagger 0.1s 依次轻微浮现（ease.lusion）。 */
-const { registerCard, isRevealed, revealDelayStyle } = useCardReveal()
+/**
+ * 返工第 4 步卡片运动：入场遮罩扩张/内图缩放/横移旋转（无淡入、
+ * 无人工错峰、滚出重播）+ 滚动 ripple/内图视差 + 悬停景深抖动 +
+ * 页脚乱码打字/标题逐字升起。机制见 useFeaturedCardMotion。
+ */
+const cardMotion = useFeaturedCardMotion()
 
 const expandedId = ref<string | null>(null)
 
@@ -116,8 +119,9 @@ const toggleExpand = (id: string) => {
 }
 
 /** 悬停精选卡片时预取详情分包（M17）；触摸设备由 composable 内部跳过。 */
-const handleCardMouseEnter = (id: string) => {
+const handleCardMouseEnter = (id: string, index: number, event: PointerEvent) => {
   prefetchProjectDetail(id)
+  cardMotion.handlePointerEnter(index, event)
 }
 
 /**
@@ -152,24 +156,19 @@ onMounted(async () => {
       </div>
 
       <div class="fp__field">
-        <MagicCardDemo
+        <article
           v-for="(project, index) in featuredProjects"
           :key="project.id"
-          :ref="(el) => registerCard(el, index)"
+          :ref="(el) => cardMotion.registerCard(el, index)"
           class="fp__card"
-          :class="{
-            'fp__card--reveal': true,
-            'fp__card--revealed': isRevealed(index)
-          }"
-          :style="revealDelayStyle(index)"
+          :style="cardMotion.cardStyle(index)"
           :data-card-zoom-id="`project-${project.id}`"
-          :border-width="1"
-          embedded
-          data-effect-consumer="magic-card"
           @click="toggleExpand(project.id)"
-          @mouseenter="handleCardMouseEnter(project.id)"
+          @pointerenter="handleCardMouseEnter(project.id, index, $event)"
+          @pointermove="cardMotion.handlePointerMove(index, $event)"
+          @pointerleave="cardMotion.handlePointerLeave(index)"
         >
-          <!-- M4 封面槽位：内层元素（视差只动它，卡片根节点不动，M5 FLIP 安全） -->
+          <!-- 封面槽位：遮罩扩张/内图缩放/视差变换由 cardMotion 传入 -->
           <CardWallParallax
             mode="cover"
             :project-id="project.id"
@@ -177,6 +176,9 @@ onMounted(async () => {
             :category="project.category"
             :cover-image="project.coverImage"
             :cover-alt="project.title"
+            :band-style="cardMotion.bandClipStyle(index)"
+            :inner-style="cardMotion.innerStyle(index)"
+            :background-style="cardMotion.backgroundStyle(index)"
           />
           <button
             type="button"
@@ -185,9 +187,17 @@ onMounted(async () => {
             :aria-controls="`project-details-${project.id}`"
             @click.stop="toggleExpand(project.id)"
           >
-            <div class="fp__card-title-group">
-              <h3 class="fp__card-title">{{ project.title }}</h3>
-              <span v-if="project.category" class="fp__card-category">{{ project.category }}</span>
+            <div class="fp__card-title-group" :style="cardMotion.titleGroupStyle(index)">
+              <h3 class="fp__card-title" :aria-label="project.title">
+                <span class="fp__card-title-line" aria-hidden="true"><span
+                  v-for="(ch, charIndex) in Array.from(project.title)"
+                  :key="charIndex"
+                  :style="cardMotion.titleCharStyle(index, charIndex)"
+                >{{ ch }}</span></span>
+              </h3>
+              <span v-if="project.category" class="fp__card-category">{{
+                cardMotion.categoryText(index, project.category)
+              }}</span>
             </div>
             <span
               class="fp__card-arrow"
@@ -296,7 +306,7 @@ onMounted(async () => {
               </div>
             </div>
           </div>
-        </MagicCardDemo>
+        </article>
       </div>
 
       <div class="fp__cta">
@@ -365,41 +375,26 @@ onMounted(async () => {
 .fp__card {
   position: relative;
   border-radius: var(--radius-xl);
+  border: 1px solid var(--us-border);
+  background: var(--color-white);
+  box-shadow: var(--us-depth-1);
   cursor: pointer;
   overflow: hidden;
 }
 
-/* M4 滚动浮现：进视口时按 stagger 0.1s 依次轻微浮现（ease.lusion 0.7s）。
-   transition-delay 只在未浮现态生效（--reveal-delay 变量），浮现后不再
-   延迟卡片自身的 hover 背景/阴影过渡；只改根节点 opacity/transform，
-   M5 克隆时强制 opacity 1 / transform none，点中途的卡片也安全。 */
-.fp__card--reveal:not(.fp__card--revealed) {
-  opacity: 0;
-  transform: translateY(12px);
-  transition:
-    opacity 0.7s cubic-bezier(0.35, 0, 0, 1),
-    transform 0.7s cubic-bezier(0.35, 0, 0, 1),
-    background var(--us-duration-normal) var(--us-easing),
-    box-shadow var(--us-duration-normal) var(--us-easing);
-  transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms, 0ms;
+/* 入场/悬停变换由 useFeaturedCardMotion 逐帧驱动（遮罩扩张、横移
+   旋转、景深抖动），无 opacity 淡入、无光晕（原版没有，返工第 4 步）。
+   标题逐字升起的行裁切： */
+.fp__card-title-line {
+  display: block;
+  overflow: hidden;
+  white-space: pre;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
 }
 
-.fp__card--reveal.fp__card--revealed {
-  opacity: 1;
-  transform: translateY(0);
-  transition:
-    opacity 0.7s cubic-bezier(0.35, 0, 0, 1),
-    transform 0.7s cubic-bezier(0.35, 0, 0, 1),
-    background var(--us-duration-normal) var(--us-easing),
-    box-shadow var(--us-duration-normal) var(--us-easing);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fp__card--reveal:not(.fp__card--revealed) {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
+.fp__card-category {
+  white-space: pre;
 }
 
 .fp__card-header {
@@ -589,13 +584,13 @@ onMounted(async () => {
 .fp__card-link:hover {
   color: var(--us-accent);
   border-color: var(--us-accent-border);
-  background: rgba(99, 102, 241, 0.08);
+  background: rgba(26, 47, 251, 0.08);
 }
 
 .fp__card-link--primary {
   color: var(--us-accent);
   border-color: var(--us-accent-border);
-  background: rgba(99, 102, 241, 0.1);
+  background: rgba(26, 47, 251, 0.1);
 }
 
 .fp__cta {
@@ -614,7 +609,7 @@ onMounted(async () => {
   padding: var(--us-space-3) var(--us-space-6);
   border: 1px solid var(--us-border);
   border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-white);
   transition:
     color 0.2s,
     border-color 0.2s,
@@ -625,7 +620,7 @@ onMounted(async () => {
 .fp__cta-link:hover {
   color: var(--us-accent);
   border-color: var(--us-accent-border);
-  background: rgba(99, 102, 241, 0.08);
+  background: rgba(26, 47, 251, 0.08);
   transform: translateY(-2px);
 }
 

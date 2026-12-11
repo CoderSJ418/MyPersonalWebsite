@@ -1,25 +1,20 @@
 <template>
   <section
-    class="hero-cover relative isolate flex flex-col justify-center overflow-hidden bg-white px-4 pb-20 pt-32 sm:px-6 sm:pb-24 sm:pt-40"
+    class="hero-cover relative isolate flex flex-col justify-center overflow-hidden px-4 pb-20 pt-32 sm:px-6 sm:pb-24 sm:pt-40"
     data-effect-consumer="shader-ribbon"
   >
     <HomeHero3D />
-    <div
-      class="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-white via-white/75 to-transparent"
-      aria-hidden="true"
-    ></div>
-
     <!-- 封面网格：左文案 / 右主视觉共用同一 12 列基线网格与留白逻辑
          （同一容器、同一下边距、同一垂直居中基线）；右栏是一块预留的
          视觉区（3D 雕塑画布盖在其上），不是悬浮小图。 -->
     <div class="relative z-10 mx-auto max-w-7xl">
       <div class="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
         <div class="max-w-3xl lg:col-span-6 lg:max-w-xl">
-          <p class="mb-6 inline-flex rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700">
+          <p class="mb-6 inline-flex rounded-full border border-black/15 bg-white px-4 py-2 text-sm font-semibold text-blue-600">
             AI Native Developer Portfolio
           </p>
 
-          <h1 class="text-5xl font-bold tracking-tight text-slate-950 sm:text-6xl lg:text-7xl">
+          <h1 class="text-5xl font-bold tracking-tight text-black sm:text-6xl lg:text-7xl">
             佘杰
           </h1>
 
@@ -27,7 +22,7 @@
             Vue Expert · Frontend Architect
           </p>
 
-          <p class="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
+          <p class="mt-5 max-w-2xl text-lg leading-8 text-black/70">
             专注高性能前端架构，从 0 到 1 构建可规模化工程体系，并以可验证的产品结果展示技术深度。
           </p>
 
@@ -59,13 +54,13 @@
       </div>
     </div>
 
-    <!-- 底部滚动提示：雕塑配色的回响（深钴蓝环点 + 青蓝渐变线），
-         衔接下一段；只在 HeroSection 内实现，不碰滚动叙事。 -->
+    <!-- 底部滚动提示：复刻版蓝点 + 平涂线，衔接下一段；
+         只在 HeroSection 内实现，不碰滚动叙事。 -->
     <div class="pointer-events-none absolute bottom-6 left-0 right-0 z-10 hidden sm:block" aria-hidden="true">
       <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 sm:px-6">
-        <span class="h-2.5 w-2.5 rounded-full border-2 border-blue-800"></span>
-        <span class="h-px w-16 bg-gradient-to-r from-blue-800 via-blue-500 to-transparent"></span>
-        <span class="text-xs font-medium tracking-widest text-blue-800">向下滚动</span>
+        <span class="h-2.5 w-2.5 rounded-full border-2 border-blue-600"></span>
+        <span class="h-px w-16 bg-blue-600"></span>
+        <span class="text-xs font-medium tracking-widest text-black/70">向下滚动</span>
       </div>
     </div>
   </section>
@@ -113,6 +108,8 @@ const trackHeroCta = (target: 'projects' | 'lab', event: Event) => {
    画布仍是 absolute inset-0、ResizeObserver 跟随段高改 aspect，雕塑
    不压缩变形（纵向 FOV 固定，见 homeHero3D.ts layoutHeroGroup）。 */
 .hero-cover {
+  /* offWhite 平涂（复刻版 Hero 底）；雕塑深钴蓝环在其上同原版 cross 逻辑 */
+  background: var(--color-off-white);
   min-height: calc(100vh - var(--us-header-height, 4.5rem));
   min-height: calc(100dvh - var(--us-header-height, 4.5rem));
 }

@@ -1,22 +1,22 @@
 <template>
-  <section id="prompt-library" class="mt-24 border-t border-slate-200 pt-16" aria-labelledby="preset-index-title">
+  <section id="prompt-library" class="mt-24 border-t border-white/20 pt-16" aria-labelledby="preset-index-title">
     <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
       <div class="max-w-3xl">
-        <p class="text-sm font-semibold tracking-widest text-blue-600">PROMPT PRESETS · ACCESSORY</p>
-        <h2 id="preset-index-title" class="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+        <p class="text-sm font-semibold tracking-widest text-[#c1ff00]">PROMPT PRESETS · ACCESSORY</p>
+        <h2 id="preset-index-title" class="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
           先看效果，再选配方。
         </h2>
-        <p class="mt-4 leading-7 text-slate-600">
+        <p class="mt-4 leading-7 text-white/70">
           64 条 Prompt 不再伪装成 64 个不同作品。这里按 {{ groups.length }} 个真实 Scene 聚合，
           每个视觉入口先展示完整场景，Prompt 只作为该场景的可选创作预设。
         </p>
       </div>
-      <p class="max-w-sm text-sm leading-6 text-slate-500">
+      <p class="max-w-sm text-sm leading-6 text-white/60">
         点击任意卡片先进入效果工作台；相关 Prompt、参数、设计目标和源码都在场景内部按需查看。
       </p>
     </div>
 
-    <div class="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+    <div class="mt-8 rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
       <input
         v-model.trim="query"
         type="search"
@@ -57,7 +57,7 @@
           <div class="flex items-start justify-between gap-4">
             <div>
               <p class="text-[10px] font-bold tracking-[0.16em] text-blue-600">MotionSites · {{ group.scene.referenceName }}</p>
-              <h3 class="mt-2 text-xl font-semibold tracking-tight text-slate-950">{{ group.scene.title }}</h3>
+              <h3 class="mt-2 text-xl font-semibold tracking-tight text-white">{{ group.scene.title }}</h3>
             </div>
             <span class="text-sm font-semibold text-blue-600 transition group-hover:translate-x-1">进入体验 →</span>
           </div>

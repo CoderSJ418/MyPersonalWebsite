@@ -2,38 +2,16 @@
   <div class="blog-page">
     <SEOHead title="技术博客" description="分享 Vue 3、TypeScript、前端工程化等技术文章" />
 
-    <!-- ═══════════════════════════════════════════════════════════
-         Blog Hero — Visual Anchor · Section级光源投影
-         ═══════════════════════════════════════════════════════════
-         Blog Hero = Section级光效 (intensity 0.6)
-         光源: --global-light-x/y (viewport %)
-         由 useCursorInteraction 统一设置 on <html>
-         禁止独立 mouse tracking
-         ═══════════════════════════════════════════════════════════ -->
-    <section ref="heroRef" class="blog-hero vs-light-section">
-      <!-- Layer 0: Background Canvas — Max 2 visual effects per element (unified-system.css)
-           REMOVED: Canvas noise texture — exceeded Max 2 rule
-           REMOVED: Mesh gradient cursor distortion — exceeded Max 2 rule
-           KEPT: Global light follow — core interaction sense -->
-      <div class="blog-hero__canvas" aria-hidden="true" data-parallax="slow">
-        <!-- Global Light Follow — uses --global-light-x/y from <html> -->
-        <div class="blog-hero__mouse-light"></div>
-      </div>
-
-      <!-- Layer 1: Ambient Motion — single subtle blob -->
-      <div class="blog-hero__ambient" aria-hidden="true" data-parallax="slow">
-        <div class="blog-hero__blob"></div>
-      </div>
-
-      <!-- Layer 2: Content — floats above the light field -->
+    <!-- Blog Hero：offWhite 平涂，无光晕/光斑层（复刻版无渐变底） -->
+    <section ref="heroRef" class="blog-hero">
       <div class="blog-hero__container">
-        <!-- Glassmorphism Badge -->
+        <!-- Badge -->
         <div class="blog-hero__badge vs-reveal" style="--stagger-delay: 0ms">
           <span class="blog-hero__badge-dot"></span>
           <span class="blog-hero__badge-text">Engineering Notes</span>
         </div>
 
-        <!-- Gradient Title -->
+        <!-- Title -->
         <h1 class="blog-hero__title vs-reveal vs-reveal--stagger" style="--stagger-delay: 60ms">
           分享知识<span class="blog-hero__accent">·</span>记录成长
         </h1>
@@ -43,7 +21,7 @@
           Vue 3、TypeScript、前端工程化 — 每篇文章都是一次 Engineering Breakdown
         </p>
 
-        <!-- Proof Chips — glassmorphism stat cards -->
+        <!-- Proof Chips — 白卡 -->
         <div class="blog-hero__chips vs-reveal vs-reveal--stagger" style="--stagger-delay: 180ms">
           <div class="blog-hero__chip">
             <span class="blog-hero__chip-value">{{ blogStore.posts.length }}</span>
@@ -127,16 +105,8 @@ v-for="tag in blogStore.allTags" :key="tag" type="button" class="blog-page__tag"
 
 <script setup lang="ts">
 /**
- * Blog — Section级光源投影 · Unified Visual System v6.0
- *
- * Blog Hero = Section级光效 (intensity 0.6)
- * 光源: --global-light-x/y (viewport %)
- * 由 useCursorInteraction 统一设置 on <html>
- * 禁止独立 mouse tracking
- *
- * Max 2 visual effects per element (unified-system.css):
- * Effect 1: Global Light Follow — core interaction sense
- * Effect 2: Ambient Blob Float — atmosphere layer
+ * Blog — 平涂背景（返工第 3/4 步：--global-light-* 无生产者已清理；
+ * 全站鼠标效果为 ScreenPaint WebGL 扭曲，DOM 文字永不扭曲）
  *
  * REMOVED (exceeded Max 2 rule):
  * - Canvas noise texture
@@ -276,7 +246,8 @@ onUnmounted(() => {
   /* fallback for older browsers */
   min-height: 100dvh;
   /* dynamic viewport height for mobile */
-  background: linear-gradient(180deg, var(--us-bg-start), var(--us-bg-end));
+  background: var(--color-off-white);
+  color: var(--color-black);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -292,67 +263,6 @@ onUnmounted(() => {
   z-index: var(--z-sticky);
 }
 
-/* ── Layer 1: Background Canvas ── */
-.blog-hero__canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-/* REMOVED: .blog-hero__noise — exceeded Max 2 visual effects per element (unified-system.css) */
-/* REMOVED: .blog-hero__mesh — exceeded Max 2 visual effects per element (unified-system.css) */
-
-/* Global Light Follow — uses --global-light-x/y from <html>
-   Blog Hero = Section级光效 (intensity 0.6, 比Hero暗) */
-.blog-hero__mouse-light {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(500px circle at var(--global-light-x, 50%) var(--global-light-y, 50%),
-      var(--us-light-color) 0%,
-      transparent 70%);
-  opacity: var(--global-light-active, 0);
-  transition: opacity var(--us-duration-normal) var(--us-easing);
-  pointer-events: none;
-}
-
-/* ── Layer 2: Ambient Motion ── */
-.blog-hero__ambient {
-  position: absolute;
-  inset: 0;
-  z-index: var(--z-local-elevated);
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.blog-hero__blob {
-  position: absolute;
-  width: 500px;
-  height: 500px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.04) 0%, transparent 70%);
-  top: 20%;
-  right: -10%;
-  animation: blog-blob-float 25s ease-in-out infinite;
-}
-
-@keyframes blog-blob-float {
-
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-
-  33% {
-    transform: translate(-30px, 20px) scale(1.05);
-  }
-
-  66% {
-    transform: translate(20px, -15px) scale(0.95);
-  }
-}
-
-/* ── Layer 3: Content ── */
 .blog-hero__container {
   position: relative;
   z-index: var(--z-overlay-subtle);
@@ -655,10 +565,6 @@ onUnmounted(() => {
    REDUCED MOTION
    ═══════════════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
-  .blog-hero__blob {
-    animation: none;
-  }
-
   /* REMOVED: .blog-hero__badge-dot animation none — badge-pulse already removed */
   /* REMOVED: .blog-hero__mesh transform none — mesh already removed */
 
@@ -690,11 +596,6 @@ onUnmounted(() => {
 
   .blog-hero__chip-value {
     font-size: 1rem;
-  }
-
-  .blog-hero__blob {
-    width: 300px;
-    height: 300px;
   }
 
   .blog-page__filters-inner {

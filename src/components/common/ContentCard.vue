@@ -108,16 +108,13 @@ const formatShortDate = (dateStr: string): string => {
   }
 }
 
-import { ref, onUnmounted } from 'vue'
+import { ref } from 'vue'
 import SafeImage from './SafeImage.vue'
 
 // ── Unified Visual System v6.0 — no legacy data-surface/data-magnetic ──
 // 3D tilt and hover effects driven by CSS transitions only
 const cardRef = ref<HTMLElement | null>(null)
 
-onUnmounted(() => {
-  // Cleanup handled by useCursorInteraction globally
-})
 </script>
 
 <template>

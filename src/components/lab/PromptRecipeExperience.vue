@@ -1,20 +1,20 @@
 <template>
   <article class="mx-auto max-w-[1680px] px-4 pb-16 pt-[calc(var(--us-header-height)+1.5rem)] sm:px-6 lg:px-8">
-    <nav aria-label="面包屑" class="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-      <RouterLink to="/lab" class="inline-flex min-h-10 items-center hover:text-blue-600">交互实验室</RouterLink>
+    <nav aria-label="面包屑" class="flex flex-wrap items-center gap-2 text-sm text-white/60">
+      <RouterLink to="/lab" class="inline-flex min-h-10 items-center hover:text-[#c1ff00]">交互实验室</RouterLink>
       <span aria-hidden="true">/</span>
       <RouterLink :to="`/lab/scenes/${scene.id}`" class="inline-flex min-h-10 items-center hover:text-blue-600">
         {{ scene.title }}
       </RouterLink>
       <span aria-hidden="true">/</span>
-      <span aria-current="page" class="text-slate-800">{{ recipe.title }}</span>
+      <span aria-current="page" class="text-white">{{ recipe.title }}</span>
     </nav>
 
     <header class="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div class="max-w-4xl">
-        <p class="text-sm font-semibold text-blue-600">PROMPT PRESET · {{ recipe.category }}</p>
-        <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-5xl">{{ recipe.title }}</h1>
-        <p class="mt-3 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg">{{ recipe.summary }}</p>
+        <p class="text-sm font-semibold text-[#c1ff00]">PROMPT PRESET · {{ recipe.category }}</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-5xl">{{ recipe.title }}</h1>
+        <p class="mt-3 max-w-3xl text-base leading-7 text-white/70 sm:text-lg">{{ recipe.summary }}</p>
       </div>
       <RouterLink
         :to="`/lab/scenes/${scene.id}`"
@@ -27,8 +27,8 @@
     <section class="mt-5">
       <div class="mb-2 flex items-center justify-between gap-3">
         <div>
-          <p class="text-[10px] font-semibold tracking-widest text-blue-600 sm:text-xs">LIVE EXPERIENCE</p>
-          <h2 class="mt-0.5 text-base font-semibold text-slate-950 sm:text-lg">效果是主角</h2>
+          <p class="text-[10px] font-semibold tracking-widest text-[#c1ff00] sm:text-xs">LIVE EXPERIENCE</p>
+          <h2 class="mt-0.5 text-base font-semibold text-white sm:text-lg">效果是主角</h2>
         </div>
         <button
           type="button"
@@ -60,7 +60,7 @@
       </div>
     </section>
 
-    <section class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4" aria-label="效果配件">
+    <section class="mt-4 rounded-2xl border border-slate-200 bg-off-white p-3 sm:p-4" aria-label="效果配件">
       <div class="flex flex-wrap gap-2">
         <button
           v-for="item in accessoryItems"

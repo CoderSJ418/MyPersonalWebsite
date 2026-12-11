@@ -1,7 +1,7 @@
 <template>
-  <section id="footer-newsletter" :aria-label="copy.title" class="flex flex-col">
-    <h3 class="text-xs font-semibold tracking-wide text-slate-500">{{ copy.title }}</h3>
-    <p class="mt-4 text-sm leading-relaxed text-slate-500">{{ copy.description }}</p>
+  <section id="footer-newsletter" :aria-label="copy.title" class="flex flex-col rounded-2xl bg-off-white p-5">
+    <h3 class="text-xs font-semibold tracking-wide text-black/55">{{ copy.title }}</h3>
+    <p class="mt-4 text-sm leading-relaxed text-black/70">{{ copy.description }}</p>
     <form class="mt-4" novalidate @submit.prevent="handleSubmit">
       <label for="newsletter-email" class="sr-only">{{ copy.placeholder }}</label>
       <div class="flex gap-2">
@@ -15,7 +15,7 @@
           :aria-invalid="errorMessage !== ''"
           :aria-describedby="errorMessage ? 'newsletter-error' : 'newsletter-status'"
           :disabled="isSubmitting"
-          class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60 motion-reduce:transition-none"
+          class="min-w-0 flex-1 rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm text-black placeholder:text-black/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60 motion-reduce:transition-none"
           @input="handleInput"
         />
         <button
@@ -34,7 +34,7 @@
         id="newsletter-status"
         role="status"
         aria-live="polite"
-        class="mt-2 text-sm text-slate-500"
+        class="mt-2 text-sm text-black/70"
       >
         {{ statusMessage }}
       </p>

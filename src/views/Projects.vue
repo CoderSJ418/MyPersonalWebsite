@@ -1,8 +1,5 @@
 <template>
-  <main
-    class="page-container"
-    style="background: linear-gradient(180deg, var(--us-bg-start), var(--us-bg-end))"
-  >
+  <main class="page-container">
     <SEOHead
       title="项目作品"
       description="真实商业项目中的跨端开发、状态建模、性能优化与组件化实践，明确区分个人贡献和团队成果。"
@@ -52,7 +49,9 @@ onMounted(() => {
   min-height: 100dvh;
   /* dynamic viewport height for mobile */
   padding-top: 72px;
-  color: var(--us-text-primary);
+  /* offWhite 平涂（复刻版 Projects 页恒 offWhite） */
+  background: var(--color-off-white);
+  color: var(--color-black);
 }
 
 .page-section {

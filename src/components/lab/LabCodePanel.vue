@@ -15,7 +15,7 @@
     <div class="border-t border-slate-200 pt-4">
       <button
         type="button"
-        class="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-left font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        class="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-left font-medium text-slate-800 hover:bg-off-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
         :aria-expanded="expanded"
         aria-controls="lab-full-source"
         @click="toggleSource"

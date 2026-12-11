@@ -36,28 +36,26 @@ withDefaults(defineProps<Props>(), {
 .skeleton-loader {
   position: relative;
   overflow: hidden;
-  background-color: var(--us-surface, rgba(0, 0, 0, 0.06));
+  background-color: var(--color-dark-white);
   border-radius: var(--radius-sm);
 }
 
-/* Shimmer 动画 */
+/* 平涂脉冲（无渐变 shimmer） */
 .skeleton-loader__shimmer {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-  animation: shimmer 1.5s infinite;
+  inset: 0;
+  background: var(--color-off-white);
+  animation: shimmer 1.5s ease-in-out infinite;
 }
 
 @keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
+  0%,
+  100% {
+    opacity: 0;
   }
 
-  100% {
-    transform: translateX(100%);
+  50% {
+    opacity: 0.7;
   }
 }
 

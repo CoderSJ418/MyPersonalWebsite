@@ -44,17 +44,17 @@
     :aria-hidden="!armed"
   >
     <div
-      class="flex items-center justify-between gap-4 border-t border-slate-200 bg-white px-4 py-3 sm:px-6"
+      class="flex items-center justify-between gap-4 bg-blue-600 px-4 py-3 text-white sm:px-6"
     >
       <RouterLink
         :to="nextRoute.path"
         :tabindex="armed ? 0 : -1"
-        class="text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        class="text-sm font-medium text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         下一页：{{ nextRoute.name }}
         <span aria-hidden="true">→</span>
       </RouterLink>
-      <span class="hidden text-xs text-slate-400 sm:inline">
+      <span class="hidden text-xs text-white/80 sm:inline">
         {{ prefersReducedMotion ? '点击前往' : '再向下滚动一次，或点击前往' }}
       </span>
     </div>

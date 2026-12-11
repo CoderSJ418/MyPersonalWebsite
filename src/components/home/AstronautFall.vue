@@ -12,160 +12,210 @@
  * 循环 + Z 向接近/远离 + baked 四元数翻转 + 二阶弹簧 + 布朗抖动 +
  * 4 克隆 + 胸前 LED 卡片；远相机 + 动态 FOV + dollyZoom + 视口偏移
  * + 鼠标视差。原生滚动，不做滚动劫持（M3 明确不搬）。
- * 文案为本站自写（src/assets/data/astronaut.json），不搬 Lusion 原文；
- * goal 文案在 blackFrameIn 完成时隐藏，隧道标题在 blackTitle 段内
- * 放大 12 倍 + 淡出（复刻版行为）。三维场景逻辑在 useAstronautFall。
+ * 2026-12-11 用户要求删除本段全部自编叙事文案，不放替代文案：段内只留
+ * canvas、左下 % 读数、功能性提示（减少动态 / 无 WebGL / 程序化替身）
+ * 与署名行（src/assets/data/astronaut.json 只保留 source.credit）。
+ * 三维场景逻辑在 useAstronautFall。
+ * 第 2 步窗口/隧道：段顶放复刻版 grid 几何的 DOM 帧占位（入帧
+ * grid 1/7、tablet 1496/1080、孔 inset 3.9%/5.4%/92.5%×89.5%；
+ * 出帧 grid 2/12、desktop 2000/1537、孔 2.2%/2.8%/95.7%×70.2%；
+ * padding-x max(6vw,60px)、grid-gap 2vw），只提供量测矩形，
+ * 设备外观由 frameBg 遮罩 shader 画；占位本身透明无文案。
  */
-import { computed } from 'vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import astronautData from '@/assets/data/astronaut.json'
 import { useAstronautFall } from '@/composables/useAstronautFall'
-import { GOAL_COPY_TRANSFORM_ORIGIN, GOAL_RUNWAY_VH } from '@/utils/astronautFall'
+import { STAGE_BLACK_RATIO_THRESHOLD } from '@/composables/usePageBackground'
+import { GOAL_RUNWAY_VH } from '@/utils/astronautFall'
 
 const sectionRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const progressRef = ref<HTMLSpanElement | null>(null)
+const frameInRef = ref<HTMLElement | null>(null)
+const frameInInnerRef = ref<HTMLElement | null>(null)
+const frameOutRef = ref<HTMLElement | null>(null)
+const frameOutInnerRef = ref<HTMLElement | null>(null)
 const {
   reducedMotion,
   usedProcedural,
   loadError,
   stageOpacity,
-  copyOpacity,
-  copyScale,
-  copyRotate,
-  copyTranslateX,
-  copyTranslateY,
-  titleVisible,
-  titleScale,
-  titleOpacity,
-  titleSpread,
+  stageClip,
   stageBackground,
+  stageBlackRatio,
   webglUnavailable
-} = useAstronautFall({ sectionRef, canvasRef, progressRef })
+} = useAstronautFall({ sectionRef, canvasRef, progressRef, frameInRef, frameInInnerRef, frameOutRef, frameOutInnerRef })
 
-const tunnelTitleChars = computed(() => astronautData.tunnelTitle.split(''))
+/**
+ * % 读数配色：入框窗口段（黑底舞台但框外 offWhite 遮罩占主导，
+ * 黑色覆盖率低于页眉翻色阈值）与退出白条压缩段（% 落在白条上）
+ * 用复刻蓝深字；黑标题/黑隧道/白隧道蓝画面上用 sky-300 浅字。
+ */
+const progressDarkText = computed(
+  () =>
+    stageClip.value > 4 ||
+    (stageBackground.value !== '#ffffff' &&
+      stageBlackRatio.value < STAGE_BLACK_RATIO_THRESHOLD)
+)
 </script>
 
 <template>
   <section
     ref="sectionRef"
     data-testid="astronaut-section"
-    class="relative"
+    class="relative bg-white"
     :style="{ height: `${GOAL_RUNWAY_VH}vh` }"
-    :aria-label="astronautData.title"
+    aria-label="宇航员滚动效果"
   >
+    <!-- section 纯白底：退出白条裁切（stageClip）露出的即此白面，
+         与白页脚无缝衔接（对位复刻版白条压缩 + 白页脚）；舞台本身
+         黑→白→黑硬切不变。data-stage-* 供 usePageBackground 翻页眉。 -->
+    <!-- DOM 帧占位（量测矩形，透明无文案；几何见文件头与 scoped 样式）。 -->
+    <div class="goal-frame-grid" aria-hidden="true">
+      <div class="goal-frame-in-outer">
+        <div ref="frameInInnerRef" class="goal-frame-in-inner">
+          <div ref="frameInRef" class="goal-frame-in"></div>
+        </div>
+      </div>
+      <div class="goal-frame-out-outer">
+        <div ref="frameOutInnerRef" class="goal-frame-out-inner">
+          <div ref="frameOutRef" class="goal-frame-out"></div>
+        </div>
+      </div>
+    </div>
+
     <div
+      data-testid="astronaut-stage"
+      :data-stage-opacity="stageOpacity"
+      :data-stage-background="stageBackground"
+      :data-stage-clip="stageClip"
+      :data-stage-black-ratio="stageBlackRatio"
       class="pointer-events-none fixed inset-x-0 top-0 h-screen overflow-hidden"
-      :style="{ opacity: stageOpacity, backgroundColor: stageBackground }"
+      :style="{
+        opacity: stageOpacity,
+        backgroundColor: stageBackground,
+        clipPath: `inset(${stageClip}% 0 ${stageClip}% 0)`
+      }"
     >
       <canvas ref="canvasRef" class="absolute inset-0 block h-full w-full" aria-hidden="true"></canvas>
 
-      <!-- 手机窄屏文字底衬：宇航员在起段穿越文字区时（约 p=0.05–0.25）从衬底后经过，
-           白字不直接压在白色宇航服上；sm 以上隐藏，桌面不受影响。
-           DEFECT-2 回归（2026-12-01 最小修复）：原渐变 0.8→0.45@60%→透明，
-           在副标题末行（约 y=280–312px）只剩 0.22–0.31，13% 进度时白衣吞掉
-           “滚回顶部，他就回到起点。”约一半字。改为 0.88→0.82@55%→0.7@80%→
-           0.55@92%→透明，副标题带全程 ≥0.7，388px 后快速收尾，模型一过文案
-           即恢复明亮；高度仍为 h-[46%]，不改布局、不改文案、不改运动路径。 -->
+      <!-- 功能性提示（非叙事文案）：减少动态 / 无 WebGL / 程序化替身时才出现。
+           顶部偏移 pt-24 避开页眉带（旧 sm:p-10 把 pt-20 覆盖成 40px，
+           提示压住左上 Logo）；深色胶囊底保证 offWhite 窗口段与黑段都可读。 -->
       <div
-        data-testid="astronaut-copy-scrim"
-        class="pointer-events-none absolute inset-x-0 top-0 h-[46%] bg-[linear-gradient(to_bottom,rgba(2,6,23,0.88),rgba(2,6,23,0.82)_55%,rgba(2,6,23,0.7)_80%,rgba(2,6,23,0.55)_92%,transparent)] sm:hidden"
-        aria-hidden="true"
-      ></div>
-
-      <!-- 隧道标题（复刻版 blackTitle 段行为：scale 1→12 + 淡出 + 逐词散开；
-           文案为本站自写，不搬 Lusion 原文）。 -->
-      <div
-        data-testid="astronaut-tunnel-title"
-        class="pointer-events-none absolute inset-0 flex items-center justify-center px-6"
-        :style="{
-          opacity: titleOpacity,
-          transform: `scale(${titleScale})`,
-          visibility: titleVisible ? 'visible' : 'hidden'
-        }"
-        aria-hidden="true"
-      >
-        <p class="text-center text-4xl font-bold tracking-tight text-white sm:text-6xl">
-          <span
-            v-for="(char, index) in tunnelTitleChars"
-            :key="`${index}-${char}`"
-            class="inline-block"
-            :style="{
-              transform: `translateX(${(index - (tunnelTitleChars.length - 1) / 2) * titleSpread * 32}px)`
-            }"
-            >{{ char }}</span
-          >
-        </p>
-      </div>
-
-      <!-- goal 文案：绕文案块中心锚点（GOAL_COPY_TRANSFORM_ORIGIN）缩放/旋转，
-           平移随 blackFrameIn 把锚点送到视口中心（复刻版帧中心锚定），
-           全程留在画内，blackFrameIn 完成时由 copyOpacity 隐藏。 -->
-      <div
-        data-testid="astronaut-copy"
-        class="pointer-events-none absolute inset-0 px-6 pt-20 sm:p-10"
-        :style="{
-          opacity: copyOpacity,
-          transform: `translate(${copyTranslateX}%, ${copyTranslateY}%) scale(${copyScale}) rotate(${copyRotate}rad)`,
-          transformOrigin: GOAL_COPY_TRANSFORM_ORIGIN
-        }"
-      >
-        <div class="max-w-2xl">
-          <p class="text-sm font-semibold uppercase tracking-[0.18em] text-sky-300">
-            {{ astronautData.eyebrow }}
-          </p>
-          <h2 class="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
-            {{ astronautData.title }}
-          </h2>
-          <p class="mt-5 max-w-xl text-lg leading-8 text-slate-300">
-            {{ astronautData.description }}
-          </p>
-          <p v-if="reducedMotion" class="mt-4 text-sm text-slate-400">
-            已按减少动态偏好静止显示。
-          </p>
-          <p v-if="webglUnavailable" class="mt-4 text-sm text-slate-400">
-            当前环境不支持 WebGL，宇航员效果未显示。
-          </p>
-          <p v-if="usedProcedural" class="mt-4 text-sm text-slate-400">
-            当前为程序化替身宇航员（宇航员模型未能加载{{ loadError ? `：${loadError}` : '' }}）。
-          </p>
-        </div>
-      </div>
-
-      <!-- 底部行：提示文字与 % 读数同行左下（P4-I2 同类：不被联系气泡盖住）。
-           提示文字随 goal 文案隐藏（复刻版行为）；% 读数必须在 copy 容器之外——
-           复刻版在 blackFrameIn 完成时隐藏 goal 文案，% 若留在容器内会被一并
-           隐藏（2026-12-11 渲染验证发现的回归，G14 有意偏差要求 % 全程可见）。 -->
-      <div
-        class="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-4 px-6 pb-12 sm:p-10"
+        v-if="reducedMotion || webglUnavailable || usedProcedural"
+        class="pointer-events-none absolute inset-x-0 top-0 px-6 pt-24 sm:px-10"
       >
         <p
-          class="text-sm font-medium text-slate-400"
-          :style="{ opacity: copyOpacity }"
+          v-if="reducedMotion"
+          class="mb-2 w-fit rounded-full bg-black/55 px-3 py-1.5 text-sm text-white/90"
         >
-          {{ astronautData.hint }}
+          已按减少动态偏好静止显示。
         </p>
         <p
-          data-testid="astronaut-progress"
-          class="font-mono text-sm text-sky-300"
-          aria-hidden="true"
+          v-if="webglUnavailable"
+          class="mb-2 w-fit rounded-full bg-black/55 px-3 py-1.5 text-sm text-white/90"
         >
-          <span ref="progressRef">0</span>%
+          当前环境不支持 WebGL，宇航员效果未显示。
+        </p>
+        <p
+          v-if="usedProcedural"
+          class="mb-2 w-fit rounded-full bg-black/55 px-3 py-1.5 text-sm text-white/90"
+        >
+          当前为程序化替身宇航员（宇航员模型未能加载{{ loadError ? `：${loadError}` : '' }}）。
         </p>
       </div>
 
       <p class="pointer-events-auto absolute bottom-1 left-1/2 w-full -translate-x-1/2 px-6 text-center text-[11px] leading-4 text-slate-500">
         {{ astronautData.source.credit }}
-        <a
-          v-if="astronautData.source.url"
-          class="underline underline-offset-2 hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
-          :href="astronautData.source.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          >{{ astronautData.source.name }}</a
-        >
+      </p>
+    </div>
+
+    <!-- % 读数左下（P4-I2 同类：不被联系气泡盖住；G14 有意偏差要求 % 全程可见）。
+         独立 fixed 层、不在舞台容器内：退出白条压缩的 stageClip 只裁舞台，
+         % 常显到 100%；不透明度随舞台进/出，颜色随阶段深/浅切换
+         （progressDarkText：窗口 offWhite 与白条上用复刻蓝）。
+         z-40 盖过白页脚（DOM 靠后、z-auto 会盖住 z-auto 的 % 层），
+         低于页眉 z-100。 -->
+    <div
+      class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-end px-6 pb-12 sm:p-10"
+      :style="{ opacity: stageOpacity }"
+      aria-hidden="true"
+    >
+      <p
+        data-testid="astronaut-progress"
+        class="font-mono text-sm transition-colors duration-300"
+        :class="progressDarkText ? 'text-[#1a2ffb]' : 'text-sky-300'"
+      >
+        <span ref="progressRef">0</span>%
       </p>
     </div>
   </section>
 </template>
+
+<style scoped>
+/* 复刻版 #home-goal grid 几何（port CSS）：12 列、gap 2vw、padding-x max(6vw, 60px)。 */
+.goal-frame-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  column-gap: 2vw;
+  padding: 0 max(6vw, 60px);
+  pointer-events: none;
+}
+.goal-frame-in-outer {
+  grid-column: 1 / 7;
+  position: relative;
+}
+.goal-frame-in-inner {
+  position: relative;
+  height: 0;
+  width: calc(100% + 2vw);
+  padding-top: calc((100% + 2vw) * 1080 / 1496);
+}
+.goal-frame-in {
+  position: absolute;
+  left: 3.9%;
+  top: 5.4%;
+  width: 92.5%;
+  height: 89.5%;
+}
+.goal-frame-out-outer {
+  grid-column: 2 / 12;
+  position: relative;
+}
+.goal-frame-out-inner {
+  position: relative;
+  width: calc(100% + 4vw);
+  left: -2vw;
+  height: 0;
+  padding-top: calc((100% + 4vw) * 1537 / 2000);
+}
+.goal-frame-out {
+  position: absolute;
+  left: 2.2%;
+  top: 2.8%;
+  width: 95.7%;
+  height: 70.2%;
+}
+@media (max-width: 812px) {
+  .goal-frame-grid {
+    grid-template-columns: repeat(6, 1fr);
+    column-gap: 4vw;
+    padding: 0 25px;
+  }
+  .goal-frame-in-outer,
+  .goal-frame-out-outer {
+    grid-column: 1 / span 6;
+  }
+  .goal-frame-in-inner {
+    width: 100%;
+    padding-top: calc(100% * 1080 / 1496);
+  }
+  .goal-frame-out-inner {
+    width: 100%;
+    left: 0;
+    padding-top: calc(100% * 1537 / 2000);
+  }
+}
+</style>

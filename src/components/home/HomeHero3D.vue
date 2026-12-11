@@ -6,7 +6,7 @@
  * （TubeGeometry 沿 CatmullRom 曲线）+ 脊柱上端一颗暖色端珠（全件唯一
  * 暖色）+ 两只脊柱套环；无粒子、无轨道环。材质全部 MeshStandardMaterial
  * + 方向主光 + 青蓝轮廓光（背面）+ 半球柔和补光（同色自发光托底保饱和，
- * 见 homeHero3D.ts 文件头）；浅色底（--us-bg #FAFAFA → #F5F5F7）。
+ * 见 homeHero3D.ts 文件头）；offWhite 平涂底（--color-off-white #f0f1fa）。
  * 成形时序：文字在预加载器退出后即刻可读（t=0），雕塑 0.8s 才开始成形、
  * 2.0s 成形完毕（sculptFormProgress，只改组缩放，不动相机/入场计时）。
  * 入场在预加载器 overlay 从 DOM 移除后开始（MutationObserver 监听
@@ -31,6 +31,7 @@ import * as THREE from 'three'
 import { useRenderQuality } from '@/composables/useRenderQuality'
 import { isTouch } from '@/utils/deviceDetection'
 import { isWebGLAvailable } from '@/utils/webglSupport'
+import { ScreenPaintPass } from '@/utils/screenPaint'
 import {
   HERO_CAMERA_Z_MAX,
   HERO_CAMERA_Z_MIN,
@@ -60,6 +61,8 @@ const mode = ref<HeroMode>('webgl')
 const { pixelRatioFor, isSmallScreen } = useRenderQuality()
 
 let renderer: THREE.WebGLRenderer | null = null
+/** 全站鼠标 ScreenPaint 扭曲（返工第 4 步）：本段 context 内一份 paint RT。 */
+let screenPaint: ScreenPaintPass | null = null
 let parts: HeroSceneParts | null = null
 let rafId = 0, introStart = 0, lastTime = 0
 let idleAngle = 0.4
@@ -93,8 +96,10 @@ const resize = (): void => {
   if (!renderer || !parts || !rootRef.value) return
   const { width, height } = size()
   if (width <= 0 || height <= 0) return
-  renderer.setPixelRatio(pixelRatioFor(width, height))
+  const pixelRatio = pixelRatioFor(width, height)
+  renderer.setPixelRatio(pixelRatio)
   renderer.setSize(width, height, false)
+  screenPaint?.resize(width * pixelRatio, height * pixelRatio)
   parts.camera.aspect = width / height
   parts.camera.updateProjectionMatrix()
   layoutHeroGroup(parts.group, width, height, isSmallScreen())
@@ -131,7 +136,19 @@ const tick = (now: number): void => {
   // window.__heroFormProgress，测“成形晚于文字可读”的真实时刻。
   const formProbe = window as unknown as { __heroFormProgress?: number }
   formProbe.__heroFormProgress = sculptFormProgress(elapsed)
-  renderer.render(parts.scene, parts.camera)
+  // ScreenPaint 扭曲后期：RT 以 offWhite 不透明清屏（与画布下平涂底
+  // 同色），避免拖影采样透明黑出暗边；DOM 文字在画布之上永不扭曲。
+  if (screenPaint && rootRef.value) {
+    const rect = rootRef.value.getBoundingClientRect()
+    screenPaint.renderScene(renderer, parts.scene, parts.camera, {
+      dt,
+      rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      clearColor: '#f0f1fa',
+      clearAlpha: 1
+    })
+  } else {
+    renderer.render(parts.scene, parts.camera)
+  }
   // 绘制计数探针：验证脚本读 window.__heroDrawCount 统计窗口内绘制次数。
   // 累计值，不重置；离屏暂停时不增，恢复后继续增。
   const probe = window as unknown as { __heroDrawCount?: number }
@@ -232,6 +249,7 @@ onMounted(() => {
     reportMode('static')
     return
   }
+  screenPaint = new ScreenPaintPass()
   parts = buildHeroScene()
   reportMode(decideHeroMode({ webglSupported, prefersReducedMotion: prefersReducedMotion() }))
   resizeObserver = new ResizeObserver(resize)
@@ -287,6 +305,8 @@ onUnmounted(() => {
   window.removeEventListener('pointermove', onPointerMove)
   document.documentElement.removeEventListener('pointerleave', onPointerLeave)
   if (parts) disposeHeroScene(parts.scene)
+  screenPaint?.dispose()
+  screenPaint = null
   renderer?.dispose()
   renderer = null
   parts = null
@@ -295,7 +315,7 @@ onUnmounted(() => {
 
 <template>
   <div ref="rootRef" class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-    <div class="absolute inset-0 bg-[linear-gradient(160deg,#FAFAFA_0%,#F5F5F7_100%)]"></div>
+    <div class="absolute inset-0" style="background: var(--color-off-white)"></div>
     <canvas v-show="mode !== 'static'" ref="canvasRef" class="absolute inset-0 block h-full w-full"></canvas>
     <div
       v-if="mode === 'static'"

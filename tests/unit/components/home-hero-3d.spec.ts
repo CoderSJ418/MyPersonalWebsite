@@ -17,6 +17,12 @@ vi.mock('three', async (importOriginal) => {
     setSize(): void {}
     render = renderSpy
     dispose(): void {}
+    // ScreenPaint pass（返工第 4 步）用到的渲染器接口
+    setRenderTarget(): void {}
+    getClearColor(target: unknown): unknown { return target }
+    getClearAlpha(): number { return 1 }
+    setClearColor(): void {}
+    clear(): void {}
   }
   return { ...actual, WebGLRenderer: StubRenderer }
 })
@@ -142,11 +148,16 @@ async function mountWebglHero(options: { reducedMotion?: boolean } = {}) {
 
 /** 最近一次 render 收到的 scene 里雕塑组的 rotation.y（真实 three 对象）。 */
 const groupRotationY = (): number => {
-  const lastCall = renderSpy.mock.calls.at(-1)
-  const scene = lastCall?.[0] as
-    | { children: Array<{ type: string; rotation: { y: number } }> }
-    | undefined
-  return scene?.children.find((child) => child.type === 'Group')?.rotation.y ?? NaN
+  // ScreenPaint 后期每帧多次 render（paint/fsScene/扭曲），
+  // 找最近一次带雕塑 Group 的场景渲染。
+  for (let i = renderSpy.mock.calls.length - 1; i >= 0; i -= 1) {
+    const scene = renderSpy.mock.calls[i]?.[0] as
+      | { children: Array<{ type: string; rotation: { y: number } }> }
+      | undefined
+    const group = scene?.children.find((child) => child.type === 'Group')
+    if (group) return group.rotation.y
+  }
+  return NaN
 }
 
 const heroDrawCount = (): number | undefined =>
@@ -174,12 +185,14 @@ describe('HomeHero3D 离屏门控（dot 实测问题 ② Hero 版回归）', () 
     section.remove()
   })
 
+  // 返工第 4 步：ScreenPaint 后期使每帧 renderer.render 6 次
+  // （paint+拷贝+模糊×2+场景+扭曲），帧数仍以 heroDrawCount 为准。
   it('进入视口后恢复绘制：一帧渲染一次，尾部续排下一帧', async () => {
     const { wrapper, section, rafSpy, pendingFrames, runOneFrame } = await mountWebglHero()
     triggerIntersecting(true)
     expect(rafSpy).toHaveBeenCalledTimes(1)
     expect(runOneFrame()).toBe(true)
-    expect(renderSpy).toHaveBeenCalledTimes(1)
+    expect(renderSpy).toHaveBeenCalledTimes(6)
     expect(heroDrawCount()).toBe(1)
     // 循环续排：下一帧已在待处理队列。
     expect(rafSpy).toHaveBeenCalledTimes(2)
@@ -192,13 +205,13 @@ describe('HomeHero3D 离屏门控（dot 实测问题 ② Hero 版回归）', () 
     const { wrapper, section, cancelSpy, pendingFrames, runOneFrame } = await mountWebglHero()
     triggerIntersecting(true)
     expect(runOneFrame()).toBe(true)
-    expect(renderSpy).toHaveBeenCalledTimes(1)
+    expect(renderSpy).toHaveBeenCalledTimes(6)
     expect(pendingFrames.size).toBe(1)
     triggerIntersecting(false)
     expect(cancelSpy).toHaveBeenCalled()
     expect(pendingFrames.size).toBe(0)
     expect(runOneFrame()).toBe(false)
-    expect(renderSpy).toHaveBeenCalledTimes(1)
+    expect(renderSpy).toHaveBeenCalledTimes(6)
     expect(heroDrawCount()).toBe(1)
     wrapper.unmount()
     section.remove()
@@ -208,7 +221,7 @@ describe('HomeHero3D 离屏门控（dot 实测问题 ② Hero 版回归）', () 
     const { wrapper, section, runOneFrame } = await mountWebglHero()
     triggerIntersecting(true)
     for (let i = 0; i < 60; i++) expect(runOneFrame()).toBe(true)
-    expect(renderSpy).toHaveBeenCalledTimes(60)
+    expect(renderSpy).toHaveBeenCalledTimes(360)
     const pausedRotationY = groupRotationY()
     // 60 帧闲置自转已把初姿 0.4 推到约 0.448。
     expect(pausedRotationY).toBeGreaterThan(0.44)
@@ -216,7 +229,7 @@ describe('HomeHero3D 离屏门控（dot 实测问题 ② Hero 版回归）', () 
     expect(runOneFrame()).toBe(false)
     triggerIntersecting(true)
     expect(runOneFrame()).toBe(true)
-    expect(renderSpy).toHaveBeenCalledTimes(61)
+    expect(renderSpy).toHaveBeenCalledTimes(366)
     expect(heroDrawCount()).toBe(61)
     const resumedRotationY = groupRotationY()
     // 继续向前、只进一帧的量（0.05 rad/s × 0.016s ≈ 0.0008），不是重置回 0.4。
@@ -243,7 +256,7 @@ describe('HomeHero3D 离屏门控（dot 实测问题 ② Hero 版回归）', () 
     const { wrapper, section, cancelSpy, pendingFrames, runOneFrame } = await mountWebglHero()
     triggerIntersecting(true)
     expect(runOneFrame()).toBe(true)
-    expect(renderSpy).toHaveBeenCalledTimes(1)
+    expect(renderSpy).toHaveBeenCalledTimes(6)
     expect(pendingFrames.size).toBe(1)
     // happy-dom 无布局，getBoundingClientRect 全 0，bottom=0 恒满足“出视口”
     // 条件，正好覆盖“滚出时取消”分支；真实浏览器里按实际矩形判定。
@@ -251,11 +264,11 @@ describe('HomeHero3D 离屏门控（dot 实测问题 ② Hero 版回归）', () 
     expect(cancelSpy).toHaveBeenCalled()
     expect(pendingFrames.size).toBe(0)
     expect(runOneFrame()).toBe(false)
-    expect(renderSpy).toHaveBeenCalledTimes(1)
+    expect(renderSpy).toHaveBeenCalledTimes(6)
     // 恢复调度的权威仍是 IO：再报进入视口，循环续上。
     triggerIntersecting(true)
     expect(runOneFrame()).toBe(true)
-    expect(renderSpy).toHaveBeenCalledTimes(2)
+    expect(renderSpy).toHaveBeenCalledTimes(12)
     wrapper.unmount()
     section.remove()
   })

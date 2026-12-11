@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useCard3D } from '@/composables/useCard3D'
 import { useCardSpotlight, vSpotlight } from '@/composables/useCardSpotlight'
-import { useCursor } from '@/composables/useCursor'
 import { useGSAPAnimations } from '@/composables/useGSAPAnimations'
 import { useGradientMesh } from '@/composables/useGradientMesh'
 import { useMagneticButton } from '@/composables/useMagneticButton'
@@ -205,90 +204,8 @@ describe('card spotlight', () => {
   })
 })
 
-describe('custom cursor', () => {
-  beforeEach(() => {
-    deviceState.mobile = false
-    deviceState.touch = false
-    gsapFromTo.mockClear()
-    gsapTo.mockClear()
-  })
-
-  it('handles pointer movement, hover, ripples and lifecycle cleanup', () => {
-    let cursor: ReturnType<typeof useCursor> | undefined
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          cursor = useCursor({ size: 12, hoverSize: 32, enableRipple: true })
-          return () => h('div')
-        }
-      })
-    )
-
-    window.dispatchEvent(new MouseEvent('mousemove', { clientX: 40, clientY: 60 }))
-    window.dispatchEvent(new MouseEvent('mousedown', { clientX: 20, clientY: 30 }))
-    expect(gsapTo).toHaveBeenCalled()
-    expect(gsapFromTo).toHaveBeenCalled()
-
-    const link = document.createElement('a')
-    document.body.appendChild(link)
-    link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
-    link.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
-    cursor?.setHover(link)
-    expect(cursor?.isHovering.value).toBe(true)
-    cursor?.setHover(null)
-    cursor?.hideCursor()
-    cursor?.showCursor()
-    expect(cursor?.isHovering.value).toBe(false)
-
-    gsapFromTo.mockImplementationOnce(() => tween)
-    cursor?.createRipple(10, 15)
-    expect(document.querySelector('.cursor-ripple')).not.toBeNull()
-    cursor?.clearRipples()
-    expect(document.querySelector('.cursor-ripple')).toBeNull()
-    link.remove()
-    wrapper.unmount()
-  })
-
-  it.each([
-    [true, false],
-    [false, true]
-  ])('stays disabled for mobile=%s touch=%s', (mobile, touch) => {
-    deviceState.mobile = mobile
-    deviceState.touch = touch
-    let cursor: ReturnType<typeof useCursor> | undefined
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          cursor = useCursor()
-          return () => h('div')
-        }
-      })
-    )
-
-    cursor?.updatePosition(1, 2)
-    cursor?.setHover(document.body)
-    cursor?.createRipple(1, 2)
-    expect(cursor?.cursorEnabled.value).toBe(false)
-    expect(gsapTo).not.toHaveBeenCalled()
-    expect(gsapFromTo).not.toHaveBeenCalled()
-    wrapper.unmount()
-  })
-
-  it('supports disabling ripple feedback', () => {
-    let cursor: ReturnType<typeof useCursor> | undefined
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          cursor = useCursor({ enableRipple: false })
-          return () => h('div')
-        }
-      })
-    )
-    cursor?.createRipple(5, 5)
-    expect(gsapFromTo).not.toHaveBeenCalled()
-    wrapper.unmount()
-  })
-})
+// 返工第 4 步：useCursor 无调用者已删（全站鼠标效果改为 ScreenPaint），
+// 原 custom cursor 三例随之移除；纯函数覆盖见 screenPaint.spec。
 
 describe('mobile performance preferences', () => {
   it('detects mobile low-end devices and reacts to motion changes', () => {

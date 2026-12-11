@@ -11,7 +11,7 @@
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-[115] bg-slate-900/40"
+        class="fixed inset-0 z-[115] bg-black/40"
         aria-hidden="true"
         @click="closePanel"
       />
@@ -36,11 +36,11 @@
         class="fixed inset-y-0 right-0 z-[120] flex w-[19.38rem] max-w-[85vw] flex-col bg-white shadow-2xl"
         @keydown="handlePanelKeydown"
       >
-        <div class="flex items-center justify-between border-b border-slate-100 px-6 py-5">
-          <p class="text-lg font-bold text-slate-900">菜单</p>
+        <div class="flex items-center justify-between border-b border-black/10 px-6 py-5">
+          <p class="text-lg font-bold text-black">菜单</p>
           <button
             type="button"
-            class="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            class="flex h-10 w-10 items-center justify-center rounded-lg border border-black/15 text-black/55 transition-colors hover:border-blue-200 hover:bg-off-white hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             aria-label="关闭菜单"
             @click="closePanel"
           >
@@ -55,8 +55,8 @@
             v-for="item in items"
             :key="item.path"
             :to="item.to"
-            class="group flex items-center justify-between gap-4 border-b border-slate-100 py-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
-            :class="isActiveRoute(item.path) ? 'text-blue-600' : 'text-slate-900'"
+            class="group flex items-center justify-between gap-4 border-b border-black/10 py-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+            :class="isActiveRoute(item.path) ? 'text-blue-600' : 'text-black'"
             @click="closePanel"
           >
             <!-- 文字滚动克隆特效：容器只露一行，悬停时整组文字上移一行，纯 CSS 位移 -->
@@ -70,9 +70,9 @@
           </RouterLink>
         </nav>
 
-        <div class="border-t border-slate-100 px-6 py-5">
+        <div class="border-t border-black/10 px-6 py-5">
           <section aria-label="订阅">
-            <p class="text-xs font-semibold uppercase tracking-widest text-slate-400">订阅</p>
+            <p class="text-xs font-semibold uppercase tracking-widest text-black/45">订阅</p>
             <button
               type="button"
               class="mt-3 flex w-full items-center justify-between gap-4 rounded-lg bg-blue-600 px-4 py-3 text-left text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
@@ -80,22 +80,22 @@
             >
               <span>
                 <span class="block text-base font-semibold">订阅更新</span>
-                <span class="block text-sm text-blue-100">在页脚订阅最新文章与项目</span>
+                <span class="block text-sm text-white/85">在页脚订阅最新文章与项目</span>
               </span>
               <span aria-hidden="true" class="shrink-0 text-xl">→</span>
             </button>
           </section>
 
           <section class="mt-5" aria-label="联系">
-            <p class="text-xs font-semibold uppercase tracking-widest text-slate-400">联系</p>
+            <p class="text-xs font-semibold uppercase tracking-widest text-black/45">联系</p>
             <a
               :href="`mailto:${contactInfo.email}`"
-              class="mt-2 block break-all text-base font-semibold text-slate-900 underline decoration-blue-600 decoration-2 underline-offset-4 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+              class="mt-2 block break-all text-base font-semibold text-black underline decoration-blue-600 decoration-2 underline-offset-4 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
               @click="closePanel"
             >
               {{ contactInfo.email }}
             </a>
-            <p class="mt-1 text-sm text-slate-500">{{ contactInfo.responseTime }}</p>
+            <p class="mt-1 text-sm text-black/70">{{ contactInfo.responseTime }}</p>
           </section>
         </div>
       </aside>

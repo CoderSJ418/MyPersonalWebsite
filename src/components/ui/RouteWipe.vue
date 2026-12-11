@@ -32,7 +32,7 @@ const phaseClass = computed(() => {
   position: fixed;
   inset: 0;
   z-index: var(--z-route-wipe);
-  background: var(--us-accent);
+  background: var(--color-black); /* 复刻版 TransitionOverlay 黑面 */
   pointer-events: none;
   visibility: hidden;
   /* Zero-width diagonal strip at the left edge (hidden state). */

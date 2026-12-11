@@ -1,6 +1,6 @@
 <template>
   <section
-    class="rounded-xl border border-slate-200 bg-slate-50 p-5"
+    class="rounded-xl border border-slate-200 bg-off-white p-5"
     aria-labelledby="lab-params-title"
   >
     <div class="mb-4 flex items-center justify-between">

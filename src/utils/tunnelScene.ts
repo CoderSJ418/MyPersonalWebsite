@@ -17,8 +17,9 @@
  * - 跑道高 220vh、环数/间距/半径、相机起止 z、雾密度、尘点数、纵向线数、
  *   轻微横向摆动均为本站自定
  * - ease.lusion 本段未单独使用：相机进度须与滚动严格可逆（线性映射），
- *   文案随舞台不透明度走，无独立入场 tween；滚动平滑复用宇航员的
- *   一阶 dampProgress（factor 0.12）
+ *   无独立入场 tween；滚动平滑复用宇航员的一阶 dampProgress（factor 0.12）。
+ * - 2026-12-11 用户要求删除本段全部自编叙事文案及其专属逻辑
+ *   （文案淡入淡出回调一并移除），不放替代文案。
  *
  * 本文件除 buildTunnelScene / disposeTunnelScene / createTunnelSession 外是
  * 纯函数，不依赖 Vue，方便单测；three 函数只做场景搭建与释放，不含动画
@@ -30,6 +31,7 @@ import * as THREE from 'three'
 
 import { dampProgress } from '@/utils/astronautFall'
 import { isWebGLAvailable } from '@/utils/webglSupport'
+import { ScreenPaintPass } from '@/utils/screenPaint'
 
 export { isWebGLAvailable }
 
@@ -184,21 +186,6 @@ export const stageOpacityForRect = (
   return opacity < 0.1 ? 0 : opacity
 }
 
-/**
- * 文案不透明度（P4-I1：与舞台解耦，防隧道→宇航员边界两段文案重叠）：
- * 隧道文案在段底进入视口后半屏内淡出——rectBottom ≥ vh 时 1，
- * ≤ 0.75vh 时 0；与宇航员文案的淡入窗口（段顶 ≤ 0.5vh 时 1，
- * ≥ 0.75vh 时 0）在隧道底 = 宇航员顶（0 间隙）处恰好衔接：
- * 同一时刻最多一段文案的 opacity > 0，3D 舞台交叉本身保留。
- */
-export const tunnelCopyOpacityForRect = (
-  rectBottom: number,
-  viewportHeight: number
-): number => {
-  if (viewportHeight <= 0) return 0
-  return clamp01((rectBottom - viewportHeight * 0.75) / (viewportHeight * 0.25))
-}
-
 /** 回退判定：无 WebGL → 静态；有 WebGL 但减少动态 → 单帧；其余 → 完整滚动驱动。 */
 export const decideTunnelMode = (options: {
   webglSupported: boolean
@@ -306,8 +293,6 @@ export const prefersReducedMotion = (): boolean =>
 
 export interface TunnelSessionCallbacks {
   onStageOpacity: (value: number) => void
-  /** P4-I1：文案不透明度（与舞台解耦），可选——不接的调用方只影响文案淡入淡出。 */
-  onCopyOpacity?: (value: number) => void
   onMode: (mode: TunnelMode) => void
   onWebglUnavailable: () => void
   onReducedMotion: (value: boolean) => void
@@ -331,12 +316,15 @@ export interface TunnelSession {
  * 隧道运行时会话（框架无关，组件只传 DOM 与回调）：
  * fixed 舞台 + 滚动驱动相机穿行 + IntersectionObserver 暂停循环 +
  * ResizeObserver 重测（.home 撑高时重算尺寸与进度，参考 M3）。
- * 滚动/显隐接线与 WebGL 无关：静态回退的文案也要随滚动淡入淡出。
+ * 滚动/显隐接线与 WebGL 无关：静态回退的舞台也要随滚动淡入淡出。
  * 减少动态：静止在首帧（只渲染一帧）；无 WebGL：探针失败直接回静态。
  */
 export const createTunnelSession = (options: TunnelSessionOptions): TunnelSession => {
   const { section, canvas, progressEl, pixelRatioFor, particleScale, callbacks } = options
   let renderer: THREE.WebGLRenderer | null = null
+  /** 全站鼠标 ScreenPaint 扭曲（返工第 4 步）：本段 context 内一份 paint RT。 */
+  let screenPaint: ScreenPaintPass | null = null
+  let lastLoopNow = 0
   let scene: THREE.Scene | null = null
   let camera: THREE.PerspectiveCamera | null = null
   let frame = 0
@@ -361,8 +349,18 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
     camera.updateProjectionMatrix()
   }
 
-  const renderOnce = (): void => {
-    if (renderer && scene && camera) renderer.render(scene, camera)
+  const renderOnce = (dt = 1 / 60): void => {
+    if (!renderer || !scene || !camera) return
+    if (screenPaint) {
+      // 隧道舞台 fixed 全屏，指针映射即视口；reduced-motion 时 pass 直出。
+      screenPaint.renderScene(renderer, scene, camera, {
+        dt,
+        clearColor: TUNNEL_BACKGROUND,
+        clearAlpha: 1
+      })
+    } else {
+      renderer.render(scene, camera)
+    }
   }
 
   const updateReadout = (): void => {
@@ -375,10 +373,12 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
       return
     }
     frame = requestAnimationFrame(loop)
+    const dt = lastLoopNow === 0 ? 1 / 60 : Math.min(0.05, (now - lastLoopNow) / 1000)
+    lastLoopNow = now
     currentProgress = dampProgress(currentProgress, targetProgress)
     applyCamera(currentProgress, (now - startTime) / 1000)
     updateReadout()
-    renderOnce()
+    renderOnce(dt)
   }
 
   const startLoop = (): void => {
@@ -387,15 +387,13 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
     frame = requestAnimationFrame(loop)
   }
 
-  /** 舞台与文案两处不透明度同处计算（P4-I1：文案与舞台解耦，窗口不同）。 */
-  const emitOpacities = (rect: DOMRect): void => {
+  const emitStageOpacity = (rect: DOMRect): void => {
     callbacks.onStageOpacity(stageOpacityForRect(rect.top, rect.bottom, window.innerHeight))
-    callbacks.onCopyOpacity?.(tunnelCopyOpacityForRect(rect.bottom, window.innerHeight))
   }
 
   const onScroll = (): void => {
     const rect = section.getBoundingClientRect()
-    emitOpacities(rect)
+    emitStageOpacity(rect)
     // P4-I3：先算目标进度再看是否提前返回——减少动态/静态下无循环写读数，
     // 直接把读数同步到公式值（只写读数，不动相机首帧）。
     targetProgress = tunnelProgress(rect.top, section.offsetHeight, window.innerHeight)
@@ -411,8 +409,10 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
     if (!renderer || !camera) return
     const width = Math.max(1, section.clientWidth)
     const height = Math.max(1, window.innerHeight)
-    renderer.setPixelRatio(pixelRatioFor(width, height))
+    const pixelRatio = pixelRatioFor(width, height)
+    renderer.setPixelRatio(pixelRatio)
     renderer.setSize(width, height, false)
+    screenPaint?.resize(width * pixelRatio, height * pixelRatio)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
     applyCamera(currentProgress, 0)
@@ -429,6 +429,8 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
   const disposeAll = (): void => {
     cancelAnimationFrame(frame)
     if (scene) disposeTunnelScene(scene)
+    screenPaint?.dispose()
+    screenPaint = null
     if (renderer) {
       renderer.dispose()
     }
@@ -453,7 +455,7 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
       (entries) => {
         visible = entries.some((entry) => entry.isIntersecting)
         const rect = entries[0]?.boundingClientRect
-        if (rect) emitOpacities(rect)
+        if (rect) emitStageOpacity(rect)
         if (visible) {
           onScroll()
           if (reduced && camera) {
@@ -500,6 +502,7 @@ export const createTunnelSession = (options: TunnelSessionOptions): TunnelSessio
       toStatic()
       return
     }
+    screenPaint = new ScreenPaintPass()
     const parts = buildTunnelScene(Math.round(TUNNEL_DUST_COUNT * particleScale))
     scene = parts.scene
     camera = parts.camera

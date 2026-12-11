@@ -10,7 +10,7 @@
 
 /* 进度条 */
 #nprogress .bar {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 1) 0%, rgba(37, 99, 235, 0.85) 50%, rgba(37, 99, 235, 0.7) 100%);
+  background: var(--color-blue);
   position: fixed;
   z-index: var(--z-cursor);
   top: 0;
@@ -32,5 +32,5 @@
 }
 
 #nprogress .bar {
-  background: linear-gradient(135deg, var(--us-accent) 0%, rgba(37, 99, 235, 0.8) 100%);
+  background: var(--color-blue);
 }

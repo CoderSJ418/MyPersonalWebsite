@@ -23,9 +23,6 @@
 
     <AstronautFall />
 
-    <!-- Static vignette for depth framing -->
-    <div class="home__vignette home__vignette--top" aria-hidden="true"></div>
-    <div class="home__vignette home__vignette--bottom" aria-hidden="true"></div>
   </div>
 </template>
 
@@ -36,7 +33,7 @@
  * 极简布局：内容优先，无视差/光场/注意力图
  * - 无：5-layer parallax, 4 glow blobs, light-field, mesh, noise
  * - 无：useGlobalLight, useScrollParallax, useAttentionGraph
- * - 静态背景渐变 + 简单vignette
+ * - 背景：offWhite #f0f1fa 纯色平涂（复刻版默认底），无渐变/tint/vignette
  */
 import { defineAsyncComponent } from 'vue'
 import AstronautFall from '@/components/home/AstronautFall.vue'
@@ -50,7 +47,7 @@ import { useHomeScrollSections } from '@/composables/useHomeScrollSections'
 
 // Phase 1 首页三段滚动编排：Hero → Featured → Goal（AstronautFall 收尾）。
 // Reel 段已随 Phase 1 移除（无自有片源，不造内容凑数）；只做编排接线：
-// 标题区入场 + .home 浅色 tint 切换；逻辑全在 composable 里。
+// 标题区入场；底色恒 offWhite 平涂，底色类由 usePageBackground 同步。
 // 不改已有结构与文案；不碰宇航员、M2 3D 主视觉与 10 个已落地模块。
 useHomeScrollSections()
 
@@ -59,12 +56,9 @@ const DeferredHomeSections = defineAsyncComponent(() => import('@/components/hom
 </script>
 
 <style scoped>
-/* ============================================
-   Home — Content-Focused v9.0
-   ─────────────────────────────────────────
-   简单布局：渐变背景 + 内容组件 + 静态vignette
-   无parallax/glow/light-field/attention-graph
-   ============================================ */
+/* Home — offWhite 纯色平涂基底（复刻版默认底 #f0f1fa）。
+   深色段只有隧道（纯黑）与宇航员（黑→白→黑）两个 fixed 舞台，
+   蓝段为纯蓝 #1a2ffb 平涂；段间硬切，无渐变/tint/vignette。 */
 
 .home {
   position: relative;
@@ -72,30 +66,10 @@ const DeferredHomeSections = defineAsyncComponent(() => import('@/components/hom
   /* fallback for older browsers */
   min-height: 100dvh;
   /* dynamic viewport height for mobile */
-  background: linear-gradient(180deg, var(--us-bg-start) 0%, var(--us-bg-end) 100%);
-  color: var(--us-text-primary);
+  background: var(--color-off-white);
+  color: var(--color-black);
   padding-top: var(--us-header-height);
   overflow-x: hidden;
-  /* Batch3② 联动 tint 强度（0..1），由 useHomeScrollSections 每帧写入 */
-  --home-tint-strength: 1;
-}
-
-/* ── M3 三段色调 + Batch3② 联动 tint：只在 .home 上叠一层极淡浅色 tint
-   （现有 --us-* token，不新造色值；Goal 段无 tint——宇航员深色段是全站唯一
-   深色大段，归它自己）。强度由 useHomeScrollSections 每帧写入
-   --home-tint-strength（0..1）：交接窗内上一段 tint 先淡出、下一段再淡入，
-   中点换 class 时强度连续（0.5）；color-mix 按强度混合 token 色与透明。
-   这是背景渐变层的强度，不是元素 opacity，不影响宇航员段。── */
-.home.home--tint-hero {
-  background-image:
-    linear-gradient(180deg, color-mix(in srgb, var(--us-accent-subtle) calc(var(--home-tint-strength, 1) * 100%), transparent), transparent 45%),
-    linear-gradient(180deg, var(--us-bg-start) 0%, var(--us-bg-end) 100%);
-}
-
-.home.home--tint-featured {
-  background-image:
-    linear-gradient(180deg, color-mix(in srgb, var(--us-light-cool) calc(var(--home-tint-strength, 1) * 100%), transparent), transparent 45%),
-    linear-gradient(180deg, var(--us-bg-start) 0%, var(--us-bg-end) 100%);
 }
 
 /* ── Section Spacing ── */
@@ -104,38 +78,7 @@ const DeferredHomeSections = defineAsyncComponent(() => import('@/components/hom
   height: var(--us-space-24);
 }
 
-/* Tighter gap after Hero — Hero has its own 200px bottom fade */
 .home__gap--tight {
   height: var(--us-space-12);
-}
-
-/* ── Static Vignette ── */
-.home__vignette {
-  position: fixed;
-  left: 0;
-  right: 0;
-  pointer-events: none;
-  z-index: var(--z-sticky);
-}
-
-.home__vignette--top {
-  top: 0;
-  height: var(--us-space-20);
-  background: linear-gradient(to bottom, var(--us-bg-start), transparent);
-  opacity: 0.3;
-}
-
-.home__vignette--bottom {
-  bottom: 0;
-  height: var(--us-space-20);
-  background: linear-gradient(to top, var(--us-bg-end), transparent);
-  opacity: 0.3;
-}
-
-/* ── Reduced Motion ── */
-@media (prefers-reduced-motion: reduce) {
-  .home__vignette {
-    position: absolute;
-  }
 }
 </style>

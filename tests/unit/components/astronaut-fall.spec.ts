@@ -39,31 +39,29 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('AstronautFall 手机窄屏文案底衬（DEFECT-2 回归）', () => {
-  it('底衬存在、覆盖副标题带（强渐变 stops）、仅手机显示', async () => {
+// 2026-12-11 用户要求删除宇航员段与隧道段的全部自编叙事文案、不放替代
+// 文案。P4-I1 原意是两段文案在边界不重叠；文案删除后改为断言两段均无
+// 叙事文案、舞台与 % 读数不受影响（隧道侧见 tunnel-section.spec.ts）。
+describe('AstronautFall 无叙事文案（2026-12-11 删除）', () => {
+  it('标题/描述/提示文本与文案容器、隧道标题、手机底衬均不在 DOM；署名行与中性 aria-label 保留', async () => {
     stubBrowserApis()
     const wrapper = mount(AstronautFall, { attachTo: document.body })
     await nextTick()
     await nextTick()
-    const scrim = wrapper.find('[data-testid="astronaut-copy-scrim"]')
-    expect(scrim.exists()).toBe(true)
-    const classes = scrim.attributes('class') ?? ''
-    expect(classes).toContain('h-[46%]')
-    expect(classes).toContain('sm:hidden')
-    // 强渐变：副标题带（约 y=280–312px）不透明度 ≥0.7，而非旧的 0.22–0.31。
-    expect(classes).toContain('rgba(2,6,23,0.88)')
-    expect(classes).toContain('rgba(2,6,23,0.7)_80%')
-    expect(classes).toContain('rgba(2,6,23,0.55)_92%')
-    wrapper.unmount()
-  })
-
-  it('文案未改：副标题末行“滚回顶部，他就回到起点。”仍在', async () => {
-    stubBrowserApis()
-    const wrapper = mount(AstronautFall, { attachTo: document.body })
-    await nextTick()
-    await nextTick()
-    expect(wrapper.text()).toContain('滚回顶部，他就回到起点。')
-    expect(wrapper.text()).toContain('往下滚，他就一直往下掉。')
+    const text = wrapper.text()
+    expect(text).not.toContain('往下滚，他就一直往下掉。')
+    expect(text).not.toContain('这段没有剧情')
+    expect(text).not.toContain('滚回顶部，他就回到起点。')
+    expect(text).not.toContain('Keep scrolling')
+    expect(text).not.toContain('继续向下滚动')
+    expect(text).not.toContain('穿过隧道，再看最后一程')
+    expect(wrapper.find('[data-testid="astronaut-copy"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="astronaut-tunnel-title"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="astronaut-copy-scrim"]').exists()).toBe(false)
+    expect(wrapper.find('h2').exists()).toBe(false)
+    // 署名行保留；aria-label 为中性描述，不是叙事文案。
+    expect(text).toContain('宇航员模型：复刻自 Lusion 效果的宇航员资产')
+    expect(wrapper.find('section').attributes('aria-label')).toBe('宇航员滚动效果')
     wrapper.unmount()
   })
 
@@ -96,7 +94,7 @@ describe('AstronautFall 手机窄屏文案底衬（DEFECT-2 回归）', () => {
   })
 })
 
-describe('AstronautFall 文案淡入淡出与无 WebGL 接线（P4-I1 / P4-F1）', () => {
+describe('AstronautFall 无 WebGL 接线与 % 读数（P4-I1 改版 / P4-F1 / P4-I2）', () => {
   function scrollSectionTo(wrapper: ReturnType<typeof mount>, rect: { top: number; bottom: number }): void {
     const section = wrapper.find('section').element as HTMLElement
     vi.spyOn(section, 'getBoundingClientRect').mockReturnValue({
@@ -112,7 +110,7 @@ describe('AstronautFall 文案淡入淡出与无 WebGL 接线（P4-I1 / P4-F1）
     window.dispatchEvent(new Event('scroll'))
   }
 
-  it('无 WebGL 时滚动后舞台淡入、降级文案可见（P4-F1 组件级）', async () => {
+  it('无 WebGL 时滚动后舞台淡入、降级提示可见、% 读数仍在（P4-F1 组件级）', async () => {
     stubBrowserApis()
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 })
     const wrapper = mount(AstronautFall, { attachTo: document.body })
@@ -122,48 +120,36 @@ describe('AstronautFall 文案淡入淡出与无 WebGL 接线（P4-I1 / P4-F1）
     scrollSectionTo(wrapper, { top: -500, bottom: 1840 })
     await nextTick()
     expect(wrapper.find('.fixed').attributes('style') ?? '').toContain('opacity: 1')
-    expect(wrapper.find('[data-testid="astronaut-copy"]').attributes('style') ?? '').toContain(
-      'opacity: 1'
-    )
     expect(wrapper.text()).toContain('当前环境不支持 WebGL，宇航员效果未显示。')
+    expect(wrapper.find('[data-testid="astronaut-progress"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('文案容器绑 copyOpacity：边界点（段顶 700）文案仍为 0，段中为 1', async () => {
+  it('P4-I1 改版：边界点（段顶 700）无叙事文案、舞台按原公式淡入、% 不受影响', async () => {
     stubBrowserApis()
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 })
     const wrapper = mount(AstronautFall, { attachTo: document.body })
     await nextTick()
     await nextTick()
 
-    // scrollY 7334 @1440×900 的等价 rect：宇航员段顶 700，文案未淡入（0），
-    // 隧道文案此时约 0.111（见 tunnel-section.spec.ts 边界对照），不重叠。
+    // 隧道底 = 宇航员顶的边界等价 rect：原先断言文案 opacity 为 0 防与
+    // 隧道文案重叠；文案已删，改为断言无文案且 stageOpacity 仍为
+    // stageOpacityForRect(700, 3040, 900) ≈ 0.444、% 读数仍在。
     scrollSectionTo(wrapper, { top: 700, bottom: 3040 })
     await nextTick()
-    expect(wrapper.find('[data-testid="astronaut-copy"]').attributes('style') ?? '').toContain(
-      'opacity: 0'
-    )
+    expect(wrapper.text()).not.toContain('往下滚，他就一直往下掉。')
+    expect(wrapper.find('[data-testid="astronaut-copy"]').exists()).toBe(false)
+    expect(wrapper.find('.fixed').attributes('style') ?? '').toContain('opacity: 0.4444')
+    expect(wrapper.find('[data-testid="astronaut-progress"]').text()).toContain('%')
 
     scrollSectionTo(wrapper, { top: -500, bottom: 1840 })
     await nextTick()
-    expect(wrapper.find('[data-testid="astronaut-copy"]').attributes('style') ?? '').toContain(
-      'opacity: 1'
-    )
+    expect(wrapper.find('.fixed').attributes('style') ?? '').toContain('opacity: 1')
+    expect(wrapper.find('[data-testid="astronaut-progress"]').text()).toContain('%')
     wrapper.unmount()
   })
 
-  it('文案变换带平移锚点：transform 含 translate、原点为文案块中心 26% 16%（防缩放甩出画外）', async () => {
-    stubBrowserApis()
-    const wrapper = mount(AstronautFall, { attachTo: document.body })
-    await nextTick()
-    await nextTick()
-    const style = wrapper.find('[data-testid="astronaut-copy"]').attributes('style') ?? ''
-    expect(style).toContain('translate(')
-    expect(style).toContain('transform-origin: 26% 16%')
-    wrapper.unmount()
-  })
-
-  it('进度读数在左下提示行旁（宇航员段 %，P4-I2 同类）：全段只有一个 %，与提示文字同行', async () => {
+  it('进度读数在左下（宇航员段 %，P4-I2 同类）：全段只有一个 %，无提示文字同行', async () => {
     stubBrowserApis()
     const wrapper = mount(AstronautFall, { attachTo: document.body })
     await nextTick()
@@ -171,14 +157,51 @@ describe('AstronautFall 文案淡入淡出与无 WebGL 接线（P4-I1 / P4-F1）
 
     const percents = wrapper.findAll('p').filter((p) => p.text().includes('%'))
     expect(percents).toHaveLength(1)
-    // % 必须在 copy 容器之外：复刻版行为在 blackFrameIn 完成时隐藏 goal
-    // 文案，% 留在容器内会被一并隐藏（2026-12-11 渲染验证发现的回归）。
-    expect(percents[0]?.element.closest('[data-testid="astronaut-copy"]')).toBeNull()
-    // % 与提示文字是同一行 flex 组的两个子元素，且行不是 justify-between
-    //（旧布局 justify-between 会把 % 推到右下、被常驻联系气泡盖住）。
+    expect(percents[0]?.attributes('data-testid')).toBe('astronaut-progress')
+    // 左下：读数行贴底、左对齐（不是 justify-between / justify-end 推到右下，
+    // 否则会被常驻联系气泡盖住）；行内不再有提示文字。
     const row = percents[0]?.element.parentElement
-    expect(row?.textContent).toContain('继续向下滚动')
+    expect(row?.className).toContain('bottom-0')
     expect(row?.className).not.toContain('justify-between')
+    expect(row?.className).not.toContain('justify-end')
+    expect(row?.textContent).not.toContain('继续向下滚动')
+    wrapper.unmount()
+  })
+})
+
+describe('AstronautFall 三缺陷修复（页眉翻色数据 / 提示避页眉 / % 不被白条裁）', () => {
+  it('% 读数在舞台容器外独立 fixed 层（stageClip 只裁舞台，% 常显到 100%）', async () => {
+    stubBrowserApis()
+    const wrapper = mount(AstronautFall, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    const stage = wrapper.find('[data-testid="astronaut-stage"]')
+    const progress = wrapper.find('[data-testid="astronaut-progress"]')
+    expect(stage.exists()).toBe(true)
+    expect(progress.exists()).toBe(true)
+    // 不在被 clip-path 裁切的舞台内；其父层是独立 fixed 层且随舞台不透明度进/出。
+    expect(stage.element.contains(progress.element)).toBe(false)
+    const layer = progress.element.parentElement
+    expect(layer?.className).toContain('fixed')
+    expect(layer?.className).toContain('bottom-0')
+    expect((layer as HTMLElement).style.opacity).toBe('0')
+    // 舞台发布黑色覆盖率给 usePageBackground（入框窗口段判页眉黑字）。
+    expect(stage.attributes('data-stage-black-ratio')).toBeDefined()
+    wrapper.unmount()
+  })
+
+  it('无 WebGL 提示行 pt-24 避开页眉带（不再 sm:p-10 压 Logo）', async () => {
+    stubBrowserApis()
+    const wrapper = mount(AstronautFall, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    const hint = wrapper
+      .findAll('p')
+      .find((el) => el.text().includes('当前环境不支持 WebGL'))
+    expect(hint).toBeDefined()
+    const containerClass = hint?.element.parentElement?.className ?? ''
+    expect(containerClass).toContain('pt-24')
+    expect(containerClass).not.toContain('sm:p-10')
     wrapper.unmount()
   })
 })

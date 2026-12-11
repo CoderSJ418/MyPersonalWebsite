@@ -17,7 +17,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   position: 'top',
-  color: '#3b82f6',
+  color: '#1a2ffb',
   height: 3,
   showAfter: 100
 })
@@ -93,7 +93,7 @@ onMounted(() => {
 
 .scroll-progress__bar {
   height: 3px;
-  background: linear-gradient(90deg, rgba(37, 99, 235, 1), rgba(37, 99, 235, 0.8), rgba(37, 99, 235, 0.6));
+  background: var(--color-blue);
   transition: width 0.1s linear;
 }
 

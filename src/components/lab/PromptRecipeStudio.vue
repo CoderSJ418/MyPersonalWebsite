@@ -70,7 +70,7 @@
 
     <section class="mt-6 grid gap-6 xl:grid-cols-2">
       <PromptRecipePromptPanel :prompt="promptText" />
-      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+      <div class="rounded-2xl border border-slate-200 bg-off-white p-5">
         <p class="text-xs font-semibold tracking-widest text-blue-600">设计目标</p>
         <h2 class="mt-1 text-lg font-semibold text-slate-950">视觉与动态目标</h2>
         <dl class="mt-4 space-y-4 text-sm leading-6 text-slate-600">

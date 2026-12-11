@@ -50,7 +50,7 @@ class="reading-progress" role="progressbar" :aria-valuenow="Math.round(progress)
 
 .reading-progress__bar {
   height: 100%;
-  background: linear-gradient(90deg, var(--us-accent), rgba(37, 99, 235, 0.8), rgba(37, 99, 235, 0.6));
+  background: var(--us-accent);
   border-radius: 0 2px 2px 0;
   transition: width 80ms linear;
   will-change: width;

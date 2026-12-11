@@ -25,7 +25,8 @@ import SEOHead from '@/components/common/SEOHead.vue'
   align-items: center;
   justify-content: center;
   padding-top: 4rem;
-  background: var(--us-bg-start);
+  background: var(--color-off-white);
+  color: var(--color-black);
 }
 
 .not-found__content {
@@ -51,7 +52,7 @@ import SEOHead from '@/components/common/SEOHead.vue'
   padding: var(--us-space-4) var(--us-space-8);
   border-radius: var(--radius-lg);
   background: var(--us-accent);
-  color: var(--us-text-primary);
+  color: var(--color-white);
   font-weight: 600;
   text-decoration: none;
   transition: opacity var(--us-duration-normal, 0.2s) var(--us-easing, ease);

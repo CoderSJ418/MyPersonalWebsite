@@ -14,36 +14,66 @@
 
 @layer base {
    :root {
-      /* === BASE COLORS === */
-      --us-bg-start: #08080D;
-      --us-bg-end: #0F0F18;
-      --us-surface: rgba(255, 255, 255, 0.08);
-      --us-surface-hover: rgba(255, 255, 255, 0.09);
-      --us-border: rgba(255, 255, 255, 0.12);
-      --us-border-hover: rgba(255, 255, 255, 0.16);
+      /* === REPLICA COLOR TOKENS（复刻版 port CSS :root 原值，单一事实源） ===
+         全站只有四种底：offWhite（默认）/ 纯黑 / 纯蓝 / 纯白（页脚、白隧道），
+         纯色平涂，无渐变、无噪点、无暗角（final pass 恒等不运行）。 */
+      --color-off-white: #f0f1fa;
+      --color-white: #fff;
+      --color-dark-white: #e4e6ef;
+      --color-off-white-semi: rgba(240, 241, 250, 0.7);
+      --color-black: #000000;
+      --color-blue: #1a2ffb;
+      --color-dark-blue: #071bdf;
+      --header-color: #0016ec;
+      --color-grey-blue: #2b2e3a;
+      --color-green: #c1ff00;
+      --color-red: #ff4c41;
+      --color-purple: #8832f7;
+      --color-error: #e90000;
+      /* 项目详情每项目一色：运行时按项目数据覆写（见 ProjectDetail 视图），
+         默认值对位复刻版（全黑、btn-text-hover 白）。 */
+      --project-details-bg: #000000;
+      --project-details-text: #000000;
+      --project-details-highlight: #000000;
+      --project-details-btn-bg: #000000;
+      --project-details-btn-text: #ffffff;
+      --project-details-btn-bg-hover: #000000;
+      --project-details-btn-text-hover: #ffffff;
+
+      /* === BASE COLORS — --us-* 别名指向复刻版 --color-* ===
+         bg-start/bg-end 保留为兼容别名且恒等（offWhite），
+         任何 linear-gradient(bg-start,bg-end) 旧写法都退化为平涂。 */
+      --us-bg-start: var(--color-off-white);
+      --us-bg-end: var(--color-off-white);
+      --us-surface: var(--color-white);
+      --us-surface-hover: var(--color-dark-white);
+      --us-bg-subtle: var(--color-off-white);
+      --us-border: rgba(0, 0, 0, 0.12);
+      --us-border-hover: rgba(0, 0, 0, 0.2);
 
       /* === TEXT — semantic mapping ===
          primary:   Main titles, core content, active states
          secondary: Subtitles, descriptions, nav links, chip text
          tertiary:  Tags, metadata, timestamps, section titles, auxiliary info
          */
-      --us-text-primary: rgba(255, 255, 255, 0.92);
-      --us-text-secondary: rgba(255, 255, 255, 0.82);
-      --us-text-tertiary: rgba(255, 255, 255, 0.55);
+      /* 黑字于 offWhite；次级靠黑系 opacity（复刻版无灰字 token） */
+      --us-text-primary: var(--color-black);
+      --us-text-secondary: rgba(0, 0, 0, 0.7);
+      --us-text-tertiary: rgba(0, 0, 0, 0.55);
 
       /* === ACCENT — single color system === */
-      --us-accent: rgba(37, 99, 235, 1);
-      --us-accent-subtle: rgba(37, 99, 235, 0.15);
-      --us-accent-border: rgba(37, 99, 235, 0.25);
-      --us-accent-glow: 0 0 20px rgba(37, 99, 235, 0.2);
-      --us-accent-glow-strong: 0 0 30px rgba(37, 99, 235, 0.3);
+      --us-accent: var(--color-blue);
+      --us-accent-subtle: rgba(26, 47, 251, 0.08);
+      --us-accent-border: rgba(26, 47, 251, 0.25);
+      --us-accent-glow: none;
+      --us-accent-glow-strong: none;
 
       /* === LIGHT SYSTEM — 方案A光感系统 === */
-      --us-light-warm: rgba(255, 200, 100, 0.08);
+      --us-light-warm: transparent;
       /* 暖光 — 模拟环境光 */
-      --us-light-cool: rgba(100, 150, 255, 0.06);
+      --us-light-cool: transparent;
       /* 冷光 — 模拟天光 */
-      --us-light-highlight: rgba(255, 255, 255, 0.1);
+      --us-light-highlight: transparent;
       /* 高光 — 模拟直射光 */
 
       /* === DEPTH SYSTEM — shadow-sm/md/lg 等价，克制阴影 === */
@@ -88,22 +118,22 @@
       --us-duration-lazy: 800ms;
 
       /* === GLASS — semi-transparent dark for glass morphism === */
-      --us-glass-bg: rgba(255, 255, 255, 0.07);
-      --us-glass-border: rgba(255, 255, 255, 0.12);
-      --us-glass-blur: 8px;
+      --us-glass-bg: var(--color-white);
+      --us-glass-border: rgba(0, 0, 0, 0.12);
+      --us-glass-blur: 0px;
 
       /* === MATERIAL — solid风格，无blur === */
-      --us-material-solid-bg: rgba(255, 255, 255, 0.04);
-      --us-material-solid-border: rgba(255, 255, 255, 0.06);
+      --us-material-solid-bg: var(--color-white);
+      --us-material-solid-border: rgba(0, 0, 0, 0.1);
       --us-material-solid-blur: 0px;
       --us-material-solid-depth: var(--us-depth-1);
 
-      --us-material-elevated-bg: rgba(255, 255, 255, 0.06);
-      --us-material-elevated-border: rgba(255, 255, 255, 0.12);
-      --us-material-elevated-blur: 12px;
+      --us-material-elevated-bg: var(--color-white);
+      --us-material-elevated-border: rgba(0, 0, 0, 0.1);
+      --us-material-elevated-blur: 0px;
 
       /* === OVERLAY — modal/overlay backdrop layer === */
-      --us-overlay-blur: 4px;
+      --us-overlay-blur: 0px;
 
       /* === SPACING SCALE — 8px grid aligned === */
       --us-space-1: 0.25rem;
@@ -162,32 +192,32 @@
       --vag-background-opacity: 0.35;
    }
 
-   /* 单一亮色视觉模式：此块覆盖早期兼容 token，作为运行时唯一值。 */
+   /* 与首块同值复述：运行时唯一值即复刻版 --color-*，两块不再打架。 */
    :root {
       /* === BASE COLORS — 暗色→亮色反转 === */
-      --us-bg-start: #FAFAFA;
-      --us-bg-end: #F5F5F7;
-      --us-surface: rgba(37, 99, 235, 0.03);
-      --us-surface-hover: rgba(37, 99, 235, 0.06);
-      --us-border: rgba(0, 0, 0, 0.08);
-      --us-border-hover: rgba(0, 0, 0, 0.12);
+      --us-bg-start: var(--color-off-white);
+      --us-bg-end: var(--color-off-white);
+      --us-surface: var(--color-white);
+      --us-surface-hover: var(--color-dark-white);
+      --us-border: rgba(0, 0, 0, 0.12);
+      --us-border-hover: rgba(0, 0, 0, 0.2);
 
       /* === TEXT — 白色半透明→黑色半透明 === */
-      --us-text-primary: rgba(0, 0, 0, 0.88);
-      --us-text-secondary: rgba(0, 0, 0, 0.72);
+      --us-text-primary: var(--color-black);
+      --us-text-secondary: rgba(0, 0, 0, 0.7);
       --us-text-tertiary: rgba(0, 0, 0, 0.55);
 
       /* === ACCENT — blue-600色系，适配亮色背景 === */
-      --us-accent: rgba(37, 99, 235, 1);
-      --us-accent-subtle: rgba(37, 99, 235, 0.08);
-      --us-accent-border: rgba(37, 99, 235, 0.2);
+      --us-accent: var(--color-blue);
+      --us-accent-subtle: rgba(26, 47, 251, 0.08);
+      --us-accent-border: rgba(26, 47, 251, 0.25);
       --us-accent-glow: none;
       --us-accent-glow-strong: none;
 
       /* === LIGHT SYSTEM — 亮色环境下光效更克制 === */
-      --us-light-warm: rgba(255, 180, 80, 0.06);
-      --us-light-cool: rgba(100, 150, 255, 0.04);
-      --us-light-highlight: rgba(0, 0, 0, 0.04);
+      --us-light-warm: transparent;
+      --us-light-cool: transparent;
+      --us-light-highlight: transparent;
 
       /* === DEPTH SYSTEM — 亮色环境阴影更轻柔（shadow-sm/md/lg 等价） === */
       --us-depth-1: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
@@ -199,14 +229,14 @@
       --us-depth-3-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
 
       /* === GLASS — 亮色solid card：纯白背景，zinc-100边框 === */
-      --us-glass-bg: #ffffff;
-      --us-glass-border: rgba(0, 0, 0, 0.06);
+      --us-glass-bg: var(--color-white);
+      --us-glass-border: rgba(0, 0, 0, 0.12);
 
       /* === MATERIAL — 亮色solid风格 === */
-      --us-material-solid-bg: #ffffff;
-      --us-material-solid-border: rgba(0, 0, 0, 0.06);
-      --us-material-elevated-bg: #ffffff;
-      --us-material-elevated-border: rgba(0, 0, 0, 0.06);
+      --us-material-solid-bg: var(--color-white);
+      --us-material-solid-border: rgba(0, 0, 0, 0.1);
+      --us-material-elevated-bg: var(--color-white);
+      --us-material-elevated-border: rgba(0, 0, 0, 0.1);
 
       /* === SPACING SCALE — 8px grid aligned === */
       --us-space-1: 0.25rem;

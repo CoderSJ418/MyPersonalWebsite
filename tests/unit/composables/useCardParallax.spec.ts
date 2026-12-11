@@ -6,12 +6,9 @@ import {
   COVER_PARALLAX_MAX_PX,
   LUSION_EASE,
   PARALLAX_SAMPLES,
-  REVEAL_MAX_DELAY_MS,
-  REVEAL_STAGGER_MS,
   cardShadowAlpha,
   isRealCoverImage,
   pointerToOffset,
-  scrollRevealDelay,
   secondOrderStep,
   shouldEnableParallax,
   type SecondOrderState
@@ -120,22 +117,8 @@ describe('secondOrderStep', () => {
   })
 })
 
-describe('scrollRevealDelay', () => {
-  it('is 0 for the first card and 100ms per step', () => {
-    expect(scrollRevealDelay(0)).toBe(0)
-    expect(scrollRevealDelay(1)).toBe(REVEAL_STAGGER_MS)
-    expect(scrollRevealDelay(3)).toBe(3 * REVEAL_STAGGER_MS)
-  })
-
-  it('caps at the max delay', () => {
-    expect(scrollRevealDelay(99)).toBe(REVEAL_MAX_DELAY_MS)
-    expect(scrollRevealDelay(5)).toBe(REVEAL_MAX_DELAY_MS)
-  })
-
-  it('treats negative indexes as 0', () => {
-    expect(scrollRevealDelay(-2)).toBe(0)
-  })
-})
+// 返工第 4 步：useCardReveal/scrollRevealDelay（IO 淡入 stagger）已删，
+// Featured 入场改遮罩扩张机制，覆盖见 projectCardMotion.spec。
 
 describe('shouldEnableParallax guards', () => {
   it('enables on a non-touch device without reduced motion', () => {

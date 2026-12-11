@@ -44,32 +44,47 @@ describe('CardWallParallax 回归：挂载不抛错（M4 修 isTouch 未定义�
       global: { stubs: { SafeImage: true } }
     })
     expect(w.find('[data-project-id]').attributes('data-project-id')).toBe('zzz')
-    expect(w.find('[data-project-id]').attributes('data-color-bg')).toBe('#2563EB')
+    // 无条目回退复刻版蓝 #1a2ffb（全站 accent 对齐）
+    expect(w.find('[data-project-id]').attributes('data-color-bg')).toBe('#1a2ffb')
   })
 })
 
-describe('CardWallParallax 占位大字反缩放（M4 修复 2：scale(1.08) 裁字）', () => {
-  it('视差启用时占位容器带 --parallax 类（ghost 反缩放 1/1.08，不被裁）', () => {
+describe('CardWallParallax cover 分层（返工第 4 步：删 scale(1.08) 整图平移）', () => {
+  it('占位封面渲染背景层 + 前景大字，变换由 props 传入', () => {
     mockMatchMedia(false)
     const w = mount(CardWallParallax, {
-      props: { mode: 'cover', projectId: '4', title: '黑桃奢多角色奢侈品交易平台', category: '跨端应用', coverImage: '/images/projects/heitao.svg' },
+      props: {
+        mode: 'cover',
+        projectId: '4',
+        title: '黑桃奢多角色奢侈品交易平台',
+        category: '跨端应用',
+        coverImage: '/images/projects/heitao.svg',
+        bandStyle: { clipPath: 'inset(15% 15% round 20px)' },
+        innerStyle: { transform: 'scale(1.33333)' },
+        backgroundStyle: { transform: 'scale(1.33333)' }
+      },
       global: { stubs: { SafeImage: true } }
     })
-    // SVG 封面走占位分支
+    expect(w.find('.cwp-band__bg').exists()).toBe(true)
     expect(w.find('.cwp-band__placeholder').exists()).toBe(true)
-    expect(w.find('.cwp-band__placeholder').classes()).toContain('cwp-band__placeholder--parallax')
+    expect(w.find('.cwp-band').attributes('style')).toContain('clip-path: inset(15% 15% round 20px)')
+    expect(w.find('.cwp-band__inner').attributes('style')).toContain('scale(1.33333)')
+    // 旧反缩放类已删
+    expect(w.find('.cwp-band__placeholder--parallax').exists()).toBe(false)
   })
 
-  it('减少动态时视差关闭，占位容器不带 --parallax 类（内层无 transform，不反缩放）', async () => {
-    mockMatchMedia(true)
+  it('真实封面图不渲染占位背景层', () => {
+    mockMatchMedia(false)
     const w = mount(CardWallParallax, {
-      props: { mode: 'cover', projectId: '4', title: '黑桃奢多角色奢侈品交易平台', category: '跨端应用', coverImage: '/images/projects/heitao.svg' },
+      props: {
+        mode: 'cover',
+        projectId: '6',
+        title: '农业机械 App · 二期',
+        coverImage: '/images/projects/agricultural-machinery.webp'
+      },
       global: { stubs: { SafeImage: true } }
     })
-    // prefersReducedMotion 在 onMounted 里才读 matchMedia，须等一次重渲染
-    await nextTick()
-    await nextTick()
-    expect(w.find('.cwp-band__placeholder').exists()).toBe(true)
-    expect(w.find('.cwp-band__placeholder').classes()).not.toContain('cwp-band__placeholder--parallax')
+    expect(w.find('.cwp-band__bg').exists()).toBe(false)
+    expect(w.find('.cwp-band__placeholder').exists()).toBe(false)
   })
 })

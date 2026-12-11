@@ -91,7 +91,8 @@ watch(
   min-height: 100dvh;
   /* dynamic viewport height for mobile */
   padding-top: 5rem;
-  background-color: var(--us-bg-start);
+  background-color: var(--color-off-white);
+  color: var(--color-black);
 }
 
 @media (min-width: 768px) {
@@ -114,11 +115,7 @@ watch(
 }
 
 .skeleton {
-  background: linear-gradient(90deg,
-      var(--us-surface) 25%,
-      var(--us-surface-hover) 50%,
-      var(--us-surface) 75%);
-  background-size: 200% 100%;
+  background: var(--color-dark-white);
   animation: skeleton-loading 1.5s ease-in-out infinite;
   border-radius: var(--radius-lg);
 }
@@ -133,12 +130,13 @@ watch(
 }
 
 @keyframes skeleton-loading {
-  0% {
-    background-position: 200% 0;
+  0%,
+  100% {
+    opacity: 1;
   }
 
-  100% {
-    background-position: -200% 0;
+  50% {
+    opacity: 0.55;
   }
 }
 
@@ -176,7 +174,7 @@ watch(
   padding: var(--us-space-3) var(--us-space-8);
   font-size: 1rem;
   color: var(--us-text-primary);
-  background-color: var(--us-bg-start);
+  background-color: var(--color-white);
   border: 1px solid var(--us-border);
   border-radius: var(--radius-lg);
   transition: color, background-color, border-color, opacity var(--us-duration-fast) var(--us-easing);
@@ -221,7 +219,7 @@ watch(
   padding: var(--us-space-3) var(--us-space-8);
   font-size: 1rem;
   color: var(--us-text-primary);
-  background-color: var(--us-bg-start);
+  background-color: var(--color-white);
   border: 1px solid var(--us-border);
   border-radius: var(--radius-lg);
   transition: color, background-color, border-color, opacity var(--us-duration-fast) var(--us-easing);

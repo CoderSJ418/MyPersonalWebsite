@@ -1,20 +1,20 @@
 <template>
   <article class="mx-auto max-w-[1680px] px-4 pb-16 pt-[calc(var(--us-header-height)+1.5rem)] sm:px-6 lg:px-8">
-    <nav aria-label="面包屑" class="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-      <RouterLink to="/lab" class="inline-flex min-h-11 items-center hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">交互实验室</RouterLink>
+    <nav aria-label="面包屑" class="flex flex-wrap items-center gap-2 text-sm text-white/60">
+      <RouterLink to="/lab" class="inline-flex min-h-11 items-center hover:text-[#c1ff00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">交互实验室</RouterLink>
       <span aria-hidden="true">/</span>
       <span class="hidden sm:inline">MotionSites 效果复刻 /</span>
-      <span aria-current="page" class="text-slate-800">{{ scene.title }}</span>
+      <span aria-current="page" class="text-white">{{ scene.title }}</span>
     </nav>
 
     <header class="mt-3 max-w-5xl">
-      <p class="text-sm font-semibold text-blue-600">
+      <p class="text-sm font-semibold text-[#c1ff00]">
         {{ scene.referenceCategory }} · {{ scene.renderer.toUpperCase() }}
       </p>
-      <h1 class="mt-2 text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl">
+      <h1 class="mt-2 text-4xl font-bold tracking-tight text-white sm:text-5xl">
         {{ scene.title }}
       </h1>
-      <p class="mt-3 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+      <p class="mt-3 max-w-3xl text-base leading-7 text-white/70 sm:text-lg sm:leading-8">
         {{ scene.subtitle }}
       </p>
     </header>
@@ -23,11 +23,11 @@
       <div class="min-w-0">
         <div class="mb-2 flex items-center justify-between gap-3 sm:mb-3 sm:items-end">
           <div class="min-w-0">
-            <p class="text-[10px] font-semibold tracking-widest text-blue-600 sm:text-xs">LIVE RECREATION</p>
-            <h2 class="mt-0.5 text-base font-semibold text-slate-950 sm:mt-1 sm:text-lg">实时效果预览</h2>
+            <p class="text-[10px] font-semibold tracking-widest text-[#c1ff00] sm:text-xs">LIVE RECREATION</p>
+            <h2 class="mt-0.5 text-base font-semibold text-white sm:mt-1 sm:text-lg">实时效果预览</h2>
           </div>
           <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-            <span class="hidden text-xs text-slate-500 sm:inline">{{ scene.renderer.toUpperCase() }} · {{ scene.variant }}</span>
+            <span class="hidden text-xs text-white/60 sm:inline">{{ scene.renderer.toUpperCase() }} · {{ scene.variant }}</span>
             <button type="button" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:min-h-11 sm:px-4 sm:text-sm" @click="enterImmersive">
               放大预览
             </button>
@@ -43,11 +43,11 @@
       </div>
       <aside class="xl:sticky xl:top-[calc(var(--us-header-height)+1.5rem)] xl:self-start">
         <div class="mb-3">
-          <p class="text-xs font-semibold tracking-widest text-blue-600">TUNING</p>
-          <h2 class="mt-1 text-lg font-semibold text-slate-950">场景参数</h2>
+          <p class="text-xs font-semibold tracking-widest text-[#c1ff00]">TUNING</p>
+          <h2 class="mt-1 text-lg font-semibold text-white">场景参数</h2>
         </div>
         <LabParamPanel :params="scene.params" :model-value="params" :has-changes="hasChanges" @update="updateParam" @reset="resetParams" />
-        <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+        <div class="mt-4 rounded-2xl border border-black/10 bg-white p-4">
           <p class="text-xs font-semibold text-slate-900">参考识别</p>
           <dl class="mt-3 space-y-2 text-sm text-slate-600">
             <div class="flex justify-between gap-4"><dt>MotionSites</dt><dd class="font-medium text-slate-900">{{ scene.referenceName }}</dd></div>

@@ -6,14 +6,23 @@
  *   cubicIn）→ out-animation（白隧道两段线性）→ 掉落段 y dip −0.4；
  *   288 帧骨骼循环双通道混合；Z 向接近/远离 + baked 四元数翻转；
  *   二阶弹簧 + 布朗抖动；4 克隆；胸前 LED 卡片。
- * - 镜头：远相机 (0,0,25) 注视 (0,0,24)，动态 FOV 重算 + dollyZoom +
- *   视口偏移（含出场推出）+ 鼠标视差。
- * - 显隐：无舞台 opacity 驱动宇航员本身——showRatio 混入材质透明度、
- *   克隆/卡片按 ratio 可见、背景黑→白→黑切换；fixed 舞台的淡入淡出只
+ * - 镜头：远相机 (0,0,25) 注视 (0,0,24)，动态 FOV 重算（真实帧高）+
+ *   dollyZoom + 帧居中视口偏移（g/v×(1−E)）+ 鼠标视差；掉落段
+ *   宇航员搬到 PreUfx 层（遮罩之上破框），extra 偏移单独作用于
+ *   其偷换投影（第 2 步）。
+ * - 隧道/窗口/后期（第 2 步，goalTunnelScene + goalPost）：黑隧道
+ *   网格+反馈 FBO、白隧道块、地球背景、钻石/贴纸、碎玻璃、frameBg
+ *   窗口遮罩；管线 场景RT→运动模糊→Bloom(alpha 掩码+halo)→
+ *   PreUfx(遮罩/掉落宇航员/玻璃)→画布。
+ * - 显隐/材质：真 shader（fragWhite/fragBlack+IS_CLONE/fragCard，
+ *   见 astronautShaders）——主材质每帧按 isWhiteTunnelActive 切换，
+ *   showRatio/clonesShowRatio 进 shader uniform（向背景色混合/克隆
+ *   u_alpha，不再冒充 opacity）；克隆/卡片按 ratio 可见、背景黑→白→黑
+ *   切换；fixed 舞台的淡入淡出只
  *   负责页边让位（见 astronautFall.ts 文件头），页底恒归零。
  * - 原生滚动 + getBoundingClientRect，不做滚动劫持（M3 明确不搬）。
  * - 减少动态（G15 有意偏差）：姿态冻结在 blackFrameIn 中点，只渲染一帧，
- *   读数恒 50；无 WebGL（P4-F1）：仍注册滚动接线，文案可见、读数恒 0。
+ *   读数恒 50；无 WebGL（P4-F1）：仍注册滚动接线，降级提示可见、读数恒 0。
  * - 性能：复用 M15 renderQuality（DPR 上限 1.5 + 像素预算）；离开视口
  *   时 IntersectionObserver 暂停渲染循环。卸载时清理全部监听、循环与 GPU 资源。
  */
@@ -24,10 +33,10 @@ import * as THREE from 'three'
 import { useRenderQuality } from '@/composables/useRenderQuality'
 import {
   astronautClonesShowRatio,
-  astronautCopyOpacityForRect,
   astronautShowRatio,
   BrownianMotion,
   cardActiveAmount,
+  computeGoalFrameGeometry,
   computeGoalRanges,
   computeGoalRatios,
   ease,
@@ -35,12 +44,10 @@ import {
   goalBackgroundColor,
   goalCameraFov,
   goalCameraLookStrength,
-  goalCopyTransform,
-  goalCopyVisible,
   goalDollyZoomOffset,
-  goalExitPushPx,
   goalReadout,
-  GOAL_FRAME_HEIGHT_VH,
+  goalStageBlackRatio,
+  linearStep,
   loopChannel1,
   loopChannel2Frame,
   loopLinearBlend,
@@ -51,11 +58,15 @@ import {
   SecondOrderDynamicsVec3,
   Simple1DNoise,
   stageOpacityForRect,
-  tunnelTitleTransform,
+  type GoalFrameGeometry,
   type GoalRanges,
   type GoalRatios
 } from '@/utils/astronautFall'
-import { BONE_COUNT, loadReplicaAstronaut } from '@/utils/astronautModel'
+import { computeGoalFrameState, goalPostParams, type GoalFrameState } from '@/utils/goalTunnel'
+import { GoalPostPipeline } from '@/utils/goalPost'
+import { GoalTunnelScene } from '@/utils/goalTunnelScene'
+import { BONE_COUNT, loadReplicaAstronaut, REPLICA_PART_IDS } from '@/utils/astronautModel'
+import { updateAstronautUniforms } from '@/utils/astronautShaders'
 import type { ReplicaRig } from '@/utils/astronautModel'
 import { isWebGLAvailable } from '@/utils/webglSupport'
 
@@ -63,6 +74,11 @@ export interface AstronautFallRefs {
   sectionRef: Ref<HTMLElement | null>
   canvasRef: Ref<HTMLCanvasElement | null>
   progressRef: Ref<HTMLSpanElement | null>
+  /** DOM 帧占位（窗口量测矩形）；缺省时用 computeGoalFrameGeometry 同公式几何。 */
+  frameInRef?: Ref<HTMLElement | null>
+  frameInInnerRef?: Ref<HTMLElement | null>
+  frameOutRef?: Ref<HTMLElement | null>
+  frameOutInnerRef?: Ref<HTMLElement | null>
 }
 
 interface InstanceRuntime {
@@ -83,30 +99,39 @@ export function useAstronautFall(args: AstronautFallRefs) {
   const reducedMotion = ref(false)
   const usedProcedural = ref(false)
   const loadError = ref<string | null>(null)
-  /** 无 WebGL 的环境（单元测试 happy-dom、极旧浏览器）下建渲染器会抛错，置位后本段只留文字。 */
+  /** 无 WebGL 的环境（单元测试 happy-dom、极旧浏览器）下建渲染器会抛错，置位后本段只留提示与读数。 */
   const webglUnavailable = ref(false)
   /** 舞台不透明度（0..1）：只负责 fixed 舞台在页边的进/出让位，见 astronautFall.ts。 */
   const stageOpacity = ref(0)
-  /** 文案不透明度：淡入窗口 × 复刻版可见性（blackFrameIn 完成即隐藏）。 */
-  const copyOpacity = ref(0)
-  /** 文案帧内缩放/旋转/平移锚点（复刻版 GoalSection.update；减少动态与无 WebGL 时恒等）。 */
-  const copyScale = ref(1)
-  const copyRotate = ref(0)
-  /** 平移单位为文案容器百分比，随 blackFrameIn 把文案锚点送到视口中心。 */
-  const copyTranslateX = ref(0)
-  const copyTranslateY = ref(0)
-  /** 隧道标题（复刻版 blackTitle 段 scale 1→12 + 淡出；本站自写文案）。 */
-  const titleVisible = ref(false)
-  const titleScale = ref(1)
-  const titleOpacity = ref(0)
-  const titleSpread = ref(0)
-  /** 舞台背景色（黑→白→黑；无 WebGL 时恒黑，保证降级文案可读）。 */
+  /**
+   * 退出白条压缩（2026-12-11 线上对照校准）：wait 段上下白色
+   * 横条扩张、把黑色画布压成细缝，宇航员被白条切掉消失，页脚
+   * 白底到底。源码侧对应 clearAlpha→0 + 白页脚滑入覆盖固定
+   * 画布；本站舞台为 fixed 全屏 + 均匀淡出无法复现该现象，
+   * 故以 clip-path inset 上下对称裁切舞台实现同一视觉：裁切
+   * 外露出浅色页面底（上）与白页脚（下）。值为单侧裁切百分比
+   * 0..50，由 whiteTunnelWaitRatio 驱动。
+   */
+  const stageClip = ref(0)
+  /** 舞台背景色（黑→白→黑；无 WebGL 时恒黑，保证降级提示可读）。 */
   const stageBackground = ref('#000000')
+  /**
+   * 舞台黑色覆盖率 0..1（goalStageBlackRatio）：入框窗口段框外是
+   * offWhite 遮罩、画面以浅底为主，覆盖率随钻框进度涨；经
+   * data-stage-black-ratio 发布给 usePageBackground 判页眉翻色，
+   * 组件内也用它给 % 读数选深/浅色。无 WebGL 时舞台是纯黑平涂，
+   * 覆盖率恒 1（页眉白字、提示可读）。
+   */
+  const stageBlackRatio = ref(0)
   const { pixelRatioFor, prefersReducedMotion } = useRenderQuality()
 
   let renderer: THREE.WebGLRenderer | null = null
   let scene: THREE.Scene | null = null
+  let overlayScene: THREE.Scene | null = null
   let camera: THREE.PerspectiveCamera | null = null
+  let overlayCamera: THREE.PerspectiveCamera | null = null
+  let pipeline: GoalPostPipeline | null = null
+  let tunnel: GoalTunnelScene | null = null
   let rig: ReplicaRig | null = null
   let proceduralGroup: THREE.Group | null = null
   let frame = 0
@@ -121,6 +146,10 @@ export function useAstronautFall(args: AstronautFallRefs) {
   let lastTime = 0
   let time = 0
   let tunnelTime = 0
+  let freezeRatio = 0
+  let mouseDown = false
+  let lastScrollY = 0
+  let scrollDirection = 1
   let cardTime = 0
   const cardNoise = new Simple1DNoise()
   const mouse = { x: 0, y: 0 }
@@ -143,6 +172,34 @@ export function useAstronautFall(args: AstronautFallRefs) {
     deltaTimeMultiplier: 1
   })
 
+  /**
+   * DOM 帧几何量测：占位 div 的 rect 相对段左上角；量测不可用
+   * （无 ref / 零尺寸，单测环境）时用同公式几何兜底。
+   */
+  const measureFrameGeometry = (sectionRect: DOMRect): GoalFrameGeometry => {
+    const fallback = computeGoalFrameGeometry(window.innerWidth)
+    const measure = (
+      element: HTMLElement | null | undefined,
+      fallbackRect: GoalFrameGeometry['inScreen']
+    ): GoalFrameGeometry['inScreen'] => {
+      if (!element) return fallbackRect
+      const rect = element.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return fallbackRect
+      return {
+        left: rect.left - sectionRect.left,
+        top: rect.top - sectionRect.top,
+        width: rect.width,
+        height: rect.height
+      }
+    }
+    return {
+      inScreen: measure(args.frameInRef?.value, fallback.inScreen),
+      inInner: measure(args.frameInInnerRef?.value, fallback.inInner),
+      outScreen: measure(args.frameOutRef?.value, fallback.outScreen),
+      outInner: measure(args.frameOutInnerRef?.value, fallback.outInner)
+    }
+  }
+
   const computeRanges = (rect: DOMRect): GoalRanges => {
     const section = sectionRef.value
     const vh = window.innerHeight
@@ -150,7 +207,12 @@ export function useAstronautFall(args: AstronautFallRefs) {
     const sectionTop = section ? rect.top + window.scrollY : 0
     const belowHeight =
       document.documentElement.scrollHeight - (sectionTop + sectionHeight)
-    ranges = computeGoalRanges(sectionHeight, vh, belowHeight)
+    const geometry = measureFrameGeometry(rect)
+    ranges = computeGoalRanges(sectionHeight, vh, belowHeight, {
+      inHeight: geometry.inScreen.height,
+      outHeight: geometry.outScreen.height,
+      inTopOffset: geometry.inScreen.top
+    })
     frozenOffsetY =
       ranges.items.blackFrameShow.count + ranges.items.blackFrameIn.count * 0.5
     return ranges
@@ -169,47 +231,45 @@ export function useAstronautFall(args: AstronautFallRefs) {
   }
 
   /**
-   * 滚动驱动的 UI（文案/标题/背景/读数）与 ranges：onScroll 与 IO 回调都走这里。
-   * 无 WebGL 时文案不按复刻版隐藏——否则降级用户会在 4200vh 跑道里看到
-   * 一段空白黑段（P4-F1：降级文案必须全程可见）。
+   * 滚动驱动的 UI（舞台/背景/读数）与 ranges：onScroll 与 IO 回调都走这里。
+   * 无 WebGL 时仍走这里（P4-F1：舞台淡入与降级提示必须全程可见，
+   * 否则降级用户会在 4200vh 跑道里看到一段空白黑段）。
    */
   const updateScrollUi = (rect: DOMRect): void => {
     const currentRanges = computeRanges(rect)
-    const offsetY = window.innerHeight - rect.top
+    const geometry = measureFrameGeometry(rect)
+    // offsetY = scrollY − baseY，baseY = imgIn.top − vh。
+    const offsetY = window.innerHeight - rect.top - geometry.inScreen.top
     targetOffsetY = offsetY
     const ratios = computeGoalRatios(currentRanges, effectiveOffsetY())
-    stageOpacity.value = stageOpacityForRect(rect.top, rect.bottom, window.innerHeight)
-    const fadeIn = astronautCopyOpacityForRect(rect.top, window.innerHeight)
-    const copyShown = webglUnavailable.value ? true : goalCopyVisible(ratios)
-    copyOpacity.value = copyShown ? fadeIn : 0
-    if (webglUnavailable.value || prefersReducedMotion.value) {
-      copyScale.value = 1
-      copyRotate.value = 0
-      copyTranslateX.value = 0
-      copyTranslateY.value = 0
-    } else {
-      const transform = goalCopyTransform(ratios.blackFrameInRatio)
-      copyScale.value = transform.scale
-      copyRotate.value = transform.rotate
-      copyTranslateX.value = transform.translateX
-      copyTranslateY.value = transform.translateY
-    }
-    const title = tunnelTitleTransform(ratios.blackTitleRatio)
-    titleVisible.value = !webglUnavailable.value && title.visible
-    titleScale.value = title.scale
-    titleOpacity.value = title.opacity
-    titleSpread.value = title.spread
+    const waitRatio = prefersReducedMotion.value ? 0 : ratios.whiteTunnelWaitRatio
+    stageClip.value = Math.min(1, Math.max(0, waitRatio)) * 50
+    // wait 段舞台保持不透明，由白条裁切完成退出（均匀淡出会
+    // 把黑画布整面洗白，与对照帧的白条压缩不符）。
+    stageOpacity.value =
+      waitRatio > 0 ? 1 : stageOpacityForRect(rect.top, rect.bottom, window.innerHeight)
     stageBackground.value = webglUnavailable.value
       ? '#000000'
       : goalBackgroundColor(ratios)
+    stageBlackRatio.value = webglUnavailable.value ? 1 : goalStageBlackRatio(ratios)
     if (webglUnavailable.value && progressRef.value) progressRef.value.textContent = '0'
   }
 
   const onScroll = (): void => {
     const section = sectionRef.value
     if (!section) return
+    scrollDirection = window.scrollY >= lastScrollY ? 1 : -1
+    lastScrollY = window.scrollY
     updateScrollUi(section.getBoundingClientRect())
     startLoop()
+  }
+
+  const onMouseDown = (): void => {
+    mouseDown = true
+  }
+
+  const onMouseUp = (): void => {
+    mouseDown = false
   }
 
   const onMouseMove = (event: MouseEvent): void => {
@@ -224,10 +284,13 @@ export function useAstronautFall(args: AstronautFallRefs) {
     const height = Math.max(1, window.innerHeight)
     narrowScreen = width / height < NARROW_SCREEN_ASPECT
     if (renderer && camera) {
-      renderer.setPixelRatio(pixelRatioFor(width, height))
+      const pixelRatio = pixelRatioFor(width, height)
+      renderer.setPixelRatio(pixelRatio)
       renderer.setSize(width, height, false)
       camera.aspect = width / height
       camera.updateProjectionMatrix()
+      pipeline?.resize(width * pixelRatio, height * pixelRatio)
+      tunnel?.resize(width * pixelRatio, height * pixelRatio)
     }
     computeRanges(section.getBoundingClientRect())
     if (rig && visible) renderCurrentFrame(1 / 60)
@@ -235,15 +298,20 @@ export function useAstronautFall(args: AstronautFallRefs) {
 
   // -- 相机（复刻版 CameraControls.update + GoalTunnels.updateRatios） ----
 
-  const updateCamera = (ratios: GoalRatios, viewportWidth: number, viewportHeight: number): void => {
+  const updateCamera = (
+    ratios: GoalRatios,
+    viewportWidth: number,
+    viewportHeight: number,
+    frameState: GoalFrameState
+  ): void => {
     if (!camera || !ranges) return
-    const frameHeightPx = GOAL_FRAME_HEIGHT_VH * viewportHeight
+    const frameHeightPx = frameState.frameHeight
     camera.position.set(0, 0, 25)
     camera.lookAt(0, 0, 24)
     camera.near = 1
     camera.far = 200
     const baseFov = goalCameraFov(ratios, viewportHeight, frameHeightPx)
-    const dollyOffset = goalDollyZoomOffset(ratios, tunnelTime)
+    const dollyOffset = goalDollyZoomOffset(ratios, time)
     let cameraDistance = 1
     camera.fov = baseFov + dollyOffset
     // 复刻版 dolly 补偿（原式照搬）：translateZ 后再经 setViewOffset
@@ -254,9 +322,16 @@ export function useAstronautFall(args: AstronautFallRefs) {
         Math.tan(((camera.fov / 360) * Math.PI) / 2) -
       cameraDistance
     camera.translateZ(push)
-    const extraX = 0
-    const extraY = -goalExitPushPx(ranges, effectiveOffsetY())
-    camera.setViewOffset(viewportWidth, viewportHeight, extraX, extraY, viewportWidth, viewportHeight)
+    // 帧居中视口偏移 g/v×(1−E)（GoalSection.update）；掉落 extra
+    // 偏移只作用于 PreUfx 宇航员的 overlay 相机，不进主相机。
+    camera.setViewOffset(
+      viewportWidth,
+      viewportHeight,
+      frameState.cameraOffsetX,
+      frameState.cameraOffsetY,
+      viewportWidth,
+      viewportHeight
+    )
     camera.fov = baseFov
     cameraDistance += push
     // 鼠标视差：绕注视点旋转（先退后 cameraDistance、转、再前进）。
@@ -274,6 +349,9 @@ export function useAstronautFall(args: AstronautFallRefs) {
   // -- 宇航员运动（复刻版 GoalTunnelAstronauts.updateTransforms 等） ----
 
   const tmpMatrix = new THREE.Matrix4()
+  /** 主宇航员根位置（不含布朗/弹簧）：u_cardPosition 的基底（原版 transformObjectList[0].position）。 */
+  const cardBasePosition = new THREE.Vector3()
+  const cardUvOffset = new THREE.Vector2()
   const tmpMatrix2 = new THREE.Matrix4()
   /**
    * compose 用的尺度向量：必须是恒为 (1,1,1) 的常量，绝不能复用
@@ -344,6 +422,7 @@ export function useAstronautFall(args: AstronautFallRefs) {
         const { useOut, frame } = rootFrameForRatios(ratios)
         const base = sampleRootAnimation(useOut ? rig.outAnimation : rig.inAnimation, frame)
         const dip = narrowScreen ? 0 : 0.4 * ease.backInOut(dropRatio)
+        cardBasePosition.set(base.position[0], base.position[1] - dip, base.position[2])
         const motion = state.motion
         motion.positionFrequency = 0.2
         motion.rotationFrequency = 0.15
@@ -485,63 +564,176 @@ export function useAstronautFall(args: AstronautFallRefs) {
         bone.quaternion.slerpQuaternions(c1Quat, c2Quat, blend)
       }
 
-      // 材质透明度 / 可见性。
+      // 可见性（材质切换/uniform 在循环后统一做，见下）。
       if (g === 0) {
-        for (const material of instance.materials) {
-          if (material === instance.cardMaterial) continue
-          material.opacity = showRatio
-        }
         instance.group.visible = true
       } else {
-        const cloneVisible = !ratios.isWhiteTunnelActive && clonesShowRatio > 0
-        instance.group.visible = cloneVisible
-        for (const material of instance.materials) {
-          if (material === instance.cardMaterial) continue
-          material.opacity = clonesShowRatio
-        }
+        instance.group.visible = !ratios.isWhiteTunnelActive && clonesShowRatio > 0
       }
     }
 
-    // 胸前卡片：dropRatio ≥ 0.95 可见；LED 网格逐格点亮。
+    // 胸前卡片（原版 updateCard/updateAnimation）：dropRatio ≥ 0.95 可见；
+    // face 图集逐格点亮，u_faceLedLight 随格序 a=n/120 升降，照亮身体
+    // （fragWhite LED 点光）。克隆卡片随克隆组可见性（v_ao=0 实际不发光）。
     const main = rig.instances[0]
     const cardActive = cardActiveAmount(dropRatio)
     cardTime = cardActive > 0 ? cardTime + dt : 0
     const cells = 5 * (23 + 1)
     const n = Math.floor((10 * cardTime) % cells)
+    const a = n / cells
+    const faceLedLight = linearStep(0, 0.15, a) * linearStep(1, 0.9, a)
     const k = Math.min(
       2,
       Math.max(0, 0.5 + Math.max(0, cardNoise.getFbm(time * 8, 3) + 0.5) * 4)
     )
     main.cardMesh.visible = dropRatio >= 0.95
-    main.cardMaterial.opacity = dropRatio < 0.5 ? 0 : k * cardActive
-    const cardMap = main.cardMaterial.map
-    if (cardMap) cardMap.offset.set((n % 5) / 5, (23 - Math.floor(n / 5)) / 23)
-    for (let g = 1; g < rig.instances.length; g += 1) {
-      const clone = rig.instances[g]
-      clone.cardMesh.visible = clone.group.visible
-      clone.cardMaterial.opacity = clonesShowRatio
+    cardUvOffset.set((n % 5) / 5, (23 - Math.floor(n / 5)) / 23)
+
+    // 主材质白/黑切换（原版 update：meshes[v].material = materials[v][white?'white':'black']）。
+    for (const partId of REPLICA_PART_IDS) {
+      main.partMeshes[partId].material =
+        rig.materials.main[partId][ratios.isWhiteTunnelActive ? 'white' : 'black']
     }
+    // uniform 每帧驱动（ratios/bgColor/showRatio/clones u_alpha/tint/LED）。
+    // u_offsetZ/u_blackTunnelTexture 与黑隧道共享同一 uniform 对象，
+    // 由 goalTunnelScene 写（反馈 FBO blur 环境）。
+    updateAstronautUniforms(rig.uniforms, {
+      time,
+      bgColor: goalBackgroundColor(ratios),
+      showRatio,
+      clonesShowRatio,
+      blackFrameInRatio: ratios.blackFrameInRatio,
+      isBlackTunnelActive: ratios.isBlackTunnelActive,
+      blackTunnelRatio: ratios.blackTunnelRatio,
+      whiteFrameBreakRatio: ratios.whiteFrameBreakRatio,
+      whiteTunnelRatio: ratios.whiteTunnelRatio,
+      astronautDropRatio: dropRatio,
+      cardBasePosition,
+      faceLedLight,
+      cardUvOffset,
+      cardOpacity: dropRatio < 0.5 ? 0 : k * cardActive
+    })
 
     rig.group.updateMatrixWorld(true)
+    // 掉落段主宇航员在 overlay 场景时 rig.group 更新不到它，单独更新。
+    if (main.group.parent !== rig.group) main.group.updateMatrixWorld(true)
     for (const instance of rig.instances) instance.skeleton.update()
+  }
+
+  /**
+   * 宇航员层切换（GoalTunnels.update/resetAstronautLayer）：每帧先
+   * 搬回主场景，whiteTunnelRatio==1 && astronautDropRatio<1 时搬到
+   * PreUfx overlay（遮罩之上破框）。
+   */
+  const syncAstronautLayer = (ratios: GoalRatios): boolean => {
+    if (!rig || !overlayScene) return false
+    const mainGroup = rig.instances[0].group
+    const inOverlay = ratios.whiteTunnelRatio >= 1 && ratios.astronautDropRatio < 1
+    if (inOverlay && mainGroup.parent !== overlayScene) overlayScene.add(mainGroup)
+    if (!inOverlay && mainGroup.parent !== rig.group) rig.group.add(mainGroup)
+    return inOverlay
   }
 
   const renderCurrentFrame = (dt: number): void => {
     if (!renderer || !scene || !camera || !ranges) return
+    const section = sectionRef.value
+    const sectionRect = section
+      ? section.getBoundingClientRect()
+      : ({ left: 0, top: 0 } as DOMRect)
     const offsetY = effectiveOffsetY()
     const ratios = computeGoalRatios(ranges, offsetY)
-    tunnelTime += dt
+    const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
+    const frameState = computeGoalFrameState({
+      viewportWidth,
+      viewportHeight,
+      offsetY,
+      ranges,
+      ratios,
+      geometry: measureFrameGeometry(sectionRect),
+      sectionLeft: sectionRect.left,
+      sectionTop: sectionRect.top
+    })
     time += dt
-    updateCamera(ratios, window.innerWidth, window.innerHeight)
-    if (rig) {
-      updateAstronaut(ratios, dt)
-      renderer.setClearColor(new THREE.Color(goalBackgroundColor(ratios)), 1)
-    } else if (proceduralGroup) {
-      proceduralGroup.position.set(0, 0, 18)
-      renderer.setClearColor(new THREE.Color('#000000'), 1)
-    }
+    // tunnelDeltaTime（syncProperties L25224）：按住鼠标 freeze 流速
+    // 1→0.3，blackFrameIn 段由真实 dt 过渡，out 段 .5–.75 回真实 dt。
+    // autoScrollSpeed 依赖滚动接管，本站不搬（见 astronautFall 文件头）。
+    freezeRatio += ((mouseDown ? 1 : 0) - freezeRatio) * 0.1
+    let tunnelDeltaTime = fit(freezeRatio, 0, 1, 1, 0.3) * dt
+    tunnelDeltaTime = fit(ratios.blackFrameInRatio, 0, 1, dt, tunnelDeltaTime)
+    tunnelDeltaTime = fit(
+      ratios.whiteTunnelAstronautOutRatio,
+      0.5,
+      0.75,
+      tunnelDeltaTime,
+      dt
+    )
+    tunnelTime += tunnelDeltaTime
+    updateCamera(ratios, viewportWidth, viewportHeight, frameState)
     updateReadout(ranges, offsetY)
-    renderer.render(scene, camera)
+    if (!rig || !pipeline || !tunnel || !overlayScene || !overlayCamera) {
+      // 程序化兜底/管线未就绪：直出（兜底材质 alpha=1，不走 bloom 掩码）。
+      if (proceduralGroup) {
+        proceduralGroup.position.set(0, 0, 18)
+        renderer.setClearColor(new THREE.Color('#000000'), 1)
+      }
+      renderer.render(scene, camera)
+      return
+    }
+    const astronautInOverlay = syncAstronautLayer(ratios)
+    updateAstronaut(ratios, dt)
+    pipeline.resetEfxOffsets()
+    pipeline.efxActive = true
+    tunnel.update({
+      ratios,
+      ranges,
+      offsetY,
+      tunnelTime,
+      time,
+      tunnelDeltaTime,
+      scrollDirection,
+      viewportWidth,
+      viewportHeight,
+      bgColor: goalBackgroundColor(ratios),
+      frame: frameState,
+      camera
+    })
+    // overlay 相机：主相机位姿/FOV + view offset 再加 extra 推出量
+    // （原版宇航员 onBeforeRender 偷换投影，L23911–23924）。
+    overlayCamera.position.copy(camera.position)
+    overlayCamera.quaternion.copy(camera.quaternion)
+    overlayCamera.fov = camera.fov
+    overlayCamera.aspect = camera.aspect
+    overlayCamera.near = camera.near
+    overlayCamera.far = camera.far
+    overlayCamera.setViewOffset(
+      viewportWidth,
+      viewportHeight,
+      frameState.cameraOffsetX + frameState.extraOffsetX,
+      frameState.cameraOffsetY + frameState.extraOffsetY,
+      viewportWidth,
+      viewportHeight
+    )
+    overlayCamera.updateMatrixWorld()
+    const post = goalPostParams(ratios)
+    pipeline.render({
+      scene,
+      camera,
+      overlayCamera,
+      clearColor: new THREE.Color(goalBackgroundColor(ratios)),
+      clearAlpha: post.clearAlpha,
+      post,
+      overlay: {
+        scene: overlayScene,
+        mask: tunnel.maskMesh,
+        glass: tunnel.glassContainer,
+        astronaut: astronautInOverlay ? rig.instances[0].group : null
+      },
+      onSceneRendered: () => tunnel?.updateAstronautEnv(ratios),
+      // ScreenPaint 段覆盖：进窗口框后滚动不刷轨迹（1−E，清单 §1.5）
+      screenPaintOffsetRatio: frameState.screenPaintOffsetRatio,
+      dt
+    })
   }
 
   const renderFrame = (): void => {
@@ -582,9 +774,9 @@ export function useAstronautFall(args: AstronautFallRefs) {
 
   /**
    * P4-F1：滚动接线（IntersectionObserver + scroll 监听）与 WebGL 无关，
-   * 只驱动 stageOpacity / copyOpacity 与进度目标——无 WebGL 提前返回
+   * 只驱动 stageOpacity 与进度目标——无 WebGL 提前返回
    * 分支与渲染器构造失败分支也必须调它，否则 stageOpacity 恒为 0，
-   * 降级文案随舞台一并透明，4200vh 段落全白。含首次 onScroll() 调用，
+   * 降级提示随舞台一并透明，4200vh 段落全白。含首次 onScroll() 调用，
    * 挂载即按当前滚动位置算一次不透明度。渲染循环本身仍由 startLoop
    * 的 rig / renderer 守卫挡住，不建渲染器、不加载模型。
    */
@@ -607,6 +799,8 @@ export function useAstronautFall(args: AstronautFallRefs) {
     viewObserver.observe(section)
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('mousemove', onMouseMove, { passive: true })
+    window.addEventListener('mousedown', onMouseDown, { passive: true })
+    window.addEventListener('mouseup', onMouseUp, { passive: true })
     onScroll()
   }
 
@@ -617,10 +811,13 @@ export function useAstronautFall(args: AstronautFallRefs) {
     reducedMotion.value = prefersReducedMotion.value
 
     scene = new THREE.Scene()
+    overlayScene = new THREE.Scene()
     camera = new THREE.PerspectiveCamera(45, 1, 1, 200)
     camera.position.set(0, 0, 25)
-    // 程序化兜底（MeshStandardMaterial）与面罩玻璃需要场景灯光；
-    // matcap 主材质不受灯光影响。太阳方向按复刻版 (−20, 0, 22)。
+    overlayCamera = new THREE.PerspectiveCamera(45, 1, 1, 200)
+    overlayCamera.position.set(0, 0, 25)
+    // 场景灯光只为程序化兜底（MeshStandardMaterial）保留；真 shader
+    // 材质不受灯光影响（太阳是 shader 内的 u_sunPosition (−20,0,22)）。
     scene.add(new THREE.HemisphereLight('#ffffff', '#1e293b', 2.4))
     const sun = new THREE.DirectionalLight('#ffffff', 3.2)
     sun.position.set(-20, 0, 22)
@@ -636,7 +833,15 @@ export function useAstronautFall(args: AstronautFallRefs) {
       return
     }
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
+      // premultipliedAlpha:false（原版渲染器同此设置）：shader 写入的
+      // alpha 是 bloom 掩码（白隧道 0.01），场景先渲到 RT 再经
+      // highPass 读掩码（goalPost 管线，第 2 步）。
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: false,
+        premultipliedAlpha: false
+      })
     } catch {
       // 无 WebGL 时 THREE 建渲染器会抛错；必须就地接住，不能冒泡到全站
       // ErrorBoundary（否则一次挂载失败会让后续所有路由都显示错误页）。
@@ -647,6 +852,15 @@ export function useAstronautFall(args: AstronautFallRefs) {
     }
     renderer.setPixelRatio(pixelRatioFor(section.clientWidth, window.innerHeight))
     renderer.setClearColor(new THREE.Color('#000000'), 1)
+    // 后期管线 + 隧道/窗口场景（资产异步加载，rig 就绪后绑定共享 uniform）。
+    pipeline = new GoalPostPipeline(renderer)
+    tunnel = new GoalTunnelScene({
+      u_offsetZ: { value: 0 },
+      u_blackTunnelTransformRatio: { value: 0 }
+    })
+    tunnel.attachPipeline(pipeline)
+    scene.add(tunnel.container)
+    overlayScene.add(tunnel.overlayContainer)
     onResize()
 
     resizeObserver = new ResizeObserver(onResize)
@@ -663,6 +877,29 @@ export function useAstronautFall(args: AstronautFallRefs) {
           instanceStates[i] = makeInstanceState(i > 0)
         }
         scene?.add(loadedRig.group)
+        // 黑隧道共享 uniform + 反馈 blur 环境纹理接入（第 2 步）。
+        tunnel?.bindSharedUniforms({
+          u_offsetZ: loadedRig.uniforms.black.u_offsetZ,
+          u_blackTunnelTransformRatio:
+            loadedRig.uniforms.black.u_blackTunnelTransformRatio
+        })
+        if (tunnel) {
+          loadedRig.setBlackTunnelTexture(tunnel.astronautEnvRT.texture)
+          // 隧道资产在 rig 成功后加载（兜底路径不走管线，无需隧道）。
+          void tunnel
+            .load()
+            .then(() => {
+              section.dataset.goalTunnel = 'ready'
+              if (visible && ranges) renderCurrentFrame(1 / 60)
+              startLoop()
+            })
+            .catch((error: unknown) => {
+              section.dataset.goalTunnel = 'error'
+              tunnel?.maskMesh && (tunnel.maskMesh.visible = false)
+              loadError.value =
+                error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+            })
+        }
       } else {
         proceduralGroup = group
         scene?.add(group)
@@ -681,17 +918,13 @@ export function useAstronautFall(args: AstronautFallRefs) {
     viewObserver?.disconnect()
     window.removeEventListener('scroll', onScroll)
     window.removeEventListener('mousemove', onMouseMove)
+    window.removeEventListener('mousedown', onMouseDown)
+    window.removeEventListener('mouseup', onMouseUp)
     const disposeMaterial = (material: THREE.Material): void => {
       const withTextures = material as THREE.Material & {
         map?: THREE.Texture | null
-        aoMap?: THREE.Texture | null
-        normalMap?: THREE.Texture | null
-        matcap?: THREE.Texture | null
       }
       withTextures.map?.dispose()
-      withTextures.aoMap?.dispose()
-      withTextures.normalMap?.dispose()
-      withTextures.matcap?.dispose()
       material.dispose()
     }
     const disposeObject = (object: THREE.Object3D): void => {
@@ -701,12 +934,18 @@ export function useAstronautFall(args: AstronautFallRefs) {
         else if (object.material) disposeMaterial(object.material)
       }
     }
-    rig?.group.traverse(disposeObject)
+    rig?.dispose()
+    tunnel?.dispose()
+    pipeline?.dispose()
     proceduralGroup?.traverse(disposeObject)
     renderer?.dispose()
     renderer = null
     scene = null
+    overlayScene = null
     camera = null
+    overlayCamera = null
+    pipeline = null
+    tunnel = null
     rig = null
     proceduralGroup = null
   })
@@ -716,16 +955,9 @@ export function useAstronautFall(args: AstronautFallRefs) {
     usedProcedural,
     loadError,
     stageOpacity,
-    copyOpacity,
-    copyScale,
-    copyRotate,
-    copyTranslateX,
-    copyTranslateY,
-    titleVisible,
-    titleScale,
-    titleOpacity,
-    titleSpread,
+    stageClip,
     stageBackground,
+    stageBlackRatio,
     webglUnavailable
   }
 }

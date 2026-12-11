@@ -27,11 +27,11 @@
      2. 背景色系
      ============================================ */
    /* 亮色背景 */
-   --bg-light-primary: #FFFFFF;
-   --bg-light-secondary: #FAFAFA;
-   --bg-light-tertiary: #F4F4F5;
-   --bg-light-elevated: #FFFFFF;
-   --bg-light-card: #FFFFFF;
+   --bg-light-primary: var(--color-off-white);
+   --bg-light-secondary: var(--color-white);
+   --bg-light-tertiary: var(--color-dark-white);
+   --bg-light-elevated: var(--color-white);
+   --bg-light-card: var(--color-white);
    /* ============================================
      3. 渐变效果 - 柔和专业
      ============================================ */
@@ -168,9 +168,9 @@
    --error: #EF4444;
    --error-light: #F87171;
    --error-dark: #DC2626;
-   --info: #3B82F6;
+   --info: var(--color-blue);
    --info-light: #60A5FA;
-   --info-dark: #2563EB;
+   --info-dark: var(--color-dark-blue);
    /* ============================================
      14. 语义化变量映射
      ============================================ */
@@ -186,13 +186,13 @@
    /* @deprecated Use --us-surface instead. Will be removed in v2.0. */
    --bg-card: var(--bg-light-card);
    /* @deprecated Use --us-text-primary instead. Will be removed in v2.0. */
-   --text-primary: var(--neutral-950);
+   --text-primary: var(--color-black);
    /* @deprecated Use --us-text-secondary instead. Will be removed in v2.0. */
-   --text-secondary: var(--neutral-600);
+   --text-secondary: rgba(0, 0, 0, 0.7);
    /* @deprecated Use --us-text-tertiary instead. Will be removed in v2.0. */
-   --text-tertiary: var(--neutral-500);
+   --text-tertiary: rgba(0, 0, 0, 0.55);
    /* @deprecated Use --us-text-tertiary instead. Will be removed in v2.0. */
-   --text-muted: var(--neutral-400);
+   --text-muted: rgba(0, 0, 0, 0.45);
    /* ============================================
       Code block tokens
       ============================================ */
@@ -202,9 +202,9 @@
    --code-remove: #F85149;
    --code-remove-border: rgba(248, 81, 73, 0.2);
    --code-remove-bg: rgba(248, 81, 73, 0.08);
-   --code-line-border: rgba(37, 99, 235, 0.1);
-   --code-line-muted: rgba(37, 99, 235, 0.3);
-   --code-line-subtle: rgba(37, 99, 235, 0.5);
+   --code-line-border: rgba(26, 47, 251, 0.1);
+   --code-line-muted: rgba(26, 47, 251, 0.3);
+   --code-line-subtle: rgba(26, 47, 251, 0.5);
 }
 
 /* ============================================
@@ -223,13 +223,13 @@
    /* @deprecated Use --us-surface instead. Will be removed in v2.0. */
    --bg-card: var(--bg-light-card);
    /* @deprecated Use --us-text-primary instead. Will be removed in v2.0. */
-   --text-primary: var(--neutral-950);
+   --text-primary: var(--color-black);
    /* @deprecated Use --us-text-secondary instead. Will be removed in v2.0. */
-   --text-secondary: var(--neutral-600);
+   --text-secondary: rgba(0, 0, 0, 0.7);
    /* @deprecated Use --us-text-tertiary instead. Will be removed in v2.0. */
-   --text-tertiary: var(--neutral-500);
+   --text-tertiary: rgba(0, 0, 0, 0.55);
    /* @deprecated Use --us-text-tertiary instead. Will be removed in v2.0. */
-   --text-muted: var(--neutral-400);
+   --text-muted: rgba(0, 0, 0, 0.45);
    /* ============================================
       Code block tokens
       ============================================ */
@@ -239,9 +239,9 @@
    --code-remove: #F85149;
    --code-remove-border: rgba(248, 81, 73, 0.2);
    --code-remove-bg: rgba(248, 81, 73, 0.08);
-   --code-line-border: rgba(37, 99, 235, 0.1);
-   --code-line-muted: rgba(37, 99, 235, 0.3);
-   --code-line-subtle: rgba(37, 99, 235, 0.5);
+   --code-line-border: rgba(26, 47, 251, 0.1);
+   --code-line-muted: rgba(26, 47, 251, 0.3);
+   --code-line-subtle: rgba(26, 47, 251, 0.5);
 }
 
 /* ============================================

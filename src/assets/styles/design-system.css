@@ -51,13 +51,61 @@ body {
   font-family: var(--font-primary);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
-  color: var(--us-text-primary);
-  background: var(--us-bg-start);
+  color: var(--color-black);
+  background: var(--color-off-white);
   transition: background-color var(--us-duration-normal) var(--us-easing), color var(--us-duration-normal) var(--us-easing);
 }
 
 html {
   color-scheme: light;
+}
+
+/* 全站底色类（对位复刻版 html.is-white-bg / is-black-bg / is-blue-bg）：
+   底色是全局单值、随滚动硬切，文字/页眉跟着类翻转，不逐段写死。
+   驱动逻辑见 src/composables/usePageBackground.ts。 */
+html.is-white-bg {
+  background-color: var(--color-off-white);
+}
+
+html.is-black-bg {
+  background-color: var(--color-black);
+}
+
+html.is-blue-bg {
+  background-color: var(--color-blue);
+}
+
+/* 页眉随底色类翻白字（复刻版 html.is-black/blue-bg #header） */
+html.is-black-bg .header,
+html.is-blue-bg .header {
+  color: var(--color-white);
+}
+
+html.is-black-bg .header__nav-link:hover,
+html.is-blue-bg .header__nav-link:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+html.is-black-bg .header__nav-link--active,
+html.is-blue-bg .header__nav-link--active {
+  color: var(--color-white);
+  background: rgba(255, 255, 255, 0.18);
+}
+
+html.is-blue-bg .logo-dot {
+  background: var(--color-white);
+}
+
+/* 滚动指示条随底色类翻白 */
+html.is-black-bg .scroll-progress__bar,
+html.is-blue-bg .scroll-progress__bar {
+  background: var(--color-white);
+}
+
+/* ScrollProgress 运行时创建的指示条（inline 色）随底色类翻白 */
+html.is-black-bg .scroll-progress-indicator,
+html.is-blue-bg .scroll-progress-indicator {
+  background-color: var(--color-white) !important;
 }
 
 /* ========================================
@@ -187,13 +235,12 @@ html {
 
 /* 输入框样式 */
 .base-input {
-  border: 1px solid rgba(228, 228, 231, 1);
-  /* zinc-200 */
+  border: 1px solid rgba(0, 0, 0, 0.15);
   border-radius: 0.5rem;
   /* rounded-lg = 8px */
-  color: rgba(24, 24, 27, 1);
-  /* zinc-900 */
-  background: white;
+  color: var(--color-black);
+  /* 复刻版菜单输入框：offWhite 底 */
+  background: var(--color-off-white);
   padding: var(--us-space-2) var(--us-space-3);
   font-size: 0.875rem;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -201,10 +248,8 @@ html {
 
 .base-input:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
-  /* ring-blue-500/20 */
-  border-color: rgba(59, 130, 246, 1);
-  /* blue-500 */
+  box-shadow: 0 0 0 2px rgba(26, 47, 251, 0.2);
+  border-color: var(--color-blue);
 }
 
 /* 按钮样式 */
@@ -215,7 +260,6 @@ html {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--us-accent);
-  /* blue-600 */
   background: transparent;
   border: 1px solid var(--us-glass-border);
   border-radius: 0.75rem;
@@ -225,8 +269,8 @@ html {
 }
 
 .base-btn:hover {
-  background: rgba(37, 99, 235, 0.06);
-  border-color: rgba(37, 99, 235, 0.2);
+  background: var(--us-accent-subtle);
+  border-color: var(--us-accent-border);
   transform: translateY(-1px);
   box-shadow: var(--us-depth-1-hover);
 }
@@ -270,7 +314,7 @@ html {
   top: -40px;
   left: 6px;
   background: var(--us-accent);
-  color: var(--bg-dark-primary);
+  color: var(--color-white);
   padding: var(--us-space-2) var(--us-space-4);
   text-decoration: none;
   border-radius: var(--radius-md);
@@ -331,9 +375,9 @@ html {
 
 @media (prefers-contrast: high) {
   :root {
-    --us-text-primary: #FFFFFF;
-    --us-text-secondary: #E0E0E0;
-    --us-text-tertiary: #BDBDBD;
+    --us-text-primary: #000000;
+    --us-text-secondary: rgba(0, 0, 0, 0.85);
+    --us-text-tertiary: rgba(0, 0, 0, 0.7);
   }
 
   .bento-card {
@@ -366,22 +410,20 @@ html {
    ======================================== */
 
 .loading-skeleton {
-  background: linear-gradient(90deg,
-      var(--us-surface) 25%,
-      var(--us-surface-hover) 50%,
-      var(--us-surface) 75%);
-  background-size: 200% 100%;
-  animation: loading 1.5s infinite;
+  /* 平涂 dark-white + 透明度脉冲（无渐变底） */
+  background: var(--color-dark-white);
+  animation: loading 1.5s ease-in-out infinite;
   border-radius: var(--radius-md);
 }
 
 @keyframes loading {
-  0% {
-    background-position: 200% 0;
+  0%,
+  100% {
+    opacity: 1;
   }
 
-  100% {
-    background-position: -200% 0;
+  50% {
+    opacity: 0.55;
   }
 }
 
@@ -395,7 +437,7 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--us-surface);
+  background: var(--color-dark-white);
   border-radius: var(--radius-full);
 }
 
@@ -411,7 +453,7 @@ html {
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--us-accent) var(--us-surface);
+  scrollbar-color: var(--us-accent) var(--color-dark-white);
 }
 
 /* ========================================

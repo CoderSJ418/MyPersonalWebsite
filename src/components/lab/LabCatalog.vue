@@ -4,26 +4,26 @@
     aria-labelledby="lab-title"
   >
     <header class="mb-8 max-w-3xl">
-      <p class="mb-3 text-sm font-semibold uppercase tracking-widest text-blue-600">
+      <p class="mb-3 text-sm font-semibold uppercase tracking-widest text-[#c1ff00]">
         Interaction Lab
       </p>
-      <h1 id="lab-title" class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+      <h1 id="lab-title" class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
         交互实验室
       </h1>
-      <p class="mt-4 leading-7 text-slate-600">
+      <p class="mt-4 leading-7 text-white/70">
         面向招聘经理与 Vue 开发者：通过实时调参、可运行源码和真实页面应用，展示交互设计、性能与工程质量。
       </p>
-      <ul class="mt-4 flex flex-wrap gap-2 text-sm font-medium text-slate-700" aria-label="能力证据">
-        <li class="rounded-full bg-blue-50 px-3 py-1.5">实时参数联动</li>
-        <li class="rounded-full bg-blue-50 px-3 py-1.5">完整 Vue SFC</li>
-        <li class="rounded-full bg-blue-50 px-3 py-1.5">场景与性能边界</li>
+      <ul class="mt-4 flex flex-wrap gap-2 text-sm font-medium text-white" aria-label="能力证据">
+        <li class="rounded-full bg-white/10 px-3 py-1.5">实时参数联动</li>
+        <li class="rounded-full bg-white/10 px-3 py-1.5">完整 Vue SFC</li>
+        <li class="rounded-full bg-white/10 px-3 py-1.5">场景与性能边界</li>
       </ul>
     </header>
 
     <MotionSceneGallery />
 
-    <details class="group mt-24 border-t border-slate-200 pt-10">
-      <summary class="flex cursor-pointer list-none items-center justify-between gap-6 rounded-2xl bg-slate-50 p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+    <details class="group mt-24 border-t border-white/20 pt-10">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-6 rounded-2xl bg-white p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
         <div class="max-w-2xl">
           <p class="text-sm font-semibold tracking-widest text-blue-600">ENGINEERING ACCESSORY</p>
           <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-950">14 个底层 Demo · 默认收起</h2>
@@ -33,7 +33,7 @@
         <span class="hidden shrink-0 text-sm font-semibold text-blue-600 group-open:inline">收起工程细节 ↑</span>
       </summary>
       <div class="pt-6">
-    <div class="mb-8 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+    <div class="mb-8 space-y-4 rounded-xl border border-black/10 bg-white p-4">
       <label class="block max-w-xl">
         <span class="sr-only">搜索交互效果</span>
         <input
@@ -75,11 +75,11 @@
     <div v-if="filteredEffects.length" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <LabEffectCard v-for="effect in filteredEffects" :key="effect.id" :effect="effect" />
     </div>
-    <div v-else class="rounded-xl border border-dashed border-slate-300 py-16 text-center">
-      <p class="font-medium text-slate-700">没有找到匹配的效果</p>
+    <div v-else class="rounded-xl border border-dashed border-white/30 py-16 text-center">
+      <p class="font-medium text-white">没有找到匹配的效果</p>
       <button
         type="button"
-        class="mt-3 text-sm font-medium text-blue-600 hover:underline"
+        class="mt-3 text-sm font-medium text-[#c1ff00] hover:underline"
         @click="clearFilters"
       >
         清空搜索与筛选

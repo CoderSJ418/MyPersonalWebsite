@@ -15,7 +15,7 @@
        spacer 仍保留（见下），恢复时页面不跳动。 -->
   <aside
     v-if="analyticsConsent === 'unknown' && !isMenuPanelOpen"
-    class="fixed inset-x-0 bottom-0 z-[100] border-t border-slate-200 bg-white px-4 py-2.5 shadow-[0_-4px_24px_rgba(15,23,42,0.08)]"
+    class="fixed inset-x-0 bottom-0 z-[100] border-t border-black/10 bg-white px-4 py-2.5 shadow-[0_-4px_24px_rgba(0,0,0,0.08)]"
     aria-labelledby="analytics-consent-title"
   >
     <div
@@ -23,7 +23,7 @@
     >
       <h2
         id="analytics-consent-title"
-        class="whitespace-nowrap text-sm font-semibold text-slate-950"
+        class="whitespace-nowrap text-sm font-semibold text-black"
       >
         是否允许匿名使用统计？
       </h2>
@@ -48,7 +48,7 @@
 
   <div
     v-if="analyticsPreferencesOpen"
-    class="fixed inset-0 z-[110] grid place-items-center bg-slate-950/30 p-4"
+    class="fixed inset-0 z-[110] grid place-items-center bg-black/40 p-4"
   >
     <section
       ref="dialog"
@@ -61,7 +61,7 @@
       <div class="flex items-start justify-between gap-4">
         <div>
           <p class="text-sm font-semibold text-blue-600">当前状态：{{ statusLabel }}</p>
-          <h2 id="privacy-title" class="mt-1 text-2xl font-bold text-slate-950">统计与隐私偏好</h2>
+          <h2 id="privacy-title" class="mt-1 text-2xl font-bold text-black">统计与隐私偏好</h2>
         </div>
         <button
           type="button"
@@ -72,7 +72,7 @@
           关闭
         </button>
       </div>
-      <div class="mt-5 space-y-4 text-sm leading-6 text-slate-600">
+      <div class="mt-5 space-y-4 text-sm leading-6 text-black/70">
         <p>用途：评估交互实验室是否帮助访问者找到并复制可运行源码。</p>
         <p>
           事件：Lab 浏览、Demo 打开、源码展开/复制及首页 CTA 点击；仅允许来源、效果 ID、分类、
@@ -173,7 +173,7 @@ watch(analyticsPreferencesOpen, async (open) => {
   @apply min-h-11 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2;
 }
 .secondary-action {
-  @apply min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600;
+  @apply min-h-11 rounded-lg border border-black/20 bg-white px-4 py-2 text-sm font-semibold text-black/70 hover:border-blue-600 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600;
 }
 .text-action {
   @apply min-h-11 px-2 py-2 text-sm font-semibold text-blue-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600;

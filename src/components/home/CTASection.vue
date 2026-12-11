@@ -1,17 +1,8 @@
 <template>
   <section
-    class="py-16 md:py-24 relative overflow-hidden cta-section stripe-orbs stripe-orbs--indigo"
+    class="py-16 md:py-24 relative overflow-hidden cta-section"
     data-effect-consumer="shimmer-button"
   >
-    <div class="stripe-orb-extra stripe-orb-extra--violet" style="bottom:-10%;left:30%;" aria-hidden="true"></div>
-    <!-- 背景装饰 - 纯色块 -->
-    <div class="absolute inset-0">
-      <!-- 左上角橙色块 -->
-      <div class="absolute top-0 left-0 w-96 h-96 opacity-5 cta-section__deco--orange"></div>
-      <!-- 右下角青色块 -->
-      <div class="absolute bottom-0 right-0 w-64 h-64 opacity-5 cta-section__deco--cyan"></div>
-    </div>
-
     <div class="container mx-auto px-4 relative z-10">
       <div class="max-w-4xl mx-auto text-center">
         <!-- 个性化文案 -->
@@ -78,28 +69,20 @@ const contact = contactInfo
 </script>
 
 <style scoped>
-/* CTA Section — 使用CSS变量替代内联硬编码hex */
+/* CTA 段透明透 offWhite 基底（无浅斑、无光斑装饰） */
 .cta-section {
-  background-color: var(--bg-secondary, #f8fafc);
-}
-
-.cta-section__deco--orange {
-  background-color: var(--accent-amber-500, #f97316);
-}
-
-.cta-section__deco--cyan {
-  background-color: var(--info-color, #06b6d4);
+  background: transparent;
 }
 
 .cta-section__title {
-  color: var(--us-text-primary, #0f172a);
+  color: var(--color-black);
 }
 
 .cta-section__title-accent {
-  color: var(--accent-amber-500, #f97316);
+  color: var(--color-blue);
 }
 
 .cta-section__desc {
-  color: var(--us-text-secondary, #64748b);
+  color: rgba(0, 0, 0, 0.7);
 }
 </style>

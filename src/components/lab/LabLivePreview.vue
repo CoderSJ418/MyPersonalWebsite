@@ -24,10 +24,6 @@
       native-loading="lazy"
     />
 
-    <div
-      class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white/80 to-transparent"
-      aria-hidden="true"
-    ></div>
     <span
       class="absolute right-3 top-3 rounded-full border border-white/70 bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-slate-600 shadow-sm backdrop-blur"
     >

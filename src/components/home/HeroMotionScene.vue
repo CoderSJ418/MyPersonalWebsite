@@ -1,7 +1,7 @@
 <template>
   <div
     ref="visualRef"
-    class="absolute inset-y-8 right-4 hidden w-[58%] overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-[0_32px_90px_rgba(37,99,235,0.16)] lg:block xl:right-8"
+    class="absolute inset-y-8 right-4 hidden w-[58%] overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-[0_32px_90px_rgba(26,47,251,0.16)] lg:block xl:right-8"
     aria-hidden="true"
   >
     <ShaderRibbonDemo decorative />

@@ -14,7 +14,7 @@
       </p>
     </div>
 
-    <div class="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+    <div class="mt-8 rounded-2xl border border-slate-200 bg-off-white p-4 sm:p-5">
       <label class="block">
         <span class="sr-only">搜索 Prompt Recipe</span>
         <input
@@ -88,7 +88,7 @@
           </span>
         </div>
 
-        <details class="mt-5 rounded-xl border border-slate-200 bg-slate-50">
+        <details class="mt-5 rounded-xl border border-slate-200 bg-off-white">
           <summary
             class="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >

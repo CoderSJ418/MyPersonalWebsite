@@ -5,7 +5,10 @@
     type="website"
     :structured-data="structuredData"
   />
-  <LabCatalog />
+  <!-- Lab 壳纯黑（对位复刻版 Playground #000，白/绿字） -->
+  <div class="min-h-screen bg-black text-white" data-bg-class="is-black-bg">
+    <LabCatalog />
+  </div>
 </template>
 
 <script setup lang="ts">

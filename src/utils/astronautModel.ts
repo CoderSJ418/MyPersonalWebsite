@@ -6,38 +6,51 @@
  *   合计 9,515 顶点）+ 3 动画（in/out 各 100 帧根动画 + 288 帧 × 53 骨骼循环）。
  *   解包见 @/utils/replicaBuf（BufItem._onLoad 公式）。
  * - 贴图：每部件（除 helmet_glass / card）arm/base/nor 三张 webp；
- *   arm 通道 = R:ao / G:粗糙度 / B:金属度（复刻版 armb 合并后即此布局，
- *   本站直接用同一张 arm 贴图喂 aoMap/roughnessMap/metalnessMap 的对应
- *   通道——MeshMatcapMaterial 只取 aoMap 的 R 通道，粗糙/金属由 matcap
- *   近似，见下）；base 为 albedo；nor 为法线。face.png 为胸前卡片
- *   （NearestFilter）；white_matcap.jpg 为共用 matcap。
- * - 材质：复刻版是自定义 ShaderMaterial（matcap + env + armb/nor +
- *   太阳向量 (−20,0,22)）。本站用 MeshMatcapMaterial 近似同一路数
- *   （matcap + map + normalMap + aoMap，无场景灯光参与），不逐行复刻
- *   fragWhite/fragBlack（含黑隧道反馈 FBO 环境、网格 SDF 发光、bloom）。
- *   earth.webp 已拷入 public/textures/tunnels/，当前材质路数不用它，
- *   留作以后 shader 工作备用（见 IMPL-LOG）。
- * - 骨骼：BONE_COUNT = 53。循环动画纹理的每骨骼变换是 bind→动画的
- *   相对变换（实测：蒙皮后包围盒 y ∈ [−0.93, +0.93]，与复刻版 shader
- *   数学一致），故 SkinnedMesh 用单位 bind 逆矩阵，骨骼矩阵直接取
- *   动画数据；根变换（in/out 动画）挂在实例 Group 上。
- * - 克隆：1 主 + 4 克隆（复刻版 CLONES_COUNT = 4），克隆材质为加色
- *   混合、透明度跟 clonesShowRatio。
+ *   arm+base 按原版 mixChannels 语义 CPU 合成为 armb（RGB=arm，
+ *   A=base.r，见 astronautShaders.mergeArmbTexture）；nor 直通；
+ *   face.png 为胸前卡片（NearestFilter）；white_matcap.jpg 为 matcap；
+ *   earth.webp 为 env，u_blackTunnelTexture 初始占位 earth.webp，
+ *   黑隧道就绪后由 useAstronautFall 经 rig.setBlackTunnelTexture
+ *   换成反馈 FBO blur 的环境 RT（第 2 步）。
+ *   全部贴图 NoColorSpace：原版自定义 shader 不做色彩空间转换。
+ * - 材质：真 ShaderMaterial（fragWhite / fragBlack+IS_CLONE / fragCard，
+ *   见 @/utils/astronautShaders），不再用 MeshMatcapMaterial 近似。
+ *   主宇航员每部件白/黑两套、每帧按 isWhiteTunnelActive 切换；
+ *   克隆一套 fragBlack+IS_CLONE One/One 加色，4 克隆共享；
+ *   showRatio/clonesShowRatio 进 shader uniform，不再冒充 opacity。
+ *   gl_FragColor.a 按原版写 bloom 掩码（后期下一步接入）。
+ * - 骨骼：BONE_COUNT = 53。循环动画每骨骼变换是 bind→动画的相对
+ *   变换，故 SkinnedMesh 用单位 bind 逆矩阵，骨骼矩阵直接取动画
+ *   数据；根变换（in/out 动画）挂在实例 Group 上（= 原版 instancePos/
+ *   instanceOrient）。双通道/双帧混合在 CPU 侧完成（偏差说明见
+ *   astronautShaders 文件头）。
  * - 卡片：内联 PlaneGeometry(0.2, 0.15) 位于 (0, 1.68, 0.1)，只绑
- *   0 号骨骼；face.png 以 5×23 网格做 LED 逐格点亮（map.offset/repeat）。
+ *   0 号骨骼；fragCard 用 face.png 5×23 图集 + 程序化 11×11 LED 纹理。
  *
  * 加载失败时用程序化几何兜底（旧 buildProceduralAstronaut），保证
- * 该段不白屏；兜底与否由调用方按需记录。
+ * 该段不白屏；兜底仍是 MeshStandardMaterial，需要场景灯光
+ * （useAstronautFall 保留灯光仅为兜底，真 shader 不受灯光影响）。
  */
 import * as THREE from 'three'
 
 import { decodeAnimationBuf, decodeBuf, fetchBuf } from '@/utils/replicaBuf'
+import {
+  ASTRONAUT_PART_IDS,
+  ASTRONAUT_TEXTURED_PART_IDS,
+  createAstronautMaterials,
+  createAstronautUniforms,
+  createLedTexture,
+  mergeArmbTexture,
+  type AstronautMaterialSet,
+  type AstronautPartId,
+  type AstronautShaderTextures,
+  type AstronautUniforms
+} from '@/utils/astronautShaders'
 import type { RootAnimationData } from '@/utils/astronautFall'
 
 export const BONE_COUNT = 53
-export const REPLICA_PART_IDS = ['helmet', 'helmet_glass', 'glove_shoes', 'wearpack', 'card'] as const
-export type ReplicaPartId = (typeof REPLICA_PART_IDS)[number]
-const TEXTURED_PART_IDS: ReplicaPartId[] = ['helmet', 'glove_shoes', 'wearpack']
+export const REPLICA_PART_IDS = ASTRONAUT_PART_IDS
+export type ReplicaPartId = AstronautPartId
 
 const MODEL_BASE = '/models/astronaut/replica/'
 const TEXTURE_BASE = '/textures/tunnels/astronaut/'
@@ -55,10 +68,9 @@ export interface ReplicaInstance {
   bones: THREE.Bone[]
   skeleton: THREE.Skeleton
   meshes: THREE.SkinnedMesh[]
-  /** 本实例全部材质（主实例调 showRatio，克隆调 clonesShowRatio）。 */
-  materials: THREE.Material[]
+  /** 按部件索引的 mesh（主实例每帧切换白/黑材质用）。 */
+  partMeshes: Record<ReplicaPartId, THREE.SkinnedMesh>
   cardMesh: THREE.SkinnedMesh
-  cardMaterial: THREE.MeshBasicMaterial
   isClone: boolean
 }
 
@@ -71,6 +83,17 @@ export interface ReplicaRig {
   loopOrients: Float32Array
   loopFrameCount: number
   faceTexture: THREE.Texture
+  /** 共享 uniform 袋：每帧由 useAstronautFall 经 updateAstronautUniforms 写；
+   *  黑隧道模块写 uniforms.black.u_offsetZ（与黑隧道共享同一对象）。 */
+  uniforms: AstronautUniforms
+  materials: AstronautMaterialSet
+  /**
+   * 接入黑隧道环境纹理（反馈 FBO blur 结果）。默认占位 earth.webp。
+   * 传入 null 恢复占位。
+   */
+  setBlackTunnelTexture: (texture: THREE.Texture | null) => void
+  /** 释放全部几何/材质/贴图（共享资源只释放一次）。 */
+  dispose: () => void
 }
 
 /** 程序化风格化宇航员：仅复刻资产加载失败时的兜底，不作主模型。 */
@@ -140,18 +163,9 @@ const geometryFromBuf = (decoded: ReturnType<typeof decodeBuf>): THREE.BufferGeo
   if (attrs.normal) geometry.setAttribute('normal', new THREE.BufferAttribute(attrs.normal as Float32Array, 3))
   if (attrs.uv) geometry.setAttribute('uv', new THREE.BufferAttribute(attrs.uv as Float32Array, 2))
   if (attrs.tangent) geometry.setAttribute('tangent', new THREE.BufferAttribute(attrs.tangent as Float32Array, 4))
-  if (attrs.ao) {
-    // 复刻版 shader 用逐顶点 ao（v_ao × armb.r）；three 没有逐顶点 ao
-    // 属性，近似为逐顶点灰度色（vertexColors），暗部仍暗。
-    const ao = attrs.ao as Float32Array
-    const color = new Float32Array(vertexCount * 3)
-    for (let v = 0; v < vertexCount; v += 1) {
-      color[v * 3] = ao[v]
-      color[v * 3 + 1] = ao[v]
-      color[v * 3 + 2] = ao[v]
-    }
-    geometry.setAttribute('color', new THREE.BufferAttribute(color, 3))
-  }
+  // 逐顶点 ao 直通为 shader attribute（原版 v_ao，frag 内 ao=v_ao×armb.r）。
+  const ao = (attrs.ao as Float32Array | undefined) ?? new Float32Array(vertexCount).fill(1)
+  geometry.setAttribute('ao', new THREE.BufferAttribute(ao, 1))
   const indices = attrs.indices
   if (indices) {
     const indexArray =
@@ -175,30 +189,40 @@ const cardGeometry = (): THREE.BufferGeometry => {
   const boneWeights = new Float32Array(vertexCount * 2)
   for (let v = 0; v < vertexCount; v += 1) boneWeights[v * 2] = 1
   padSkinAttributes(geometry, boneIndices, boneWeights, vertexCount)
+  // 原版 card 几何 tangent=(0,0,0,1)、无 ao 属性（WebGL 默认 0，
+  // 故克隆卡片 fragBlack 的 v_ao=0、实际不可见）；本站显式填 0 等价。
+  const tangent = new Float32Array(vertexCount * 4)
+  for (let v = 0; v < vertexCount; v += 1) tangent[v * 4 + 3] = 1
+  geometry.setAttribute('tangent', new THREE.BufferAttribute(tangent, 4))
+  geometry.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(vertexCount), 1))
   return geometry
 }
 
-interface ReplicaTextures {
-  base: Partial<Record<ReplicaPartId, THREE.Texture>>
-  arm: Partial<Record<ReplicaPartId, THREE.Texture>>
-  nor: Partial<Record<ReplicaPartId, THREE.Texture>>
-  face: THREE.Texture
-  matcap: THREE.Texture
-}
-
-const loadTexture = async (url: string, srgb: boolean, nearest = false): Promise<THREE.Texture> => {
+/**
+ * 贴图加载：原版自定义 shader 不做色彩空间转换，全部 NoColorSpace；
+ * matcap/env 原版 LinearFilter（L23827–23833），face NearestFilter。
+ */
+const loadTexture = async (
+  url: string,
+  options: { nearest?: boolean; linear?: boolean } = {}
+): Promise<THREE.Texture> => {
   const texture = await new THREE.TextureLoader().loadAsync(url)
-  if (srgb) texture.colorSpace = THREE.SRGBColorSpace
-  if (nearest) {
+  texture.colorSpace = THREE.NoColorSpace
+  if (options.nearest) {
     texture.magFilter = THREE.NearestFilter
     texture.minFilter = THREE.NearestFilter
+  }
+  if (options.linear) {
+    texture.minFilter = THREE.LinearFilter
+    texture.magFilter = THREE.LinearFilter
+    texture.generateMipmaps = false
   }
   return texture
 }
 
 const buildInstance = (
-  geometries: Partial<Record<ReplicaPartId, THREE.BufferGeometry>>,
-  textures: ReplicaTextures,
+  geometries: Record<ReplicaPartId, THREE.BufferGeometry>,
+  materials: AstronautMaterialSet,
   isClone: boolean
 ): ReplicaInstance => {
   const group = new THREE.Group()
@@ -214,67 +238,23 @@ const buildInstance = (
     bones.map(() => new THREE.Matrix4())
   )
   const meshes: THREE.SkinnedMesh[] = []
-  const materials: THREE.Material[] = []
-  let cardMesh: THREE.SkinnedMesh | null = null
-  let cardMaterial: THREE.MeshBasicMaterial | null = null
+  const partMeshes = {} as Record<ReplicaPartId, THREE.SkinnedMesh>
   for (const partId of REPLICA_PART_IDS) {
     const geometry = geometries[partId]
-    if (!geometry) continue
-    let material: THREE.Material
-    if (partId === 'card') {
-      const face = textures.face.clone()
-      face.needsUpdate = true
-      // LED 网格 5×23：只采样其中一格，offset 每帧更新。
-      face.repeat.set(1 / 5, 1 / 23)
-      material = new THREE.MeshBasicMaterial({
-        map: face,
-        color: new THREE.Color('#ddddff'),
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        depthTest: false,
-        side: THREE.DoubleSide
-      })
-      cardMaterial = material
-    } else if (partId === 'helmet_glass') {
-      material = new THREE.MeshMatcapMaterial({
-        matcap: textures.matcap,
-        color: new THREE.Color('#5b6b7c'),
-        transparent: true,
-        opacity: 0.9,
-        side: THREE.DoubleSide
-      })
-    } else {
-      material = new THREE.MeshMatcapMaterial({
-        matcap: textures.matcap,
-        map: textures.base[partId] ?? null,
-        normalMap: textures.nor[partId] ?? null,
-        aoMap: textures.arm[partId] ?? null,
-        vertexColors: true,
-        transparent: true,
-        side: THREE.DoubleSide
-      })
-    }
-    if (isClone) {
-      material.transparent = true
-      material.blending = THREE.AdditiveBlending
-      material.depthWrite = false
-      material.depthTest = false
-      material.opacity = 0
-    }
+    // 主实例初始黑材质（原版 meshes 初始即 black，每帧 update 再切换）；
+    // 克隆固定 IS_CLONE 材质。renderOrder：主 0、card 100、克隆 1000
+    // （清单 §2.4/§3.3；原版代码 L23906 有一处 renderOrder 覆写 quirk，
+    // 实际克隆为 0，本站按清单意图值 1000，见交付日志）。
+    const material = isClone ? materials.clone[partId] : materials.main[partId].black
     const mesh = new THREE.SkinnedMesh(geometry, material)
     mesh.frustumCulled = false
     mesh.bind(skeleton, new THREE.Matrix4())
-    if (partId === 'card') {
-      mesh.renderOrder = 100
-      cardMesh = mesh
-    }
+    mesh.renderOrder = isClone ? 1000 : partId === 'card' ? 100 : 0
     meshes.push(mesh)
-    materials.push(material)
+    partMeshes[partId] = mesh
     group.add(mesh)
   }
-  if (!cardMesh || !cardMaterial) throw new Error('astronautModel: 卡片部件缺失')
-  return { group, bones, skeleton, meshes, materials, cardMesh, cardMaterial, isClone }
+  return { group, bones, skeleton, meshes, partMeshes, cardMesh: partMeshes.card, isClone }
 }
 
 /**
@@ -297,33 +277,55 @@ export const loadReplicaAstronaut = async (): Promise<{
       fetchBuf(`${MODEL_BASE}astronaut_out_animation.buf`),
       fetchBuf(`${MODEL_BASE}astronaut_animations.buf`)
     ])
-    const geometries: Partial<Record<ReplicaPartId, THREE.BufferGeometry>> = {
+    const geometries: Record<ReplicaPartId, THREE.BufferGeometry> = {
       helmet: geometryFromBuf(helmet),
       helmet_glass: geometryFromBuf(helmetGlass),
       glove_shoes: geometryFromBuf(gloveShoes),
       wearpack: geometryFromBuf(wearpack),
       card: cardGeometry()
     }
-    const textures: ReplicaTextures = { base: {}, arm: {}, nor: {}, face: null as unknown as THREE.Texture, matcap: null as unknown as THREE.Texture }
-    for (const partId of TEXTURED_PART_IDS) {
-      const [arm, base, nor] = await Promise.all([
-        loadTexture(`${TEXTURE_BASE}astronaut_${partId}_arm.webp`, false),
-        loadTexture(`${TEXTURE_BASE}astronaut_${partId}_base.webp`, true),
-        loadTexture(`${TEXTURE_BASE}astronaut_${partId}_nor.webp`, false)
+    const armb: AstronautShaderTextures['armb'] = {}
+    const nor: AstronautShaderTextures['nor'] = {}
+    const sourceTextures: THREE.Texture[] = []
+    for (const partId of ASTRONAUT_TEXTURED_PART_IDS) {
+      const [arm, base, norTexture] = await Promise.all([
+        loadTexture(`${TEXTURE_BASE}astronaut_${partId}_arm.webp`),
+        loadTexture(`${TEXTURE_BASE}astronaut_${partId}_base.webp`),
+        loadTexture(`${TEXTURE_BASE}astronaut_${partId}_nor.webp`)
       ])
-      textures.arm[partId] = arm
-      textures.base[partId] = base
-      textures.nor[partId] = nor
+      // armb 合并后原 arm/base 释放（原版 L23856 dispose 同理）。
+      armb[partId] = mergeArmbTexture(arm, base)
+      arm.dispose()
+      base.dispose()
+      nor[partId] = norTexture
+      sourceTextures.push(norTexture)
     }
-    textures.face = await loadTexture(`${TEXTURE_BASE}face.png`, true, true)
-    textures.matcap = await loadTexture(`${SHARED_TEXTURE_BASE}white_matcap.jpg`, true)
+    const [face, matcap, env] = await Promise.all([
+      loadTexture(`${TEXTURE_BASE}face.png`, { nearest: true }),
+      loadTexture(`${SHARED_TEXTURE_BASE}white_matcap.jpg`, { linear: true }),
+      loadTexture(`${SHARED_TEXTURE_BASE}earth.webp`, { linear: true })
+    ])
+    const led = createLedTexture()
+    const textures: AstronautShaderTextures = {
+      armb,
+      nor,
+      matcap,
+      env,
+      face,
+      led,
+      // 初始占位 earth.webp；黑隧道环境 RT 就绪后经
+      // rig.setBlackTunnelTexture 替换（见文件头）。
+      blackTunnel: env
+    }
+    const uniforms = createAstronautUniforms(textures)
+    const materials = createAstronautMaterials(uniforms, textures)
     const inAnimation = decodeAnimationBuf(inAnim, 1)
     const outAnimation = decodeAnimationBuf(outAnim, 1)
     const loop = decodeAnimationBuf(loopAnim, BONE_COUNT)
     const rigGroup = new THREE.Group()
     const instances: ReplicaInstance[] = []
     for (let i = 0; i < 5; i += 1) {
-      const instance = buildInstance(geometries, textures, i > 0)
+      const instance = buildInstance(geometries, materials, i > 0)
       instances.push(instance)
       rigGroup.add(instance.group)
     }
@@ -335,7 +337,23 @@ export const loadReplicaAstronaut = async (): Promise<{
       loopPositions: loop.positions,
       loopOrients: loop.orients,
       loopFrameCount: loop.frameCount,
-      faceTexture: textures.face
+      faceTexture: face,
+      uniforms,
+      materials,
+      setBlackTunnelTexture: (texture) => {
+        uniforms.black.u_blackTunnelTexture.value = texture ?? env
+      },
+      dispose: () => {
+        for (const geometry of Object.values(geometries)) geometry.dispose()
+        for (const material of materials.all) material.dispose()
+        for (const texture of Object.values(armb)) texture?.dispose()
+        for (const texture of sourceTextures) texture.dispose()
+        face.dispose()
+        matcap.dispose()
+        env.dispose()
+        led.dispose()
+        for (const instance of instances) instance.skeleton.dispose()
+      }
     }
     return { rig, group: rigGroup, procedural: false, error: null }
   } catch (error) {

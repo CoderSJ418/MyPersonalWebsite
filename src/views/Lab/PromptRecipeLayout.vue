@@ -6,8 +6,10 @@
     :robots="recipe && scene ? 'index,follow' : 'noindex,nofollow'"
     :structured-data="structuredData"
   />
-  <PromptRecipeExperience v-if="recipe && scene" :recipe="recipe" :scene="scene" />
-  <PromptRecipeNotFound v-else :id="id" />
+  <div class="min-h-screen bg-black text-white" data-bg-class="is-black-bg">
+    <PromptRecipeExperience v-if="recipe && scene" :recipe="recipe" :scene="scene" />
+    <PromptRecipeNotFound v-else :id="id" />
+  </div>
 </template>
 
 <script setup lang="ts">

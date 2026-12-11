@@ -140,18 +140,19 @@ test.describe('FeaturedProjects 展开卡片', () => {
     expect(widths.document).toBe(widths.viewport)
   })
 
-  test('首页项目卡片默认使用轻量边界而非整圈渐变', async ({ page }) => {
+  test('首页项目卡片无 MagicCard 光晕渐变（返工第 4 步删光晕）', async ({ page }) => {
     const backgroundImage = await page
-      .locator('[data-effect-consumer="magic-card"]')
+      .locator('.fp__card')
       .first()
       .evaluate((element) => getComputedStyle(element).backgroundImage)
     expect(backgroundImage).not.toContain('conic-gradient')
+    expect(backgroundImage).not.toContain('radial-gradient')
   })
 
   test('首页真实复用四个 Lab 旗舰效果并保持可操作', async ({ page }) => {
     await expect(page.locator('[data-effect-consumer="aurora"]')).toBeVisible()
     await expect(page.getByRole('link', { name: '查看作品集' })).toBeVisible()
-    await expect(page.locator('[data-effect-consumer="magic-card"]')).toHaveCount(3)
+    await expect(page.locator('.fp__card')).toHaveCount(3)
 
     const firstCard = page.locator('.fp__card').first()
     await firstCard.getByRole('button', { name: /黑桃奢多角色奢侈品交易平台/ }).click()

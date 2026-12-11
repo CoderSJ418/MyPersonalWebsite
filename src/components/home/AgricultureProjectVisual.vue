@@ -27,14 +27,14 @@
           class="agri-route"
           d="M92 214 C142 128 210 105 266 145 C326 188 382 245 458 216 C511 196 536 144 560 117"
           fill="none"
-          stroke="#2563eb"
+          stroke="#1a2ffb"
           stroke-width="5"
           stroke-linecap="round"
           stroke-dasharray="12 10"
           filter="url(#softGlow)"
         />
-        <circle cx="266" cy="145" r="18" fill="#fff" stroke="#2563eb" stroke-width="3" />
-        <circle class="agri-pulse" cx="266" cy="145" r="8" fill="#2563eb" />
+        <circle cx="266" cy="145" r="18" fill="#fff" stroke="#1a2ffb" stroke-width="3" />
+        <circle class="agri-pulse" cx="266" cy="145" r="8" fill="#1a2ffb" />
         <circle cx="458" cy="216" r="8" fill="#60a5fa" />
         <circle cx="560" cy="117" r="8" fill="#60a5fa" />
       </svg>

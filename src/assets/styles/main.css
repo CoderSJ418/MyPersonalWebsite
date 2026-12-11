@@ -19,11 +19,11 @@
        ============================================ */
 
     /* 背景系统 - 浅色模式 */
-    --bg-primary: #FFFFFF;
-    --bg-secondary: #F8FAFC;
-    --bg-tertiary: #F1F5F9;
-    --bg-card: #FFFFFF;
-    --bg-elevated: #FFFFFF;
+    --bg-primary: var(--color-off-white);
+    --bg-secondary: var(--color-white);
+    --bg-tertiary: var(--color-dark-white);
+    --bg-card: var(--color-white);
+    --bg-elevated: var(--color-white);
 
     /* 语义辅助色 — 非主accent，用于特定语义场景（如状态标签、分类标识） */
     --accent-pink-500: #EC4899;
@@ -39,21 +39,21 @@
     --accent-700: var(--us-accent);
 
     /* CTA渐变深色端 — accent渐变终点 */
-    --us-accent-dark: rgba(29, 78, 216, 0.95);
+    --us-accent-dark: var(--color-dark-blue);
 
     /* 深色背景上的文字色（按钮/卡片等accent背景上的白色文字） */
     --text-on-accent: #ffffff;
 
     /* Secondary 灰蓝色系 */
-    --secondary-500: #64748B;
-    --secondary-600: #475569;
-    --secondary-700: #334155;
+    --secondary-500: rgba(0, 0, 0, 0.55);
+    --secondary-600: rgba(0, 0, 0, 0.7);
+    --secondary-700: var(--color-black);
 
     /* 语义颜色 */
     --success-color: #10B981;
     --warning-color: #F59E0B;
     --error-color: #EF4444;
-    --info-color: #3B82F6;
+    --info-color: var(--color-blue);
 
     /* ============================================
        响应式断点 Token — Mobile-First (min-width)
@@ -204,7 +204,8 @@
   }
 
   body {
-    @apply text-slate-900 bg-white;
+    background-color: var(--color-off-white);
+    color: var(--color-black);
     /* 优化字体渲染 */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -213,15 +214,15 @@
     line-height: 1.6;
   }
 
-  /* 全局选中文字样式 - blue-600 accent 统一色系 */
+  /* 全局选中文字样式 - 复刻版蓝 #1a2ffb */
   ::selection {
-    background-color: rgba(37, 99, 235, 0.3);
-    /* blue-600 @ 30% */
+    background-color: rgba(26, 47, 251, 0.25);
+    /* #1a2ffb @ 25% */
     color: inherit;
   }
 
   ::-moz-selection {
-    background-color: rgba(37, 99, 235, 0.3);
+    background-color: rgba(26, 47, 251, 0.25);
     color: inherit;
   }
 
@@ -305,8 +306,8 @@
   }
 
   .btn-secondary:hover {
-    background: rgba(37, 99, 235, 0.06);
-    border-color: rgba(37, 99, 235, 0.2);
+    background: var(--us-accent-subtle);
+    border-color: var(--us-accent-border);
     transform: translateY(-1px);
     box-shadow: var(--us-depth-1-hover);
   }
@@ -317,7 +318,8 @@
 
   /* 分隔线 */
   .divider {
-    @apply w-full h-px bg-slate-200;
+    @apply w-full h-px;
+    background: rgba(0, 0, 0, 0.12);
   }
 
 }
@@ -458,7 +460,7 @@
 
   /* 玻璃拟态效果 → solid card风格（无backdrop-filter） */
   .glass {
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--color-white);
     border: 1px solid var(--us-glass-border);
     border-radius: 0.75rem;
     box-shadow: var(--us-depth-1);

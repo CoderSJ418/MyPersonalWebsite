@@ -158,7 +158,7 @@ v-for="tag in tags" :key="tag" class="dh__tag" role="button" tabindex="0"
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--us-text-primary);
+  color: var(--project-details-btn-text, #ffffff);
   background: var(--us-accent);
   border-radius: var(--radius-md, 0.375rem);
   box-shadow: var(--us-depth-1);

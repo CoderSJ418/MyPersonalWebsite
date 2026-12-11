@@ -5,7 +5,10 @@
  * `lusion-modules-for-personal-site.md` M4 一节（第 3 名优先项、DOM 版三件事）。
  * 原版是 WebGL（UfxMesh 32×32 分段 + home/depth 双图 + GLSL 采样），本站
  * 6 个项目没有深度图、只有 1 张真实封面图（项目 6 的 .webp 脱敏预览），
- * 所以本批只做 DOM 版：指针位置 → 视差位移（弹簧平滑）+ 滚动 stagger 浮现。
+ * 所以本批只做 DOM 版：指针位置 → 视差位移（弹簧平滑）。
+ * 返工第 4 步：Featured 入场/悬停改走 useFeaturedCardMotion（遮罩
+ * 扩张/景深抖动），旧 IO opacity+translateY 浮现（useCardReveal）已删；
+ * 本文件保留 wrap 模式视差与二阶弹簧供复用。
  * WebGL depth 版待每项目补封面图与深度图后另立单子。
  *
  * 安全边界（M5 FLIP 保护）：
@@ -17,7 +20,7 @@
  *   `prefers-reduced-motion` 时全部关闭（project-rules §9.4）。
  */
 
-import { computed, onUnmounted, reactive, ref, watch, type CSSProperties } from 'vue'
+import { computed, onUnmounted, ref, watch, type CSSProperties } from 'vue'
 import { useMobilePerformance } from '@/composables/useMobilePerformance'
 import { isTouch as isTouchDevice } from '@/utils/deviceDetection'
 
@@ -33,10 +36,6 @@ export const UFX_MESH_SEGMENTS = 32
 export const COVER_PARALLAX_MAX_PX = 10
 /** 整卡 wrapper 视差上限（px）。替代：6px，小到不干扰阅读与 FLIP 测量。 */
 export const CARD_PARALLAX_MAX_PX = 6
-/** 滚动浮现 stagger 步进（ms）。交接单 §3.2：每项 0.1，确证。 */
-export const REVEAL_STAGGER_MS = 100
-/** 滚动浮现 stagger 上限（ms）。替代：避免长列表末尾等太久。 */
-export const REVEAL_MAX_DELAY_MS = 500
 /** SecondOrderDynamics 默认频率 f（Hz，交接单 §3.3，确证）。 */
 export const SPRING_FREQUENCY_HZ = 1.5
 /** SecondOrderDynamics 默认阻尼比 ζ（交接单 §3.3，确证）。 */
@@ -125,18 +124,6 @@ export function secondOrderStep(
 }
 
 /**
- * 滚动浮现 stagger 延迟（纯函数）：第 index 张卡片延迟 index×100ms，
- * 上限 500ms；负 index 按 0 计。
- */
-export function scrollRevealDelay(
-  index: number,
-  staggerMs: number = REVEAL_STAGGER_MS,
-  maxDelayMs: number = REVEAL_MAX_DELAY_MS
-): number {
-  return clamp(Math.max(0, Math.floor(index)) * staggerMs, 0, maxDelayMs)
-}
-
-/**
  * 视差启用守卫（纯函数）：触摸设备或减少动态时关闭。
  * 对应 project-rules §5.1（先判 isTouch）与 §9.4（尊重复 prefers-reduced-motion）。
  */
@@ -198,7 +185,7 @@ export function useCardParallax(options: UseCardParallaxOptions = {}): {
   // 注意：`useMobilePerformance` 不提供 isTouch（它只返回 isMobile /
   // isLowEndDevice / prefersReducedMotion）。触摸判定用 `@/utils/deviceDetection`
   // 的同步函数 `isTouch()`（本站其余鼠标追踪 composable 如 useCard3D、
-  // useCursor、useMagneticButton、useProjectPrefetch 都是这个约定），
+  // useMagneticButton、useProjectPrefetch 都是这个约定），
   // 而不是在 setup 里解构一个不存在的 ref。
   const { prefersReducedMotion } = useMobilePerformance()
 
@@ -304,82 +291,4 @@ export function useCardParallax(options: UseCardParallaxOptions = {}): {
   })
 
   return { enabled, offset, parallaxStyle, handlePointerMove, handlePointerLeave, reset }
-}
-
-/**
- * 卡片墙滚动浮现（stagger）composable：IntersectionObserver 驱动，
- * 卡片进入视口时按 `scrollRevealDelay(index)` 依次轻微浮现（opacity 0→1、
- * translateY(12px)→0，ease.lusion 0.7s）。
- *
- * 浮现只改卡片根节点的 opacity/transform（M5 克隆时会强制 opacity 1 /
- * transform none，所以点中途的卡片也不会克隆出半透明残影），且
- * `transition-delay` 只在未浮现态生效（`--reveal-delay` 变量），浮现后
- * 不再延迟卡片自身的 hover 过渡。
- *
- * `registerCard` 供模板 `:ref` 回调用：传组件实例或 DOM 元素都行，
- * 内部解包 `$el`；`el` 为 null（卸载）时忽略。无 IntersectionObserver
- * 或减少动态时全部直接可见。
- */
-export function useCardReveal(): {
-  /** 注册一张卡片（模板 `:ref="(el) => registerCard(el, index)"`）。 */
-  registerCard: (el: unknown, index: number) => void
-  /** 该卡片是否已浮现（可见）。 */
-  isRevealed: (index: number) => boolean
-  /** 该卡片的浮现延迟 style（只设 `--reveal-delay` 变量）。 */
-  revealDelayStyle: (index: number) => CSSProperties
-} {
-  const { prefersReducedMotion } = useMobilePerformance()
-  const revealed = reactive(new Set<number>())
-  let observer: IntersectionObserver | null = null
-
-  const prefersReducedMotionSync = (): boolean => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  }
-
-  const ensureObserver = (): IntersectionObserver | null => {
-    if (observer !== null) return observer
-    if (typeof IntersectionObserver === 'undefined') return null
-    observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return
-          const index = Number((entry.target as HTMLElement).dataset.revealIndex ?? -1)
-          if (index >= 0) revealed.add(index)
-          observer?.unobserve(entry.target)
-        })
-      },
-      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
-    )
-    return observer
-  }
-
-  const registerCard = (el: unknown, index: number): void => {
-    if (el === null || el === undefined) return
-    const dom =
-      typeof el === 'object' && el !== null && '$el' in el
-        ? (el as { $el: unknown }).$el
-        : el
-    if (!(dom instanceof Element)) return
-    const target = dom as HTMLElement
-    target.dataset.revealIndex = String(index)
-    if (prefersReducedMotion.value || prefersReducedMotionSync()) {
-      revealed.add(index)
-      return
-    }
-    ensureObserver()?.observe(target)
-  }
-
-  const isRevealed = (index: number): boolean =>
-    prefersReducedMotion.value || prefersReducedMotionSync() || revealed.has(index)
-
-  const revealDelayStyle = (index: number): CSSProperties =>
-    ({ '--reveal-delay': `${scrollRevealDelay(index)}ms` }) as CSSProperties
-
-  onUnmounted(() => {
-    observer?.disconnect()
-    observer = null
-  })
-
-  return { registerCard, isRevealed, revealDelayStyle }
 }

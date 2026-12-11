@@ -61,7 +61,7 @@ defineSlots<{
 .page-hero {
   position: relative;
   padding: var(--us-space-20) var(--us-space-4) var(--us-space-16);
-  background: linear-gradient(180deg, var(--us-bg-start), var(--us-bg-end));
+  background: var(--color-off-white);
   border-bottom: 1px solid var(--us-border);
   overflow: hidden;
 }

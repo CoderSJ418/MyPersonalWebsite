@@ -49,6 +49,12 @@ vi.mock('three', async (importOriginal) => {
       this.setSize = vi.fn()
       fakeRenderers.push(this)
     }
+    // ScreenPaint pass（返工第 4 步）用到的渲染器接口
+    setRenderTarget(): void {}
+    getClearColor(target: unknown): unknown { return target }
+    getClearAlpha(): number { return 1 }
+    setClearColor(): void {}
+    clear(): void {}
   }
   return {
     ...actual,

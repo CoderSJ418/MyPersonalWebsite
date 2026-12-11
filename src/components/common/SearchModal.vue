@@ -228,7 +228,9 @@ watch(
   position: relative;
   width: 100%;
   max-width: 42rem;
-  background: var(--us-material-solid);
+  background: var(--color-white);
+  /* 白面板内条目面下沉一档 offWhite */
+  --us-surface: var(--color-off-white);
   border-radius: var(--radius-xl, 1rem);
   box-shadow: var(--us-depth-3);
   overflow: hidden;

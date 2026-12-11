@@ -14,7 +14,7 @@
 
       <!-- 技术栈网格 -->
       <div ref="gridRef" class="ts__grid">
-        <div v-for="(tech, index) in techStack" :key="tech.name" v-spotlight="{ color: '37,99,235', radius: 400 }" class="ts__card stripe-card stripe-border stripe-border--blue" :data-index="index">
+        <div v-for="(tech, index) in techStack" :key="tech.name" v-spotlight="{ color: '26,47,251', radius: 400 }" class="ts__card stripe-card stripe-border stripe-border--blue" :data-index="index">
           <!-- 图标背景装饰 - 渐变光晕 -->
           <div class="ts__card__glow" aria-hidden="true"></div>
 
@@ -231,7 +231,7 @@ onMounted(() => {
   height: 128px;
   border-radius: 50%;
   filter: blur(48px);
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(37, 99, 235, 0.2) 100%);
+  background: rgba(26, 47, 251, 0.2);
   opacity: 0;
   transition: opacity var(--us-duration-normal, 300ms) var(--us-easing, cubic-bezier(0.4, 0, 0.2, 1));
   pointer-events: none;
@@ -252,8 +252,8 @@ onMounted(() => {
   height: 80px;
   margin: 0 auto var(--us-space-6);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.15) 0%, rgba(37, 99, 235, 0.15) 100%);
-  border: 1px solid rgba(37, 99, 235, 0.3);
+  background: rgba(26, 47, 251, 0.15);
+  border: 1px solid rgba(26, 47, 251, 0.3);
   transition: transform var(--us-duration-normal, 300ms) var(--us-easing, cubic-bezier(0.4, 0, 0.2, 1));
 }
 
@@ -264,7 +264,7 @@ onMounted(() => {
 .ts__card__icon-svg {
   width: 40px;
   height: 40px;
-  color: #2563EB;
+  color: var(--color-blue);
   transition: transform var(--us-duration-normal) var(--us-easing);
 }
 
@@ -287,7 +287,7 @@ onMounted(() => {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, rgba(37, 99, 235, 1) 0%, rgba(37, 99, 235, 0.7) 50%, rgba(37, 99, 235, 0.4) 100%);
+  background: var(--color-blue);
   transform: scaleX(0);
   transition: transform var(--us-duration-enter) var(--us-easing);
 }
@@ -343,13 +343,13 @@ onMounted(() => {
 }
 
 .ts__highlight__icon--pink {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-pink-500) 15%, transparent) 0%, color-mix(in srgb, var(--accent-pink-600) 15%, transparent) 100%);
+  background: color-mix(in srgb, var(--accent-pink-500) 15%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent-pink-500) 30%, transparent);
 }
 
 .ts__highlight__icon--blue {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.15) 0%, rgba(37, 99, 235, 0.15) 100%);
-  border: 1px solid rgba(37, 99, 235, 0.3);
+  background: rgba(26, 47, 251, 0.15);
+  border: 1px solid rgba(26, 47, 251, 0.3);
 }
 
 .ts__highlight__icon-svg {
@@ -362,7 +362,7 @@ onMounted(() => {
 }
 
 .ts__highlight__icon--blue .ts__highlight__icon-svg {
-  color: #2563EB;
+  color: var(--color-blue);
 }
 
 .ts__highlight__title {

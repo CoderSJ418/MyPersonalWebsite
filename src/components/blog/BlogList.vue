@@ -369,14 +369,14 @@ onUnmounted(() => {
   top: 0;
   bottom: 0;
   width: 2px;
-  background: rgba(37, 99, 235, 0.1);
+  background: rgba(26, 47, 251, 0.1);
   border-radius: 1px;
   overflow: hidden;
 }
 
 .timeline__line-fill {
   width: 100%;
-  background: linear-gradient(180deg, var(--us-accent) 0%, rgba(37, 99, 235, 0.3) 100%);
+  background: var(--us-accent);
   border-radius: 1px;
   transition: height var(--us-duration-slow) var(--us-easing);
 }
@@ -410,7 +410,7 @@ onUnmounted(() => {
   inset: 0;
   border-radius: 50%;
   background: var(--us-surface);
-  border: 2px solid rgba(37, 99, 235, 0.3);
+  border: 2px solid rgba(26, 47, 251, 0.3);
   transition: transform, box-shadow, background-color, border-color, opacity var(--us-duration-normal) var(--us-easing);
 }
 

@@ -225,7 +225,7 @@ v-for="post of timelinePosts" :key="post.id" class="fb__item stripe-glow"
   top: 0;
   bottom: 0;
   width: 2px;
-  background: rgba(37, 99, 235, 0.15);
+  background: rgba(26, 47, 251, 0.15);
   border-radius: 1px;
   pointer-events: none;
   z-index: 0;
@@ -401,7 +401,7 @@ v-for="post of timelinePosts" :key="post.id" class="fb__item stripe-glow"
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(37, 99, 235, 0.3);
+  background: rgba(26, 47, 251, 0.3);
   transition: background var(--us-duration-normal) var(--us-easing);
 }
 
@@ -550,7 +550,7 @@ v-for="post of timelinePosts" :key="post.id" class="fb__item stripe-glow"
   top: -28px;
   width: 2px;
   height: 28px;
-  background: rgba(37, 99, 235, 0.15);
+  background: rgba(26, 47, 251, 0.15);
   pointer-events: none;
 }
 

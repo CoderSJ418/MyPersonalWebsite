@@ -1,7 +1,7 @@
 <template>
   <div
     data-lab-preview
-    class="relative min-h-64 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-6"
+    class="relative min-h-64 overflow-hidden rounded-xl border border-slate-200 bg-off-white p-4 sm:p-6"
   >
     <div
       v-if="runtimeError"

@@ -15,9 +15,26 @@ export default {
     },
     extend: {
       colors: {
-        /* ============================================
-           Aurora Bento 配色系统 v3.0
-           ============================================ */
+        /* 复刻版全站色（与 unified-system.css --color-* 同值） */
+        'off-white': '#f0f1fa',
+        'dark-white': '#e4e6ef',
+        'grey-blue': '#2b2e3a',
+        /* blue accent 对齐复刻版纯蓝 #1a2ffb / 深蓝 #071bdf / 页眉蓝 #0016ec；
+           其余 blue 阶保留 Tailwind 原值供内容图使用 */
+        blue: {
+          50: '#eef0fe',
+          100: '#dfe3fd',
+          200: '#c3cbfa',
+          500: '#1a2ffb',
+          600: '#1a2ffb',
+          700: '#071bdf',
+          800: '#0016ec',
+          900: '#071bdf',
+        },
+        /* slate-950 对齐纯黑底（Lab/隧道）；其余 slate 阶保留原值 */
+        slate: {
+          950: '#000000',
+        },
 
         /* Aurora 主色系 - Cyan */
         aurora: {
@@ -64,21 +81,21 @@ export default {
 
         /* Bento 背景色 - 深色 */
         dark: {
-          DEFAULT: '#0D0D0D',
-          primary: '#0D0D0D',
-          secondary: '#1A1A1A',
-          tertiary: '#262626',
-          elevated: '#333333',
-          card: '#1F1F1F',
+          DEFAULT: '#000000',
+          primary: '#000000',
+          secondary: '#2b2e3a',
+          tertiary: '#2b2e3a',
+          elevated: '#2b2e3a',
+          card: '#000000',
         },
 
         /* Bento 背景色 - 亮色 */
         light: {
-          DEFAULT: '#FFFFFF',
-          primary: '#FFFFFF',
-          secondary: '#F5F5F5',
-          tertiary: '#EBEBEB',
-          elevated: '#FAFAFA',
+          DEFAULT: '#f0f1fa',
+          primary: '#f0f1fa',
+          secondary: '#FFFFFF',
+          tertiary: '#e4e6ef',
+          elevated: '#FFFFFF',
           card: '#FFFFFF',
         },
 
@@ -116,9 +133,9 @@ export default {
           dark: '#DC2626',
         },
         info: {
-          DEFAULT: '#3B82F6',
+          DEFAULT: '#1a2ffb',
           light: '#60A5FA',
-          dark: '#2563EB',
+          dark: '#071bdf',
         },
 
         /* 复古像素风格配色（保留用于特定区域） */
@@ -225,16 +242,7 @@ export default {
       },
 
       backgroundImage: {
-        /* Aurora 渐变 */
-        'aurora-primary': 'linear-gradient(135deg, #0080FF 0%, #FF1493 100%)',
-        'aurora-primary-reverse': 'linear-gradient(135deg, #FF1493 0%, #0080FF 100%)',
-        'aurora-cyan-purple': 'linear-gradient(135deg, #00FFFF 0%, #8B00FF 100%)',
-        'aurora-purple-cyan': 'linear-gradient(135deg, #8B00FF 0%, #00FFFF 100%)',
-        'aurora-flow': 'linear-gradient(135deg, #00FFFF 0%, #0080FF 25%, #8B00FF 50%, #FF1493 75%, #00FFFF 100%)',
-        'aurora-bg': 'linear-gradient(180deg, rgba(0, 255, 255, 0.1) 0%, rgba(139, 0, 255, 0.1) 50%, rgba(255, 20, 147, 0.05) 100%)',
-        'aurora-border': 'linear-gradient(90deg, #00FFFF, #0080FF, #8B00FF, #FF1493)',
-
-        /* 通用渐变 */
+        /* 通用渐变工具（bg-gradient-* 内容图用；全站底色平涂不用） */
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
       },

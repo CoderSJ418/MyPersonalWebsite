@@ -3,9 +3,13 @@
  * CardWallParallax — M4 卡片墙视差视觉层（DOM 版）
  *
  * 两种模式，共用一套视差 composable：
- * - `cover`：封面槽位（首页精选项目用）。真实栅格封面图（webp/png/jpg）时
- *   用 SafeImage；SVG 占位图时用渐变 + 项目名大字占位（`isRealCoverImage`
- *   判定）。视差位移只作用在**内层**元素上，卡片根节点不动。
+ * - `cover`：封面槽位（首页精选项目用，返工第 4 步）。真实栅格封面图
+ *   （webp/png/jpg）时用 SafeImage；SVG 占位图时用项目色平涂 + 项目名
+ *   大字占位（`isRealCoverImage` 判定）。入场遮罩扩张 / 内图缩放 /
+ *   滚动视差 / 悬停景深分层的变换由 `useFeaturedCardMotion` 经 props
+ *   传入（bandStyle=遮罩 clip、innerStyle=前景、backgroundStyle=背景
+ *   层差速）；旧整图刚性平移 + scale(1.08) 已删（原版没有）。
+ *   内层上下过扫描 28px，滚动视差位移时不露边、比例不变无缩放。
  * - `wrap`：整卡 wrapper（/projects 目录页用）。ContentCard 的封面与根节点
  *   都归 ContentCard 自己管、不能改，所以视差作用在外层 wrapper div 上
  *   （整卡微移 6px + 顶部项目色条 + 项目色阴影）；M5 FLIP 在点击时才量
@@ -19,7 +23,6 @@ import { computed, ref, type CSSProperties } from 'vue'
 import SafeImage from '@/components/common/SafeImage.vue'
 import {
   CARD_PARALLAX_MAX_PX,
-  COVER_PARALLAX_MAX_PX,
   cardShadowAlpha,
   isRealCoverImage,
   useCardParallax
@@ -47,39 +50,42 @@ interface Props {
   coverImage?: string
   /** 封面图 alt（默认取标题）。 */
   coverAlt?: string
+  /** cover 遮罩扩张 clip-path（useFeaturedCardMotion.bandClipStyle）。 */
+  bandStyle?: CSSProperties
+  /** cover 前景层变换（入场缩放/视差/悬停景深）。 */
+  innerStyle?: CSSProperties
+  /** cover 背景层变换（与前景差速，深度分层近似）。 */
+  backgroundStyle?: CSSProperties
 }
 
 const props = withDefaults(defineProps<Props>(), {
   mode: 'cover',
   category: '',
   coverImage: '',
-  coverAlt: ''
+  coverAlt: '',
+  bandStyle: undefined,
+  innerStyle: undefined,
+  backgroundStyle: undefined
 })
 
 const colors = computed<ProjectCardColors>(
   () => COLOR_MAP[props.projectId] ?? FALLBACK_CARD_COLORS
 )
 
-/** 真实封面图才走 SafeImage；SVG 占位图走渐变占位。 */
+/** 真实封面图才走 SafeImage；SVG 占位图走项目色平涂占位。 */
 const showRealCover = computed<boolean>(() => isRealCoverImage(props.coverImage))
 
 const placeholderStyle = computed<CSSProperties>(() => ({
-  background: `linear-gradient(135deg, ${colors.value.bg} 0%, rgba(0, 0, 0, 0.28) 100%)`,
+  background: colors.value.bg,
   color: colors.value.text
 }))
 
-/** cover 模式：封面内层视差（上限 10px + scale 防露边）。 */
-const coverParallax = useCardParallax({
-  maxOffset: COVER_PARALLAX_MAX_PX,
-  overscan: true
-})
-/** wrap 模式：整卡视差（上限 6px，不缩放）。 */
+/** wrap 模式：整卡视差（上限 6px，不缩放）。cover 模式变换由 props 传入。 */
 const wrapParallax = useCardParallax({
   maxOffset: CARD_PARALLAX_MAX_PX,
   overscan: false
 })
 
-const bandRef = ref<HTMLElement | null>(null)
 const wrapRef = ref<HTMLElement | null>(null)
 
 const wrapStyle = computed<CSSProperties>(() => ({
@@ -94,17 +100,22 @@ const wrapStyle = computed<CSSProperties>(() => ({
   <!-- ===== cover 模式：封面槽位（纯视觉层，aria-hidden：标题/分类在卡片正文里已有）===== -->
   <div
     v-if="mode === 'cover'"
-    ref="bandRef"
     class="cwp-band h-40 md:h-48"
+    :style="bandStyle"
     :data-project-id="projectId"
     :data-color-bg="colors.bg"
     :data-color-text="colors.text"
     :data-color-shadow="colors.shadow"
     aria-hidden="true"
-    @pointermove="coverParallax.handlePointerMove($event, bandRef)"
-    @pointerleave="coverParallax.handlePointerLeave()"
   >
-    <div class="cwp-band__inner" :style="coverParallax.parallaxStyle.value">
+    <!-- 背景层：项目色平涂 + 装饰环（悬停时与前景差速，深度分层近似） -->
+    <div
+      v-if="!showRealCover"
+      class="cwp-band__bg"
+      :style="{ ...placeholderStyle, ...backgroundStyle }"
+    />
+    <!-- 前景层：真封面图 / 占位大字；上下过扫描防视差露边 -->
+    <div class="cwp-band__inner" :style="innerStyle">
       <SafeImage
         v-if="showRealCover"
         :src="coverImage"
@@ -114,12 +125,7 @@ const wrapStyle = computed<CSSProperties>(() => ({
         height="100%"
         object-fit="cover"
       />
-      <div
-        v-else
-        class="cwp-band__placeholder"
-        :class="{ 'cwp-band__placeholder--parallax': coverParallax.enabled.value }"
-        :style="placeholderStyle"
-      >
+      <div v-else class="cwp-band__placeholder" :style="{ color: colors.text }">
         <span class="cwp-band__ghost">{{ title }}</span>
         <span v-if="category" class="cwp-band__category">{{ category }}</span>
       </div>
@@ -153,9 +159,34 @@ const wrapStyle = computed<CSSProperties>(() => ({
   background: var(--us-bg-subtle);
 }
 
+.cwp-band__bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -28px;
+  bottom: -28px;
+}
+
+/* 装饰细环：取文字色 currentColor，低透明度，不抢标题 */
+.cwp-band__bg::after {
+  content: '';
+  position: absolute;
+  right: -2.5rem;
+  top: 0.5rem;
+  width: 9rem;
+  height: 9rem;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  opacity: 0.25;
+  pointer-events: none;
+}
+
 .cwp-band__inner {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -28px;
+  bottom: -28px;
 }
 
 .cwp-band__inner :deep(.image-wrapper),
@@ -175,22 +206,9 @@ const wrapStyle = computed<CSSProperties>(() => ({
   justify-content: flex-end;
   width: 100%;
   height: 100%;
-  padding: var(--us-space-5) var(--us-space-6);
+  /* 内层上下过扫描 28px：底部内边距补回，保持文字落点与旧版一致 */
+  padding: var(--us-space-5) var(--us-space-6) calc(var(--us-space-5) + 28px);
   overflow: hidden;
-}
-
-/* 装饰细环：取文字色 currentColor，低透明度，不抢标题 */
-.cwp-band__placeholder::after {
-  content: '';
-  position: absolute;
-  right: -2.5rem;
-  top: -2.5rem;
-  width: 9rem;
-  height: 9rem;
-  border: 1px solid currentColor;
-  border-radius: 9999px;
-  opacity: 0.25;
-  pointer-events: none;
 }
 
 .cwp-band__ghost {
@@ -210,19 +228,6 @@ const wrapStyle = computed<CSSProperties>(() => ({
   font-weight: 600;
   letter-spacing: 0.04em;
   opacity: 0.85;
-}
-
-/*
- * 视差 overscan 反缩放：内层带 scale(1.08) 防露边（useCardParallax.ts
- * parallaxStyle，overscan: true），会把占位大字向两侧推出带外约 7px，
- * 首尾字被 .cwp-band 的 overflow: hidden 裁掉（实测 ghost 866px > 带宽
- * 850px，左缘 -7px）。只在视差启用时反缩放 1/1.08，让文字回到内边距内；
- * 视差关闭（触屏/减少动态）时内层无 transform，不反缩放。
- * 反缩放以文字自身中心为原点（文字块中心 ≈ 带中心），不改变其位置。
- */
-.cwp-band__placeholder--parallax .cwp-band__ghost,
-.cwp-band__placeholder--parallax .cwp-band__category {
-  transform: scale(0.92592593);
 }
 
 /* ===== wrap 模式 ===== */

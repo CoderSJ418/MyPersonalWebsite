@@ -53,10 +53,13 @@ import EndOfPageTurn from '@/components/ui/EndOfPageTurn.vue'
 import { usePreloader } from '@/composables/usePreloader'
 import { useRouteWipe } from '@/composables/useRouteWipe'
 import { installCardZoom } from '@/composables/useCardZoom'
+import { usePageBackground } from '@/composables/usePageBackground'
 
 const router = useRouter()
 const { phase: wipePhase, durationMs: wipeDurationMs } = useRouteWipe(router)
 installCardZoom(router)
+// 全站底色类（is-white/black/blue-bg）随滚动/路由同步，翻页眉与指示条。
+usePageBackground()
 const {
   shouldShow: showPreloader,
   progress: preloaderProgress,
@@ -85,8 +88,8 @@ onUnmounted(() => clearTimeout(scrollProgressTimer))
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
-  background: #fff;
-  color: #0f172a;
+  background: var(--color-off-white);
+  color: var(--color-black);
 }
 
 .route-fade-enter-active,

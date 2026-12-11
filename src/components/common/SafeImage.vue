@@ -185,9 +185,9 @@ const retry = () => {
   padding: var(--us-space-2) var(--us-space-4);
   font-size: var(--text-xs);
   font-weight: 500;
-  color: var(--us-accent, #2563EB);
-  background: var(--us-accent-subtle, rgba(37, 99, 235, 0.08));
-  border: 1px solid var(--us-accent-border, rgba(37, 99, 235, 0.2));
+  color: var(--us-accent, #1a2ffb);
+  background: var(--us-accent-subtle, rgba(26, 47, 251, 0.08));
+  border: 1px solid var(--us-accent-border, rgba(26, 47, 251, 0.2));
   border-radius: var(--radius-md, 0.375rem);
   transition:
     background var(--us-duration-fast, 0.15s) var(--us-easing, ease),
@@ -198,8 +198,8 @@ const retry = () => {
 }
 
 .image-fallback__retry:hover {
-  background: var(--us-accent-border, rgba(37, 99, 235, 0.15));
-  border-color: var(--us-accent, #2563EB);
+  background: var(--us-accent-border, rgba(26, 47, 251, 0.15));
+  border-color: var(--us-accent, #1a2ffb);
   transform: translateY(-1px);
   box-shadow: var(--us-depth-2-hover);
 }
@@ -210,7 +210,7 @@ const retry = () => {
 }
 
 .image-fallback__retry:focus-visible {
-  outline: 2px solid var(--us-accent, #2563EB);
+  outline: 2px solid var(--us-accent, #1a2ffb);
   outline-offset: 2px;
 }
 

@@ -12,16 +12,17 @@
  *   布朗抖动；4 克隆；胸前卡片 astronautDropRatio ≥ 0.95 可见。
  * - 镜头：GoalTunnels.updateRatios（L25213–25224）动态 FOV 重算；
  *   CameraControls.update（L23576–23604）dollyZoom + 视口偏移 + 鼠标视差。
- * - 文案：GoalSection.update（L25313–25501）goal 文案在 blackFrameIn
- *   完成时 visibility:hidden；HomeGoalSectionTunnelTitle.update
- *   （L25238–25306）隧道标题 scale 1→12 + 淡出。
+ * - 2026-12-11 用户要求删除宇航员段与隧道段的全部自编叙事文案及其
+ *   专属逻辑，不放替代文案；blackTitle 等段名只是动画时间轴分段，
+ *   与文案无关，保留。
  *
  * 与复刻版不同的站内适配（见 IMPL-LOG §4）：
  * - 不搬 ScrollManager 接管（交接单 §8.2 已定）：ranges 用原生滚动实现，
  *   offsetY = vh − sectionRect.top；跑道为 4200vh 的 DOM 高度。
- * - 复刻版的 DOM 帧（#home-goal-image-in/out）本站没有：帧高取虚拟值
- *   0.5vh（用于 FOV 公式与像素换算），相机视口偏移的帧居中分量取 0
- *   （帧视为视口居中），只保留出场推出分量 extraCameraViewportOffsetY。
+ * - DOM 帧（#home-goal-image-in/out 等价占位，AstronautFall.vue 内按
+ *   复刻版 grid 几何排布）：帧高/帧位由真实量测驱动 ranges 像素换算、
+ *   FOV 公式与窗口遮罩（第 2 步，见 goalTunnel.ts computeGoalFrameState）；
+ *   量测不可用时用 computeGoalFrameGeometry 的同公式几何兜底。
  * - fixed 舞台的进/出淡入淡出（stageOpacityForRect）保留：复刻版没有
  *   fixed 舞台，纯复刻机制在页底盖不住页脚；舞台淡入淡出只负责页边
  *   让位，宇航员自身的显隐改由 showRatio / 克隆可见性 / 视口偏移负责。
@@ -55,6 +56,10 @@ export const smoothstep = (edge0: number, edge1: number, value: number): number 
 export const linearStep = (edge0: number, edge1: number, value: number): number =>
   clamp01((value - edge0) / (edge1 - edge0))
 
+/** 复刻版 math.cUnMix(e,t,r) = clamp((r-e)/(t-e),0,1)（可反向区间）。 */
+export const cUnMix = (from: number, to: number, value: number): number =>
+  to === from ? 0 : clamp01((value - from) / (to - from))
+
 export const ease = {
   cubicIn: (t: number): number => t * t * t,
   cubicOut: (t: number): number => {
@@ -67,6 +72,8 @@ export const ease = {
   },
   quartIn: (t: number): number => t * t * t * t,
   sineOut: (t: number): number => Math.sin((t * Math.PI) / 2),
+  sineIn: (t: number): number => 1 - Math.cos((t * Math.PI) / 2),
+  expoIn: (t: number): number => (t === 0 ? 0 : Math.pow(1024, t - 1)),
   sineInOut: (t: number): number => 0.5 * (1 - Math.cos(Math.PI * t)),
   backInOut: (t: number): number => {
     const c = 2.5949095
@@ -106,19 +113,6 @@ export const stageOpacityForRect = (
   return opacity < 0.1 ? 0 : opacity
 }
 
-/**
- * 文案淡入窗口（P4-I1：与舞台解耦，防隧道→宇航员边界两段文案重叠）：
- * 宇航员文案在段顶进入视口后半屏内淡入——段顶 ≤ 0.5vh 时 1，≥ 0.75vh
- * 时 0；与隧道文案的淡出窗口在隧道底 = 宇航员顶（0 间隙）处衔接。
- */
-export const astronautCopyOpacityForRect = (
-  rectTop: number,
-  viewportHeight: number
-): number => {
-  if (viewportHeight <= 0) return 0
-  return clamp01((viewportHeight * 0.75 - rectTop) / (viewportHeight * 0.25))
-}
-
 // ---------------------------------------------------------------------------
 // 9 段 ranges（G1/G2）
 // ---------------------------------------------------------------------------
@@ -155,12 +149,81 @@ export const GOAL_TOTAL_WEIGHT = GOAL_WEIGHTED_SEGMENTS.reduce(
 )
 /** 复刻版 goal 段跑道：padding-bottom 4200vh，约 44 个视口高。 */
 export const GOAL_RUNWAY_VH = 4200
-/** 虚拟帧高（复刻版 #home-goal-image-in/out 的站内替代值，见文件头）。 */
-export const GOAL_FRAME_HEIGHT_VH = 0.5
 /** 窄屏判定阈值（宽高比）：低于它即竖屏手机，相机拉远用。 */
 export const NARROW_SCREEN_ASPECT = 0.7
 /** 窄屏宇航员缩放：0.75，配合拉远的相机让模型不贴满左右边。 */
 export const NARROW_ASTRONAUT_SCALE = 0.75
+
+/** DOM 帧矩形（CSS px；left/top 相对段左上角，top 为段内偏移）。 */
+export interface GoalFrameRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export interface GoalFrameGeometry {
+  /** 入帧屏幕孔（#home-goal-image-in）。 */
+  inScreen: GoalFrameRect
+  /** 入帧设备图矩形（#home-goal-image-in-inner，tablet.png 1496×1080）。 */
+  inInner: GoalFrameRect
+  /** 出帧屏幕孔（#home-goal-image-out）。 */
+  outScreen: GoalFrameRect
+  /** 出帧设备图矩形（#home-goal-image-out-inner，desktop.png 2000×1537）。 */
+  outInner: GoalFrameRect
+}
+
+/**
+ * 复刻版 DOM 帧 grid 几何（port CSS，清单 §3.1）：12 列、grid-gap 2vw、
+ * padding-x max(6vw,60px)；入帧 outer grid 1/7、inner 宽 100%+gap、
+ * 高宽比 1080/1496、屏幕孔 inset left 3.9%/top 5.4%/92.5%×89.5%；
+ * 出帧 outer grid 2/12、inner 宽 100%+2gap 且 left −gap、高宽比
+ * 1537/2000、孔 inset 2.2%/2.8%/95.7%×70.2%。出帧在文档流中排在
+ * 入帧之后（top = 入帧 inner 高）。移动（≤812px）：6 列、gap 4vw、
+ * padding-x 25px、outer 1/span 6（满宽）、inner 宽 100%/left 0。
+ * AstronautFall.vue 的占位 DOM 用同一组 CSS，运行时以量测矩形为准，
+ * 本函数是量测不可用（单测/首帧）时的同公式兜底与纯函数测试对象。
+ */
+export const computeGoalFrameGeometry = (viewportWidth: number): GoalFrameGeometry => {
+  const vw = Math.max(1, viewportWidth)
+  const mobile = vw <= 812
+  const pad = mobile ? 25 : Math.max(0.06 * vw, 60)
+  const gap = (mobile ? 0.04 : 0.02) * vw
+  const cols = mobile ? 6 : 12
+  const col = (vw - pad * 2 - gap * (cols - 1)) / cols
+  const span = (n: number): number => n * col + (n - 1) * gap
+
+  const inOuterLeft = pad
+  const inOuterWidth = span(6)
+  const inInnerWidth = mobile ? inOuterWidth : inOuterWidth + gap
+  const inInnerHeight = (inInnerWidth * 1080) / 1496
+  const inInner: GoalFrameRect = { left: inOuterLeft, top: 0, width: inInnerWidth, height: inInnerHeight }
+  const inScreen: GoalFrameRect = {
+    left: inInner.left + 0.039 * inInnerWidth,
+    top: inInner.top + 0.054 * inInnerHeight,
+    width: 0.925 * inInnerWidth,
+    height: 0.895 * inInnerHeight
+  }
+
+  const outOuterTop = inInnerHeight
+  const outOuterLeft = mobile ? pad : pad + span(1) + gap
+  const outOuterWidth = mobile ? span(6) : span(10)
+  const outInnerWidth = mobile ? outOuterWidth : outOuterWidth + gap * 2
+  const outInnerHeight = (outInnerWidth * 1537) / 2000
+  const outInner: GoalFrameRect = {
+    left: mobile ? outOuterLeft : outOuterLeft - gap,
+    top: outOuterTop,
+    width: outInnerWidth,
+    height: outInnerHeight
+  }
+  const outScreen: GoalFrameRect = {
+    left: outInner.left + 0.022 * outInnerWidth,
+    top: outInner.top + 0.028 * outInnerHeight,
+    width: 0.957 * outInnerWidth,
+    height: 0.702 * outInnerHeight
+  }
+  return { inScreen, inInner, outScreen, outInner }
+}
 
 export interface GoalRangeItem {
   id: GoalSegmentId
@@ -173,25 +236,41 @@ export interface GoalRanges {
   total: number
   items: Record<GoalSegmentId, GoalRangeItem>
   viewportHeight: number
+  /** 入/出帧屏幕孔真实高（px），FOV 公式与窗口遮罩共用。 */
+  frameInHeight: number
+  frameOutHeight: number
 }
 
 /**
- * 9 段 ranges 的像素换算（复刻版 GoalSectionRanges.resize 的站内版）：
- * baseY = 段顶 − vh；blackFrameShow = (vh + 帧高)/2；astronautDrop =
- * (vh + 帧高)/2 + vh；权重段合计 c = 段高 − 帧高/2…按公式 c = 段高 + vh
- * − (vh+帧高)/2 − (vh+帧高)/2 = 段高 − 帧高；astronautWait = 段底之
- * 下的内容高度（页脚高）。offsetY = scrollY − baseY = vh − rect.top。
+ * 9 段 ranges 的像素换算（复刻版 GoalSectionRanges.resize 原式）：
+ * baseY = imgIn.top − vh（offsetY = scrollY − baseY）；
+ * c = goal.bottom − baseY − (vh+imgIn.h)/2 − (vh+imgOut.h)/2，
+ * 其中 goal.bottom − baseY = sectionHeight − inTopOffset + vh，
+ * inTopOffset = imgIn 屏幕孔顶相对段顶的偏移；
+ * blackFrameShow = (vh+imgIn.h)/2；astronautDrop = (vh+imgOut.h)/2+vh；
+ * 权重段 pixelCount = c×weight/22.5；astronautWait = 段底之下内容高
+ * （复刻版 footer.bottom − goal.bottom）。
+ * 站内适配（2026-12-11 线上对照校准）：本站页脚远矮于复刻版，
+ * 原式总长比可滚动 offsetY 上限多 2vh，掉落/贴纸/wait 段永远
+ * 走不完（% 顶 95–96、LED 卡与贴纸不可见）。故权重段合计
+ * c 减 2vh，使时间轴恰在页底走完（% 100、白条压缩退出完整
+ * 呈现）；段间比例不变。
  */
 export const computeGoalRanges = (
   sectionHeight: number,
   viewportHeight: number,
-  belowHeight: number
+  belowHeight: number,
+  frame: { inHeight: number; outHeight: number; inTopOffset: number }
 ): GoalRanges => {
   const vh = Math.max(0, viewportHeight)
-  const frameHeight = GOAL_FRAME_HEIGHT_VH * vh
-  const blackFrameShow = ((vh + frameHeight) * 0.5)
-  const astronautDropCount = ((vh + frameHeight) * 0.5) + vh
-  const weightedTotal = Math.max(0, sectionHeight - frameHeight)
+  const inHeight = Math.max(0, frame.inHeight)
+  const outHeight = Math.max(0, frame.outHeight)
+  const blackFrameShow = (vh + inHeight) * 0.5
+  const astronautDropCount = (vh + outHeight) * 0.5 + vh
+  const weightedTotal = Math.max(
+    0,
+    sectionHeight - frame.inTopOffset + vh - blackFrameShow - (vh + outHeight) * 0.5 - 2 * vh
+  )
   const astronautWait = Math.max(0, belowHeight)
   const items = {} as Record<GoalSegmentId, GoalRangeItem>
   let cursor = 0
@@ -205,7 +284,7 @@ export const computeGoalRanges = (
   }
   push('astronautDrop', astronautDropCount)
   push('astronautWait', astronautWait)
-  return { total: cursor, items, viewportHeight: vh }
+  return { total: cursor, items, viewportHeight: vh, frameInHeight: inHeight, frameOutHeight: outHeight }
 }
 
 /** 单段或跨段 ratio（复刻版 GoalSectionRanges.getRange().ratio）。 */
@@ -337,66 +416,23 @@ export const goalBackgroundColor = (ratios: GoalRatios): string => {
   return '#000000'
 }
 
+/**
+ * 舞台黑色覆盖率 0..1（页眉翻色与 % 读数配色用）：入框窗口段舞台
+ * 底虽恒黑，但 frameBg 遮罩把框外画成 offWhite，画面以浅底为主，
+ * 覆盖率即钻框进度 blackFrameInRatio（0=平板窗口、1=钻框完成
+ * 全黑）；白隧道（掉落完成前）为 0；其余（黑标题/黑隧道/掉落/
+ * wait）为 1。usePageBackground 以 STAGE_BLACK_RATIO_THRESHOLD
+ * （0.25，实帧标定）为界：低于它页眉黑字，达到它翻白字。
+ */
+export const goalStageBlackRatio = (ratios: GoalRatios): number => {
+  if (ratios.blackFrameInRatio < 1) return ratios.blackFrameInRatio
+  if (ratios.isWhiteTunnelActive && ratios.astronautDropRatio < 1) return 0
+  return 1
+}
+
 /** % 读数（G14 有意偏差：复刻版无，个人站保留）：9 段总进度。 */
 export const goalReadout = (ranges: GoalRanges, offsetY: number): number =>
   Math.round(saturate(ranges.total > 0 ? offsetY / ranges.total : 0) * 100)
-
-// ---------------------------------------------------------------------------
-// 文案（G12/G13）
-// ---------------------------------------------------------------------------
-
-/** goal 文案可见：blackFrameIn 完成（E=1）即隐藏；掉落完成也隐藏。 */
-export const goalCopyVisible = (ratios: GoalRatios): boolean =>
-  ratios.blackFrameInRatio < 1 && ratios.astronautDropRatio < 1
-
-/**
- * goal 文案变换原点（容器百分比）：文案块（左上 max-w-2xl，桌面
- * 1440×900 下约 x 40–712、y 40–245）中心约在容器 26% / 16% 处。
- * 缩放/旋转必须绕这个锚点做——绕容器中心（默认 50% / 50%）会把
- * 左上角文案甩出画外（2026-12-11 独立验证：%3 时标题 y=−224、
- * %5 时 y=−561，opacity=1 却不可读）。
- */
-export const GOAL_COPY_ORIGIN = { x: 26, y: 16 } as const
-export const GOAL_COPY_TRANSFORM_ORIGIN = `${GOAL_COPY_ORIGIN.x}% ${GOAL_COPY_ORIGIN.y}%`
-
-/**
- * goal 文案帧内缩放/旋转/平移（复刻版 GoalSection.update）：
- * scale = mix(1, G/min(帧边), E)，rotate = E×0.4，且变换带平移
- * 锚点——复刻版 `translate3d(N, he+le) scale(p) rotate(f)
- * translate3d(-N+gE, -he+vE)`（transformOrigin 0 0）把文案绕
- * 视口/帧中心缩放进平板帧位置，E=1 时才 visibility:hidden，
- * 全程保持可见。本站无 DOM 帧，锚点取文案块中心
- * （GOAL_COPY_ORIGIN），平移随 E 把锚点送到视口中心
- * （translate 单位为容器百分比：终值 50−26=24 / 50−16=34），
- * 绕锚点缩放/旋转，文案在 blackFrameIn 全程留在画内。
- * 复刻版帧 #home-goal-image-in 在 1440×900 下约 685×478px，
- * G=1698，scale 公式终值约 3.55；本站无帧画面里 3.55 倍读作
- * 文字炸开，故终值收敛为 2.0（有意收敛，见日志），旋转
- * 0.4rad 按复刻版保留。E=1 时文案由 goalCopyVisible 隐藏。
- */
-export const goalCopyTransform = (
-  blackFrameInRatio: number
-): { scale: number; rotate: number; translateX: number; translateY: number } => {
-  const e = saturate(blackFrameInRatio)
-  return {
-    scale: mix(1, 2.0, e),
-    rotate: e * 0.4,
-    translateX: mix(0, 50 - GOAL_COPY_ORIGIN.x, e),
-    translateY: mix(0, 50 - GOAL_COPY_ORIGIN.y, e)
-  }
-}
-
-/** 隧道标题（复刻版 HomeGoalSectionTunnelTitle.update）：仅 blackTitle 段内可见。 */
-export const tunnelTitleTransform = (
-  blackTitleRatio: number
-): { ratio: number; visible: boolean; scale: number; opacity: number; spread: number } => {
-  const r = fit(blackTitleRatio, 0.25, 1, 0, 1)
-  const scale =
-    fit(r, 0.5, 1, 1, 12, ease.cubicIn) * fit(r, 0, 0.15, 0.85, 1, ease.cubicOut)
-  const opacity = fit(r, 0.9, 1, 1, 0) * fit(r, 0, 0.05, 0, 1)
-  const spread = fit(r, 0.4, 0.6, 0, 1, ease.cubicInOut)
-  return { ratio: r, visible: r > 0 && r < 1, scale, opacity, spread }
-}
 
 // ---------------------------------------------------------------------------
 // 1D 噪声 / 布朗抖动 / 二阶弹簧（复刻版 Simple1DNoise / BrownianMotion /

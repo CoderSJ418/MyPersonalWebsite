@@ -86,11 +86,7 @@
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(var(--stripe-border-angle, 135deg),
-      var(--stripe-color-1, rgba(99, 102, 241, 0.4)),
-      var(--stripe-color-2, rgba(6, 182, 212, 0.3)),
-      var(--stripe-color-3, rgba(139, 92, 246, 0.4)),
-      var(--stripe-color-1, rgba(99, 102, 241, 0.4)));
+  background: rgba(0, 0, 0, 0.12);
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
@@ -107,7 +103,6 @@
 
 /* Animated rotating border — smoother 6s rotation */
 .stripe-border--animated::before {
-  animation: stripe-border-rotate 6s linear infinite;
   opacity: 0.7;
 }
 
@@ -152,29 +147,8 @@
    v2.0: Slower, more subtle animation (8s instead of 6s).
    */
 .stripe-text-gradient {
-  background: linear-gradient(135deg,
-      var(--us-accent) 0%,
-      #06b6d4 25%,
-      #8b5cf6 50%,
-      var(--us-accent) 75%,
-      #06b6d4 100%);
-  background-size: 200% 200%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: stripe-gradient-shift 8s ease infinite;
-}
-
-@keyframes stripe-gradient-shift {
-
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-
-  50% {
-    background-position: 100% 50%;
-  }
+  /* 平涂复刻版蓝（无渐变文字） */
+  color: var(--color-blue);
 }
 
 /* ============================================
@@ -194,8 +168,8 @@
   border-color: var(--us-accent-border) !important;
   transform: translateY(var(--stripe-lift-sm));
   box-shadow:
-    0 0 20px -5px rgba(99, 102, 241, 0.2),
-    0 0 60px -15px rgba(99, 102, 241, 0.1);
+    0 0 20px -5px rgba(26, 47, 251, 0.2),
+    0 0 60px -15px rgba(26, 47, 251, 0.1);
 }
 
 /* Press state — quick settle back */
@@ -209,8 +183,8 @@
   outline: 2px solid var(--us-accent);
   outline-offset: 2px;
   box-shadow:
-    0 0 0 4px rgba(99, 102, 241, 0.15),
-    0 0 20px -5px rgba(99, 102, 241, 0.2);
+    0 0 0 4px rgba(26, 47, 251, 0.15),
+    0 0 20px -5px rgba(26, 47, 251, 0.2);
 }
 
 /* ============================================
@@ -242,74 +216,19 @@
   opacity: 1;
 }
 
-/* Projects section — indigo/violet theme */
-.stripe-section--projects::before {
-  background: radial-gradient(ellipse 80% 50% at 50% 0%,
-      rgba(99, 102, 241, 0.04) 0%,
-      transparent 70%);
-}
-
-/* Blog section — cyan/teal theme */
-.stripe-section--blog::before {
-  background: radial-gradient(ellipse 80% 50% at 50% 0%,
-      rgba(6, 182, 212, 0.04) 0%,
-      transparent 70%);
-}
-
-/* About section — violet/purple theme */
-.stripe-section--about::before {
-  background: radial-gradient(ellipse 80% 50% at 50% 100%,
-      rgba(139, 92, 246, 0.04) 0%,
-      transparent 70%);
-}
+/* 段主题渐变已退役：全站底色平涂（offWhite/黑/蓝/白），段不自带渐变罩 */
 
 /* ============================================
-   6. GRADIENT DIVIDERS — Between sections
+   6. DIVIDERS — Between sections
    ============================================
    Usage: Add .stripe-divider between sections.
    v2.0: Subtle pulse animation for living feel.
    */
 .stripe-divider {
   height: 1px;
-  background: linear-gradient(90deg,
-      transparent 0%,
-      rgba(99, 102, 241, 0.15) 20%,
-      rgba(6, 182, 212, 0.25) 50%,
-      rgba(139, 92, 246, 0.15) 80%,
-      transparent 100%);
+  background: rgba(0, 0, 0, 0.12);
   margin: 0 auto;
   max-width: 600px;
-  position: relative;
-  overflow: hidden;
-}
-
-/* Subtle shimmer along the divider */
-.stripe-divider::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.3) 50%,
-      transparent 100%);
-  animation: stripe-divider-shimmer 4s ease-in-out infinite;
-}
-
-@keyframes stripe-divider-shimmer {
-  0% {
-    left: -100%;
-  }
-
-  50% {
-    left: 150%;
-  }
-
-  100% {
-    left: 150%;
-  }
 }
 
 /* ============================================
@@ -318,10 +237,7 @@
    Usage: Add .stripe-timeline to the timeline container.
    */
 .stripe-timeline::before {
-  background: linear-gradient(180deg,
-      rgba(99, 102, 241, 0.1) 0%,
-      rgba(6, 182, 212, 0.3) 50%,
-      rgba(139, 92, 246, 0.1) 100%) !important;
+  background: var(--color-blue) !important;
   width: 2px !important;
 }
 
@@ -335,7 +251,7 @@
   position: absolute;
   inset: -3px;
   border-radius: 50%;
-  background: rgba(99, 102, 241, 0.3);
+  background: rgba(26, 47, 251, 0.3);
   filter: blur(4px);
   opacity: 0;
   transition:
@@ -367,7 +283,7 @@
   color: var(--us-accent) !important;
   border-color: var(--us-accent-border) !important;
   background: var(--us-accent-subtle) !important;
-  box-shadow: 0 0 12px -2px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 0 12px -2px rgba(26, 47, 251, 0.25);
   transform: translateY(-1px) scale(1.03);
 }
 
@@ -453,209 +369,30 @@
   outline-offset: 2px;
 }
 
-/* Button shimmer sweep */
-.stripe-btn::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.1) 50%,
-      transparent 100%);
-  transition: none;
-  pointer-events: none;
-}
-
-.stripe-btn:hover::after {
-  animation: stripe-btn-sweep 0.6s var(--stripe-ease-settle);
-}
-
-@keyframes stripe-btn-sweep {
-  0% {
-    left: -100%;
-  }
-
-  100% {
-    left: 100%;
-  }
-}
 
 /* ============================================
-   11. SECTION GRADIENT ORBS — Animated floating light blobs
-   ============================================
-   Each section gets colored blurred circles that float
-   behind the content, creating Stripe's signature
-   "alive" background effect.
-   Usage: Add .stripe-orbs to any section element.
-   Add .stripe-orbs--indigo, .stripe-orbs--cyan, etc.
-   for section-specific color themes.
+   11. 光斑/光晕机制已退役（复刻版无渐变底、无噪点、无暗角）：
+   类名保留兼容模板，渲染为空。
    ============================================ */
 .stripe-orbs {
   position: relative;
-  /* overflow: clip 而非 hidden：视觉裁剪相同（光斑 ::before/::after
-     照样被裁），但不产生滚动容器——第一轮探针 arm H 已证实它能根除
-     点击时滚动分流到 section 的问题。clip 不建立滚动容器，程序化
-     滚动该元素也不再可能（本站无此用法）。 */
   overflow: clip;
 }
 
 .stripe-orbs::before,
-.stripe-orbs::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(40px);
-  opacity: 0.4;
-  pointer-events: none;
-  z-index: 0;
-  will-change: transform;
+.stripe-orbs::after,
+.stripe-orb-extra,
+.stripe-light-patch,
+.spotlight-enabled::before {
+  display: none !important;
 }
 
-/* ── Primary Orb ── */
-.stripe-orbs::before {
-  width: 600px;
-  height: 600px;
-  top: -200px;
-  left: -100px;
-  animation: orb-float-1 20s ease-in-out infinite;
-}
-
-/* ── Secondary Orb ── */
-.stripe-orbs::after {
-  width: 500px;
-  height: 500px;
-  bottom: -200px;
-  right: -100px;
-  animation: orb-float-2 25s ease-in-out infinite;
-}
-
-/* ── Color Themes ── */
-.stripe-orbs--indigo::before {
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.5) 0%, transparent 70%);
-}
-.stripe-orbs--indigo::after {
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.4) 0%, transparent 70%);
-}
-
-.stripe-orbs--cyan::before {
-  background: radial-gradient(circle, rgba(6, 182, 212, 0.5) 0%, transparent 70%);
-}
-.stripe-orbs--cyan::after {
-  background: radial-gradient(circle, rgba(6, 182, 212, 0.4) 0%, transparent 70%);
-}
-
-.stripe-orbs--violet::before {
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.5) 0%, transparent 70%);
-}
-.stripe-orbs--violet::after {
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.4) 0%, transparent 70%);
-}
-
-.stripe-orbs--blue::before {
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.5) 0%, transparent 70%);
-}
-.stripe-orbs--blue::after {
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.4) 0%, transparent 70%);
-}
-
-/* ── Third Orb (via inner element) ── */
-.stripe-orb-extra {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(40px);
-  opacity: 0.35;
-  pointer-events: none;
-  z-index: 0;
-  width: 400px;
-  height: 400px;
-  will-change: transform;
-  animation: orb-float-3 30s ease-in-out infinite;
-}
-
-.stripe-orb-extra--indigo {
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.5) 0%, transparent 70%);
-}
-.stripe-orb-extra--cyan {
-  background: radial-gradient(circle, rgba(6, 182, 212, 0.5) 0%, transparent 70%);
-}
-.stripe-orb-extra--violet {
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.5) 0%, transparent 70%);
-}
-
-/* ── Orb Float Animations ── */
-@keyframes orb-float-1 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  25% { transform: translate(100px, 50px) scale(1.1); }
-  50% { transform: translate(50px, 100px) scale(0.9); }
-  75% { transform: translate(-30px, 60px) scale(1.05); }
-}
-
-@keyframes orb-float-2 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  25% { transform: translate(-80px, -40px) scale(1.15); }
-  50% { transform: translate(-40px, -80px) scale(0.85); }
-  75% { transform: translate(60px, -30px) scale(1.1); }
-}
-
-@keyframes orb-float-3 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(60px, -80px) scale(1.2); }
-  66% { transform: translate(-60px, 40px) scale(0.8); }
-}
-
-/* ============================================
-   12. GLOBAL LIGHT PATCH — Mouse-following section light
-   ============================================
-   A large soft radial gradient that follows the cursor
-   at the section level, creating Stripe's signature
-   "light follows your attention" effect.
-   ============================================ */
-.stripe-light-patch {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0;
-  transition: opacity 0.5s ease;
-  background: radial-gradient(
-    800px circle at var(--global-light-x, 50%) var(--global-light-y, 50%),
-    rgba(99, 102, 241, 0.06) 0%,
-    transparent 100%
-  );
-}
-
-.stripe-light-patch.is-active {
-  opacity: 1;
-}
-
-/* ── Card Spotlight — mouse-following radial glow ── */
-/* JS sets --mouse-x / --mouse-y / --spotlight-opacity on the card element */
-/* Card must have: position:relative + overflow:hidden + spotlight-enabled class */
 .spotlight-enabled {
   position: relative;
   overflow: hidden;
 }
 
-.spotlight-enabled::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    var(--spotlight-radius, 600px) circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    rgba(var(--spotlight-color, 99, 102, 241), 0.08),
-    transparent 40%
-  );
-  opacity: var(--spotlight-opacity, 0);
-  transition: opacity 200ms ease;
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* ── Rotating Gradient Border — conic-gradient + @property ── */
+/* ── Card border (flat) — conic-gradient + @property ── */
 .stripe-card {
   position: relative;
   border-radius: var(--radius-xl);
@@ -669,12 +406,7 @@
   inset: -1px;
   border-radius: inherit;
   padding: 1px;
-  background: conic-gradient(
-    from var(--border-angle, 0deg),
-    transparent 0%,
-    rgba(var(--spotlight-color, 99, 102, 241), 0.3) 10%,
-    transparent 20%
-  );
+  background: rgba(0, 0, 0, 0.12);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -692,7 +424,6 @@
 
 .stripe-card:hover::after {
   opacity: 1;
-  animation: rotate-border 3s linear infinite;
 }
 
 @keyframes rotate-border {
@@ -705,7 +436,7 @@
 .stripe-border--indigo { --spotlight-color: 99, 102, 241; }
 .stripe-border--cyan { --spotlight-color: 6, 182, 212; }
 .stripe-border--violet { --spotlight-color: 139, 92, 246; }
-.stripe-border--blue { --spotlight-color: 37, 99, 235; }
+.stripe-border--blue { --spotlight-color: 26, 47, 251; }
 
 /* ── Reduced Motion — all stripe effects disabled ── */
 @media (prefers-reduced-motion: reduce) {

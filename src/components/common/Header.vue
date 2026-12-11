@@ -309,46 +309,23 @@ onUnmounted(() => {
 
 <style scoped>
 /* ============================================
-   Header — Single Light Visual System
+   Header — 透明页眉 + 底色类翻色（复刻版）
    ============================================ */
 
-/* 导航栏 — light glass surface */
+/* 页眉透明、黑字（复刻版 #header）；黑/蓝底时经 html 底色类翻白字，
+   transition color .25s（复刻版原值）。无毛玻璃、无渐变底线。
+   翻色规则在 design-system.css 全局层（scoped :global 会丢后段选择器）。 */
 .header {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: var(--z-header);
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.9);
-  transition: background 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  background: transparent;
+  color: var(--color-black);
+  transition: color 0.25s ease;
 }
 
-.header--scrolled {
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 1px 0 rgba(226, 232, 240, 0.9), 0 8px 24px rgba(15, 23, 42, 0.08);
-  border-bottom-color: transparent;
-}
-
-/* Gradient bottom line via ::after — avoids border-image browser inconsistencies */
-.header--scrolled::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg,
-      transparent 0%,
-      rgba(37, 99, 235, 0.2) 20%,
-      rgba(37, 99, 235, 0.55) 50%,
-      rgba(37, 99, 235, 0.2) 80%,
-      transparent 100%);
-}
 
 .header__content {
   display: flex;
@@ -373,10 +350,7 @@ onUnmounted(() => {
 .logo-text {
   font-size: 1.5rem;
   font-weight: 700;
-  background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: inherit;
   letter-spacing: -0.02em;
 }
 
@@ -384,8 +358,7 @@ onUnmounted(() => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #2563eb;
-  box-shadow: 0 0 12px rgba(37, 99, 235, 0.3);
+  background: var(--color-blue);
 }
 
 /* 桌面端导航 */
@@ -400,24 +373,27 @@ onUnmounted(() => {
   padding: var(--us-space-3) var(--us-space-4);
   font-size: 0.9375rem;
   font-weight: 500;
-  color: #475569;
+  color: inherit;
+  opacity: 0.75;
   text-decoration: none;
   border-radius: var(--radius-md);
-  transition: color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+  transition: color 0.25s ease, opacity 0.25s ease, background 300ms cubic-bezier(0.16, 1, 0.3, 1),
     background 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .header__nav-link:hover {
-  color: #0f172a;
-  background: #f1f5f9;
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.06);
   transform: translateY(var(--us-lift-xs));
 }
 
 .header__nav-link--active {
-  color: #2563eb;
-  background: #eff6ff;
+  color: var(--color-blue);
+  opacity: 1;
+  background: var(--color-dark-white);
   font-weight: 600;
 }
+
 
 /* 操作按钮 */
 .header__actions {
@@ -433,10 +409,10 @@ onUnmounted(() => {
   width: 2.5rem;
   height: 2.5rem;
   padding: 0;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--color-dark-white);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: var(--radius-lg);
-  color: #475569;
+  color: var(--color-black);
   transition: color 300ms cubic-bezier(0.16, 1, 0.3, 1),
     background 300ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -444,9 +420,9 @@ onUnmounted(() => {
 }
 
 .header__action-btn:hover {
-  color: #2563eb;
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  color: var(--color-white);
+  background: var(--color-blue);
+  border-color: var(--color-blue);
   transform: translateY(var(--us-lift-xs));
 }
 
@@ -480,7 +456,7 @@ onUnmounted(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(15, 23, 42, 0.2);
+  background: rgba(0, 0, 0, 0.4);
   z-index: calc(var(--z-header) - 1);
   opacity: 1;
   transition: opacity var(--us-duration-fast) var(--us-easing);
@@ -494,9 +470,12 @@ onUnmounted(() => {
   right: 0;
   max-height: 0;
   overflow: hidden;
-  background: #fff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.12);
+  background: var(--color-white);
+  color: var(--color-black);
+  /* 关闭态不留边框/阴影线（透明页眉下会露一条细线） */
+  border-bottom: 1px solid transparent;
+  box-shadow: none;
+  visibility: hidden;
   z-index: var(--z-header-elevated);
   transition: max-height var(--us-duration-normal) var(--us-easing);
 }
@@ -504,6 +483,9 @@ onUnmounted(() => {
 .header__mobile-menu--open {
   max-height: 500px;
   padding: var(--us-space-4);
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.12);
+  visibility: visible;
 }
 
 .mobile-menu__content {
@@ -517,7 +499,7 @@ onUnmounted(() => {
   padding: var(--us-space-4) var(--us-space-4);
   font-size: 1rem;
   font-weight: 500;
-  color: #475569;
+  color: rgba(0, 0, 0, 0.75);
   text-decoration: none;
   border-radius: var(--radius-md);
   transition: color var(--us-duration-fast) var(--us-easing),
@@ -526,8 +508,8 @@ onUnmounted(() => {
 
 .mobile-menu__link:hover,
 .mobile-menu__link:focus-visible {
-  color: #2563eb;
-  background: #eff6ff;
+  color: var(--color-blue);
+  background: var(--color-off-white);
   outline: none;
 }
 
@@ -536,8 +518,8 @@ onUnmounted(() => {
 }
 
 .mobile-menu__link--active {
-  color: #1d4ed8;
-  background: #eff6ff;
+  color: var(--color-blue);
+  background: var(--color-off-white);
   font-weight: 600;
 }
 
@@ -546,7 +528,7 @@ onUnmounted(() => {
   flex-direction: column;
   gap: var(--us-space-2);
   padding-top: var(--us-space-4);
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
 }
 
 .mobile-menu__btn {
@@ -557,9 +539,9 @@ onUnmounted(() => {
   padding: var(--us-space-3) var(--us-space-4);
   font-size: 0.9375rem;
   font-weight: 500;
-  color: #475569;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  color: rgba(0, 0, 0, 0.75);
+  background: var(--color-white);
+  border: 1px solid rgba(0, 0, 0, 0.12);
   border-radius: var(--radius-md);
   transition: color var(--us-duration-fast) var(--us-easing),
     background var(--us-duration-fast) var(--us-easing),
@@ -568,9 +550,9 @@ onUnmounted(() => {
 
 .mobile-menu__btn:hover,
 .mobile-menu__btn:focus-visible {
-  color: #2563eb;
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  color: var(--color-blue);
+  background: var(--color-off-white);
+  border-color: var(--us-accent-border);
   outline: none;
 }
 

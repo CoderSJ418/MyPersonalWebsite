@@ -335,7 +335,7 @@ v-if="data.githubUrl" :href="data.githubUrl" target="_blank" rel="noopener noref
 }
 
 .pn__link--primary {
-  color: var(--us-text-primary);
+  color: var(--project-details-btn-text, #ffffff);
   background: var(--us-accent);
 }
 

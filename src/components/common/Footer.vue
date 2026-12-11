@@ -1,25 +1,7 @@
 <template>
-  <!-- ═══════════════════════════════════════════════════════════
-       Footer — Spatial Fade Out Layer v8.0
-       ═══════════════════════════════════════════════════════════
-       Max 2 visual effects per element (unified-system.css):
-       Effect 1: Spatial Dissolve — mask-image fade
-       Effect 2: Interactive Preservation — spring hover
-
-       REMOVED (exceeded Max 2 rule):
-       - Light Field Fadeout (::before/::after)
-       - Depth Fade (translateZ + tier opacity)
-       - Ambient Transition (radial gradient)
-       ═══════════════════════════════════════════════════════════ -->
-  <!-- Max 2 visual effects per element (unified-system.css):
-       Effect 1: Spatial Dissolve — mask-image fade (KEPT)
-       Effect 2: Interactive Preservation — spring hover (KEPT)
-       REMOVED: Light Field Fadeout (::before/::after)
-       REMOVED: Depth Fade (translateZ + tier opacity)
-       REMOVED: Ambient Transition (radial gradient) -->
-  <footer id="site-footer" class="sf">
-    <!-- Effect 1: Spatial Dissolve — top soft blend -->
-    <div class="sf__dissolve-top" aria-hidden="true"></div>
+  <!-- 页脚纯白面（复刻版 #footer-bg）+ offWhite newsletter 卡，黑字；
+       data-bg-class 供页眉探针在页脚进入时强制白底类。 -->
+  <footer id="site-footer" class="sf" data-bg-class="is-white-bg">
 
     <div class="sf__container">
       <!-- Main Content — Three columns -->
@@ -27,7 +9,7 @@
         <!-- Identity — Brand + positioning (tier-3, closer) -->
         <div class="sf__identity">
           <div class="sf__logo">
-            <span class="sf__logo-name stripe-text-gradient">佘杰</span>
+            <span class="sf__logo-name">佘杰</span>
             <span class="sf__logo-dot"></span>
           </div>
           <p class="sf__positioning">
@@ -203,54 +185,16 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* ============================================================
-   Footer — Spatial Fade Out Layer v8.0
-   ─────────────────────────────────────────────────────────
-   Max 2 visual effects per element (unified-system.css):
-   Effect 1: Spatial Dissolve — mask-image fade
-   Effect 2: Interactive Preservation — spring hover
-
-   REMOVED (exceeded Max 2 rule):
-   - Light Field Fadeout (::before/::after)
-   - Depth Fade (translateZ + tier opacity)
-   - Ambient Transition (radial gradient)
-   ============================================================ */
+/* Footer — 纯白面 + offWhite newsletter 卡（复刻版页脚） */
 
 .sf {
   position: relative;
-  background: var(--us-bg-end);
+  /* 纯白面平涂，与宇航员段退出白条硬切衔接，无 mask 溶解/渐变 */
+  background: var(--color-white);
+  color: var(--color-black);
   padding: var(--us-space-20) 0 var(--us-space-12);
   margin-top: 0;
   overflow: hidden;
-
-  /* Effect 1: Spatial Dissolve — bottom mask fade */
-  mask-image: linear-gradient(to bottom,
-      transparent 0%,
-      black 4%,
-      black 90%,
-      transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom,
-      transparent 0%,
-      black 4%,
-      black 90%,
-      transparent 100%);
-}
-
-/* REMOVED: Effect 2 — Light Field Fadeout (::before/::after) — exceeded Max 2 rule */
-/* REMOVED: Effect 4 — Ambient Transition (.sf__ambient) — exceeded Max 2 rule */
-
-/* ── Effect 1: Spatial Dissolve — top soft blend ── */
-.sf__dissolve-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 80px;
-  background: linear-gradient(to bottom,
-      var(--us-bg-end) 0%,
-      transparent 100%);
-  pointer-events: none;
-  z-index: var(--z-local-elevated);
 }
 
 /* REMOVED: Effect 3 — Depth Fade (translateZ/perspective on container) — exceeded Max 2 rule */
@@ -291,8 +235,8 @@ onMounted(() => {
 
 .sf__logo-name {
   font-size: var(--text-xl);
-  font-weight: 600;
-  color: var(--us-text-secondary);
+  font-weight: 700;
+  color: var(--color-black);
   letter-spacing: -0.03em;
 }
 
@@ -348,7 +292,7 @@ onMounted(() => {
   text-decoration: none;
   padding: var(--us-space-2) var(--us-space-4);
   border-radius: var(--radius-md);
-  background: var(--us-surface);
+  background: var(--color-off-white);
   border: 1px solid var(--us-border);
   /* Interactive Preservation: spring-driven opacity */
   opacity: 1;
@@ -381,7 +325,7 @@ onMounted(() => {
 .sf__chip--static:hover {
   color: var(--us-text-secondary);
   border-color: var(--us-border);
-  background: var(--us-surface);
+  background: var(--color-off-white);
 }
 
 .sf__chip-icon {
@@ -415,7 +359,7 @@ onMounted(() => {
   height: 40px;
   border-radius: 50%;
   color: var(--us-text-tertiary);
-  background: var(--us-surface);
+  background: var(--color-off-white);
   border: 1px solid var(--us-border);
   /* Interactive Preservation: spring-driven opacity */
   opacity: var(--social-o, 0.5);
@@ -490,7 +434,7 @@ onMounted(() => {
   font-size: var(--text-xs);
   font-weight: 500;
   color: var(--us-text-tertiary);
-  background: var(--us-surface);
+  background: var(--color-off-white);
   border: 1px solid var(--us-border);
   border-radius: var(--radius-md);
   transition:

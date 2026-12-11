@@ -9,7 +9,6 @@ import {
   HOME_SCROLL_GSAP_EASE,
   HOME_SCROLL_SECTIONS,
   HOME_SCROLL_STAGGER_PROGRESS,
-  HOME_SCROLL_TINTS,
   HOME_SCROLL_TRIGGER_LINE,
   HOME_SCROLL_TRIGGER_START,
   HOME_SCROLL_Y_OFFSET,
@@ -20,7 +19,6 @@ import {
   lusionEaseValue,
   pickActiveSectionId,
   resolveHomeScrollSections,
-  resolveTintState,
   sectionEntranceProgresses,
   sectionTriggerScrollY
 } from '@/composables/useHomeScrollSections'
@@ -108,43 +106,25 @@ describe('useHomeScrollSections — 触发配置', () => {
   })
 })
 
-describe('useHomeScrollSections — 段色调映射表', () => {
-  it('只含浅色 tint class，Goal 段为 null（深色段归宇航员自己）', () => {
-    expect(HOME_SCROLL_TINTS).toEqual({
-      hero: 'home--tint-hero',
-      featured: 'home--tint-featured',
-      goal: null
-    })
-    expect(HOME_SCROLL_SECTIONS.map((section) => section.tintClass)).toEqual([
-      'home--tint-hero',
-      'home--tint-featured',
-      null
-    ])
-  })
-
-  it('tint class 名里没有任何深色字样', () => {
-    const tints = Object.values(HOME_SCROLL_TINTS).filter(
-      (tint): tint is string => tint !== null
-    )
-    expect(tints.length).toBe(2)
-    for (const tint of tints) {
-      expect(tint).toMatch(/^home--tint-/)
-      expect(tint).not.toMatch(/dark|black|night/)
+describe('useHomeScrollSections — 背景平涂（tint 机制已退役）', () => {
+  it('段配置不再带 tintClass：底色恒 offWhite 平涂，底色类归 usePageBackground', () => {
+    for (const section of HOME_SCROLL_SECTIONS) {
+      expect(section).not.toHaveProperty('tintClass')
     }
   })
 })
 
-describe('pickActiveSectionId — 色调激活判定', () => {
+describe('pickActiveSectionId — 段激活判定', () => {
   it('取页面顺序里最后一道已越过“视口 75% 线”的段', () => {
     // 视口 900，线在 675：Hero 已过线，Featured 未到 → hero。
     expect(pickActiveSectionId([72, 2000, 3000], 900)).toBe('hero')
     // Hero / Featured 已过线，Goal 未到 → featured。
     expect(pickActiveSectionId([-100, 100, 2000], 900)).toBe('featured')
-    // 三段全过线 → goal（tint 为 null，深色段归宇航员）。
+    // 三段全过线 → goal。
     expect(pickActiveSectionId([-100, -200, 100], 900)).toBe('goal')
   })
 
-  it('没有段过线时返回 null（调用方保持上一个 tint）', () => {
+  it('没有段过线时返回 null', () => {
     expect(pickActiveSectionId([800, 2000, 3000], 900)).toBeNull()
   })
 
@@ -265,52 +245,6 @@ describe('headerVisualState — 标题区入场 + 交接', () => {
   })
 })
 
-describe('resolveTintState — tint 连续过渡', () => {
-  it('只有 Hero 入场：hero tint、强度 1', () => {
-    expect(resolveTintState([1, 0, 0])).toEqual({ tintClass: 'home--tint-hero', strength: 1 })
-  })
-
-  it('交接窗前半段：仍挂上一段 tint，强度 1→0.5', () => {
-    expect(resolveTintState([1, 0.25, 0])).toEqual({
-      tintClass: 'home--tint-hero',
-      strength: 0.75
-    })
-  })
-
-  it('交接窗中点：强度 0.5，两侧连续', () => {
-    expect(resolveTintState([1, 0.5, 0]).strength).toBeCloseTo(0.5, 6)
-    expect(resolveTintState([1, 0.5, 0]).tintClass).toBe('home--tint-hero')
-  })
-
-  it('交接窗后半段：换成下一段 tint，强度 0.5→1', () => {
-    expect(resolveTintState([1, 0.75, 0])).toEqual({
-      tintClass: 'home--tint-featured',
-      strength: 0.75
-    })
-    expect(resolveTintState([1, 1, 0])).toEqual({ tintClass: 'home--tint-featured', strength: 1 })
-  })
-
-  it('Featured→Goal 交接：上一段 tint 在整个交接窗内 1→0，不换 class、不跳变', () => {
-    expect(resolveTintState([1, 1, 0.25])).toEqual({
-      tintClass: 'home--tint-featured',
-      strength: 0.75
-    })
-    expect(resolveTintState([1, 1, 0.75])).toEqual({
-      tintClass: 'home--tint-featured',
-      strength: 0.25
-    })
-    expect(resolveTintState([1, 1, 1])).toEqual({ tintClass: null, strength: 0 })
-  })
-
-  it('还没有一段走满时：强度跟第一段自身的入场进度', () => {
-    expect(resolveTintState([0.4, 0, 0])).toEqual({
-      tintClass: 'home--tint-hero',
-      strength: 0.4
-    })
-    expect(resolveTintState([0, 0, 0])).toEqual({ tintClass: 'home--tint-hero', strength: 0 })
-  })
-})
-
 describe('useHomeScrollSections — Phase 1 回归：Reel 段已移除，三段表', () => {
   it('段表恰好 3 个 id：hero / featured / goal', () => {
     expect(HOME_SCROLL_SECTIONS.map((section) => section.id)).toEqual([
@@ -321,43 +255,11 @@ describe('useHomeScrollSections — Phase 1 回归：Reel 段已移除，三段�
     expect(HOME_SCROLL_SECTIONS.length).toBe(3)
   })
 
-  it('段表与色调表里没有任何 reel', () => {
+  it('段表里没有任何 reel', () => {
     expect(HOME_SCROLL_SECTIONS.map((section) => section.id)).not.toContain('reel')
-    expect(Object.keys(HOME_SCROLL_TINTS)).not.toContain('reel')
-    // 根选择器里也不应残留任何 reel 段选择器（用 includes('reel') 判定，
-    // 避免在本文件里再写出已删选择器的字面量）。
     expect(
       HOME_SCROLL_SECTIONS.every((section) => !section.rootSelector.includes('reel'))
     ).toBe(true)
-  })
-
-  it('色调表里没有 reel tint', () => {
-    expect(
-      Object.values(HOME_SCROLL_TINTS).every((tint) => tint === null || !tint.includes('reel'))
-    ).toBe(true)
-    expect(
-      HOME_SCROLL_SECTIONS.every(
-        (section) => section.tintClass === null || !section.tintClass.includes('reel')
-      )
-    ).toBe(true)
-  })
-
-  it('Hero→Featured 交接窗中点强度连续：中点两侧强度都趋近 0.5', () => {
-    const before = resolveTintState([1, 0.49, 0])
-    const at = resolveTintState([1, 0.5, 0])
-    const after = resolveTintState([1, 0.51, 0])
-    expect(before.tintClass).toBe('home--tint-hero')
-    expect(after.tintClass).toBe('home--tint-featured')
-    expect(at.strength).toBeCloseTo(0.5, 6)
-    expect(Math.abs(before.strength - at.strength)).toBeLessThan(0.02)
-    expect(Math.abs(after.strength - at.strength)).toBeLessThan(0.02)
-  })
-
-  it('Featured→Goal 交接：强度从 1 连续淡出到 0，走满后 tint 归 null', () => {
-    expect(resolveTintState([1, 1, 0]).strength).toBe(1)
-    expect(resolveTintState([1, 1, 0.5]).strength).toBeCloseTo(0.5, 6)
-    expect(resolveTintState([1, 1, 0.5]).tintClass).toBe('home--tint-featured')
-    expect(resolveTintState([1, 1, 1])).toEqual({ tintClass: null, strength: 0 })
   })
 })
 

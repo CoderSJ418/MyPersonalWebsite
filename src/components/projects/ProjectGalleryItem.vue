@@ -16,12 +16,6 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const placeholderGradients = [
-  'from-blue-600 via-blue-500 to-sky-400',
-  'from-indigo-600 via-blue-600 to-cyan-500',
-  'from-slate-700 via-blue-700 to-sky-500'
-]
-
 const videoRef = ref<HTMLVideoElement | null>(null)
 const videoLoaded = ref(false)
 let observer: IntersectionObserver | null = null
@@ -53,14 +47,11 @@ onUnmounted(() => observer?.disconnect())
 <template>
   <article
     data-gallery-item
-    class="relative aspect-[16/10] w-full shrink-0 snap-start overflow-hidden rounded-2xl bg-slate-100 md:w-[72%] lg:w-[64%]"
+    class="relative aspect-[16/10] w-full shrink-0 snap-start overflow-hidden rounded-2xl bg-dark-white md:w-[72%] lg:w-[64%]"
   >
     <div
       v-if="entry.kind === 'placeholder'"
-      :class="[
-        'flex h-full w-full flex-col justify-between bg-gradient-to-br p-6 text-white md:p-8',
-        placeholderGradients[entry.index % placeholderGradients.length]
-      ]"
+      class="flex h-full w-full flex-col justify-between bg-blue-600 p-6 text-white md:p-8"
     >
       <span class="text-sm font-medium tracking-widest opacity-80">
         {{ String(entry.index + 1).padStart(2, '0') }} /

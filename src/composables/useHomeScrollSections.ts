@@ -20,26 +20,20 @@
  *     不是各自独立的单向触发器；
  *   - 同段内多元素按进度错开 0.12（替代 M3 的 0.1s stagger，时间 stagger
  *     在 scrub 驱动下没有意义，改成滚动进度 stagger）。
- * 色调：同一套进度驱动 .home 上的浅色 tint。交接窗内 tint 先随上一段
- * 淡出（强度 1→0.5），在进度中点换 class，再随下一段淡入（0.5→1）；
- * 强度用原始进度算（不用缓动后的值），保证中点两侧连续。Goal 段无 tint，
- * Featured tint 在 Goal 交接窗内同样淡出到 0。
- * 强度经 CSS 变量 --home-tint-strength 传给 Home.vue 的 tint 规则
- * （color-mix 按强度混合现有 --us-* token，不新造色值）。
+ * 背景：恒 offWhite #f0f1fa 纯色平涂（复刻版默认底），本 composable
+ * 不再驱动任何 tint/渐变；底色类（is-white/black/blue-bg）由
+ * usePageBackground 按探针几何同步，段间硬切。
  *
  * 只动标题区：每段只对段首标题区（eyebrow + h2/h1 + 副文案）与段尾 CTA
  * 做进度驱动；项目卡片、宇航员、MagicCard / NumberTicker 等交互
  * 元素一律不动——卡片缩放（M5）与数字滚动依赖点击时测量的几何状态。
- * Goal 段例外：AstronautFall 用自己的滚动逻辑（fixed stage + 260vh 跑道），
- * 本 composable 不对它及其祖先加任何 transform / opacity，只通过 tint
- * 淡出与它交接；因此 Goal 段不做标题 tween。
- * 注意：--home-tint-strength 是 .home 上的 CSS 自定义属性，只被 tint
- * 背景渐变消费，不产生 transform / opacity，不影响宇航员渲染。
+ * Goal 段例外：AstronautFall 用自己的滚动逻辑（fixed stage + 跑道），
+ * 本 composable 不对它及其祖先加任何 transform / opacity，
+ * 因此 Goal 段不做标题 tween。
  *
  * 减少动态：prefers-reduced-motion 时不创建任何监听、不写任何内联样式，
  * 各段内容直接可见；GSAP 运行时失败时同样清掉已写入的初始态，保证可见。
- * 清理：onUnmounted 里移除监听、清掉已写入的 opacity / transform /
- * tint class / --home-tint-strength。
+ * 清理：onUnmounted 里移除监听、清掉已写入的 opacity / transform。
  * 另见 setup 内注释：DeferredHomeSections 异步载入会撑高页面，.home 高度
  * 变化时用 ResizeObserver 重算一次当前场景状态（几何每帧现测，本来就
  * 跳滚安全，observer 只是补一次同步）。
@@ -61,8 +55,6 @@ export interface HomeScrollSectionConfig {
   headerSelector: string | null
   /** 段尾 CTA（相对 root）；无段尾 CTA 的段为 null */
   ctaSelector: string | null
-  /** 该段激活时 .home 上挂的浅色 tint class；Goal 段为 null（深色段归它自己） */
-  tintClass: string | null
   /** 是否做标题进度驱动；Goal 段为 false */
   animateTitle: boolean
 }
@@ -111,7 +103,6 @@ export const HOME_SCROLL_SECTIONS: readonly HomeScrollSectionConfig[] = [
     rootSelector: '[data-effect-consumer="shader-ribbon"]',
     headerSelector: '.max-w-3xl > p, .max-w-3xl > h1',
     ctaSelector: '.max-w-3xl > .mt-10',
-    tintClass: 'home--tint-hero',
     animateTitle: true
   },
   {
@@ -119,7 +110,6 @@ export const HOME_SCROLL_SECTIONS: readonly HomeScrollSectionConfig[] = [
     rootSelector: '.stripe-section--projects',
     headerSelector: '.fp__header > *',
     ctaSelector: '.fp__cta-link',
-    tintClass: 'home--tint-featured',
     animateTitle: true
   },
   {
@@ -127,7 +117,6 @@ export const HOME_SCROLL_SECTIONS: readonly HomeScrollSectionConfig[] = [
     rootSelector: '[data-testid="astronaut-section"]',
     headerSelector: null,
     ctaSelector: null,
-    tintClass: null,
     animateTitle: false
   }
 ]
@@ -143,13 +132,6 @@ export const HOME_SCROLL_ENTRANCE = {
   exitYOffset: HOME_SCROLL_EXIT_Y_OFFSET,
   exitOpacityFloor: HOME_SCROLL_EXIT_OPACITY_FLOOR
 } as const
-
-/** 段色调映射表：只含浅色 tint class，无深色；Goal 段为 null */
-export const HOME_SCROLL_TINTS: Readonly<Record<HomeScrollSectionId, string | null>> = {
-  hero: 'home--tint-hero',
-  featured: 'home--tint-featured',
-  goal: null
-}
 
 /** 把任意数值钳到 [0, 1] */
 export function clamp01(value: number): number {
@@ -280,61 +262,6 @@ export function headerVisualState(
   }
 }
 
-export interface HomeScrollTintState {
-  /** 当前应挂在 .home 上的 tint class；Goal 段为 null */
-  tintClass: string | null
-  /** tint 强度 0..1，写入 --home-tint-strength */
-  strength: number
-}
-
-/**
- * 纯函数：由三段入场进度（原始进度，未缓动）算 tint 状态。
- * 规则：锚定“最后一个已走满（进度为 1）的段”；若下一段进度在
- * (0, 1) 内，交接窗前半段（下一段进度 ≤ 0.5）上一段 tint 强度
- * 1→0.5，后半段换成下一段 tint、强度 0.5→1；中点两侧强度连续
- * （都为 0.5），只有色相在极淡处切换。Goal 段 tint 为 null，
- * 交接时不换 class，上一段 tint 在整个交接窗内从 1 淡到 0、走满后
- * 归零，强度同样连续。强度必须用原始进度算：缓动后的值
- * 在中点两侧不连续（0.134 vs 0.866），会闪。tint 为 null 时强度
- * 恒为 0（无 tint 可言）。
- */
-export function resolveTintState(entranceProgresses: readonly number[]): HomeScrollTintState {
-  let current = -1
-  entranceProgresses.forEach((progress, index) => {
-    if (progress >= 1) current = index
-  })
-  if (current === -1) {
-    // 还没有一段走满（首屏加载前理论上可达）：取第一段有进度的段，
-    // 强度即它自身的入场进度；全为 0 时 hero tint、强度 0。
-    const first = entranceProgresses.findIndex((progress) => progress > 0)
-    if (first === -1) return { tintClass: HOME_SCROLL_SECTIONS[0]?.tintClass ?? null, strength: 0 }
-    const tint = HOME_SCROLL_SECTIONS[first]?.tintClass ?? null
-    return { tintClass: tint, strength: tint === null ? 0 : entranceProgresses[first] ?? 0 }
-  }
-  const next = current + 1
-  const nextProgress = entranceProgresses[next]
-  if (nextProgress === undefined || nextProgress <= 0) {
-    const tint = HOME_SCROLL_SECTIONS[current]?.tintClass ?? null
-    return { tintClass: tint, strength: tint === null ? 0 : 1 }
-  }
-  if (nextProgress >= 1) {
-    const tint = HOME_SCROLL_SECTIONS[next]?.tintClass ?? null
-    return { tintClass: tint, strength: tint === null ? 0 : 1 }
-  }
-  if (nextProgress <= 0.5) {
-    const tint = HOME_SCROLL_SECTIONS[current]?.tintClass ?? null
-    return { tintClass: tint, strength: tint === null ? 0 : 1 - nextProgress }
-  }
-  const nextTint = HOME_SCROLL_SECTIONS[next]?.tintClass ?? null
-  if (nextTint === null) {
-    // 下一段无 tint（Goal）：不换 class，上一段 tint 在整个交接窗内
-    // 从 1 淡到 0，中点不跳变；走满后由 nextProgress >= 1 分支归零。
-    const tint = HOME_SCROLL_SECTIONS[current]?.tintClass ?? null
-    return { tintClass: tint, strength: tint === null ? 0 : 1 - nextProgress }
-  }
-  return { tintClass: nextTint, strength: nextProgress }
-}
-
 export function resolveHomeScrollSections(prefersReducedMotion: boolean): HomeScrollSectionConfig[] {
   return prefersReducedMotion ? [] : [...HOME_SCROLL_SECTIONS]
 }
@@ -343,7 +270,6 @@ export function useHomeScrollSections() {
   /** 每段标题区目标（页面顺序；Goal 段为空数组） */
   const sectionTargets: Element[][] = []
   let homeEl: HTMLElement | null = null
-  let activeTintClass: string | null = null
   let homeResizeObserver: ResizeObserver | null = null
   let refreshQueued = false
   let syncTicking = false
@@ -372,24 +298,13 @@ export function useHomeScrollSections() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches
   }
 
-  const applyTint = (state: HomeScrollTintState): void => {
-    if (!homeEl) return
-    if (state.tintClass !== activeTintClass) {
-      if (activeTintClass) homeEl.classList.remove(activeTintClass)
-      activeTintClass = state.tintClass
-      if (state.tintClass) homeEl.classList.add(state.tintClass)
-    }
-    homeEl.style.setProperty('--home-tint-strength', state.strength.toFixed(3))
-  }
-
   /**
    * 场景同步：唯一的状态来源就是当前滚动位置。每帧现测三段根的文档
-   * 顶边 → 触发滚动位置 → 每段入场进度 → 标题区视觉状态 + tint 状态。
+   * 顶边 → 触发滚动位置 → 每段入场进度 → 标题区视觉状态。
    * 不用 ScrollTrigger onToggle / once：单次滚动跳过多段时（End 键、
    * 历史恢复）被整段越过的触发器不回调，进度函数则跳多远都算得对；
    * 反滚时同一 scrollY 得同一状态，天然可逆。
-   * 只写标题区目标与 .home 的 tint class / --home-tint-strength；
-   * 不碰 AstronautFall 及其祖先的 transform / opacity。
+   * 只写标题区目标；不碰 AstronautFall 及其祖先的 transform / opacity。
    */
   const syncScenes = (): void => {
     if (!homeEl) return
@@ -414,7 +329,6 @@ export function useHomeScrollSections() {
         gsap.set(target, { opacity: state.opacity, y: state.y })
       })
     })
-    applyTint(resolveTintState(progresses))
   }
 
   const onScrollSyncScenes = (): void => {
@@ -483,11 +397,6 @@ export function useHomeScrollSections() {
       gsap.set(allTargets, { clearProps: 'opacity,transform' })
     }
     sectionTargets.length = 0
-    if (homeEl) {
-      if (activeTintClass) homeEl.classList.remove(activeTintClass)
-      activeTintClass = null
-      homeEl.style.removeProperty('--home-tint-strength')
-    }
   }
 
   onMounted(setup)

@@ -1,8 +1,8 @@
 <template>
   <section class="space-y-4" aria-labelledby="lab-guidance-title">
     <div>
-      <p class="text-sm font-semibold text-blue-600">从效果到真实界面</p>
-      <h2 id="lab-guidance-title" class="mt-1 text-xl font-bold text-slate-950">
+      <p class="text-sm font-semibold text-[#c1ff00]">从效果到真实界面</p>
+      <h2 id="lab-guidance-title" class="mt-1 text-xl font-bold text-white">
         使用场景与工程边界
       </h2>
     </div>
@@ -44,7 +44,7 @@
       </article>
     </div>
 
-    <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600">
+    <div class="rounded-xl border border-slate-200 bg-off-white p-5 text-sm text-slate-600">
       <h3 class="font-semibold text-slate-900">推荐搭配</h3>
       <div class="mt-3 flex flex-wrap gap-2">
         <RouterLink

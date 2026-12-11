@@ -22,6 +22,7 @@ import * as THREE from 'three'
 import { useRenderQuality } from '@/composables/useRenderQuality'
 import { isTouch } from '@/utils/deviceDetection'
 import { SecondOrderDynamics } from '@/utils/homeHero3D'
+import { ScreenPaintPass } from '@/utils/screenPaint'
 import {
   buildTerrainPoints,
   mapScrollRatio,
@@ -51,6 +52,8 @@ const mode = ref<ParticleMode>('webgl')
 const { isLowEndDevice, pixelRatioFor } = useRenderQuality()
 
 let renderer: THREE.WebGLRenderer | null = null
+/** 全站鼠标 ScreenPaint（返工第 4 步，About 段覆盖见 tick）。 */
+let screenPaint: ScreenPaintPass | null = null
 let scene: THREE.Scene | null = null
 let camera: THREE.PerspectiveCamera | null = null
 let group: THREE.Group | null = null
@@ -66,11 +69,9 @@ let pointerTargetY = 0
 const springX = new SecondOrderDynamics()
 const springY = new SecondOrderDynamics()
 
-/** 静态回退：品牌蓝渐变 + 圆点图案（无 WebGL 时用，0 报错） */
+/** 静态回退：offWhite 平涂（无 WebGL 时用，0 报错；无渐变/图案底） */
 const fallbackStyle = computed(() => ({
-  backgroundImage:
-    'radial-gradient(circle, rgba(37, 99, 235, 0.22) 1px, transparent 1.5px), linear-gradient(160deg, #eff6ff 0%, #dbeafe 55%, #bfdbfe 100%)',
-  backgroundSize: '18px 18px, 100% 100%'
+  backgroundColor: 'var(--color-off-white)'
 }))
 
 const prefersReducedMotion = (): boolean =>
@@ -101,6 +102,28 @@ const renderOnce = (): void => {
   renderer.render(scene, camera)
 }
 
+/**
+ * ScreenPaint 扭曲渲染：RT 以面板白底不透明清屏（--us-material-
+ * elevated-bg = white），拖影不采透明黑。About 段覆盖（清单 §1.5）：
+ * offsetRatio=0（滚动不刷轨迹）、rgbShift=0.1（虹彩压低）。
+ */
+const renderPainted = (dt: number): void => {
+  if (!renderer || !scene || !camera) return
+  if (!screenPaint || !rootRef.value) {
+    renderer.render(scene, camera)
+    return
+  }
+  const rect = rootRef.value.getBoundingClientRect()
+  screenPaint.renderScene(renderer, scene, camera, {
+    dt,
+    offsetRatio: 0,
+    rgbShift: 0.1,
+    rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+    clearColor: '#ffffff',
+    clearAlpha: 1
+  })
+}
+
 /** 面板中心相对视口中心的滚动比（交接单 §4.5 的 fit 区间输入） */
 const scrollRatio = (): number => {
   if (!rootRef.value) return 0
@@ -114,8 +137,10 @@ const resize = (): void => {
   if (!renderer || !camera || !rootRef.value) return
   const { width, height } = size()
   if (width <= 0 || height <= 0) return
-  renderer.setPixelRatio(pixelRatioFor(width, height))
+  const pixelRatio = pixelRatioFor(width, height)
+  renderer.setPixelRatio(pixelRatio)
   renderer.setSize(width, height, false)
+  screenPaint?.resize(width * pixelRatio, height * pixelRatio)
   camera.aspect = width / height
   camera.updateProjectionMatrix()
   if (mode.value === 'reduced') renderOnce()
@@ -130,7 +155,7 @@ const tick = (now: number): void => {
   group.rotation.x = springX.update(dt, pointerTargetX)
   group.rotation.z = springY.update(dt, pointerTargetY)
   group.position.y = (mapScrollRatio(scrollRatio()) - 0.5) * SCROLL_BOB_AMPLITUDE
-  renderer.render(scene, camera)
+  renderPainted(dt)
 }
 
 const onPointerMove = (event: PointerEvent): void => {
@@ -154,6 +179,8 @@ const disposeAll = (): void => {
   cancelAnimationFrame(rafId)
   geometry?.dispose()
   material?.dispose()
+  screenPaint?.dispose()
+  screenPaint = null
   if (renderer) {
     renderer.dispose()
   }
@@ -191,6 +218,7 @@ onMounted(() => {
     return
   }
 
+  screenPaint = new ScreenPaintPass()
   scene = new THREE.Scene()
   camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, CAMERA_NEAR, CAMERA_FAR)
   camera.position.set(CAMERA_POSITION[0], CAMERA_POSITION[1], CAMERA_POSITION[2])

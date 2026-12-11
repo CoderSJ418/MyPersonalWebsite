@@ -89,14 +89,18 @@ v-if="project.githubUrl" :href="project.githubUrl" target="_blank" rel="noopener
   transform: scale(0.95);
 }
 
+.pdh__link--primary {
+  color: var(--project-details-btn-text, #ffffff);
+  background: var(--project-details-btn-bg, var(--us-accent));
+}
+
 .pdh__link:hover {
-  color: var(--us-text-primary);
-  background: var(--us-accent);
   box-shadow: var(--us-depth-1);
 }
 
 .pdh__link--primary:hover {
-  background: var(--us-accent);
+  color: var(--project-details-btn-text-hover, #ffffff);
+  background: var(--project-details-btn-bg-hover, var(--us-accent));
   transform: translateY(var(--us-lift-sm));
   box-shadow: var(--us-depth-2);
 }
@@ -109,6 +113,7 @@ v-if="project.githubUrl" :href="project.githubUrl" target="_blank" rel="noopener
 
 .pdh__link--secondary:hover {
   color: var(--us-text-primary);
+  background: var(--us-surface-hover);
   border-color: var(--us-accent);
   transform: translateY(var(--us-lift-sm));
 }

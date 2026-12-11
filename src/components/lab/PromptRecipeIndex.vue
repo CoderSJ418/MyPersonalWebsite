@@ -10,7 +10,7 @@
       </p>
     </div>
 
-    <div class="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+    <div class="mt-8 rounded-2xl border border-slate-200 bg-off-white p-4 sm:p-5">
       <input
         v-model.trim="query"
         type="search"
