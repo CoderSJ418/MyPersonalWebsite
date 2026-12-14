@@ -1,66 +1,50 @@
 <template>
-  <section
-    class="hero-cover relative isolate flex flex-col justify-center overflow-hidden px-4 pb-20 pt-32 sm:px-6 sm:pb-24 sm:pt-40"
-    data-effect-consumer="shader-ribbon"
-  >
+  <section class="hero-cover" data-effect-consumer="shader-ribbon">
     <HomeHero3D />
-    <!-- 封面网格：左文案 / 右主视觉共用同一 12 列基线网格与留白逻辑
-         （同一容器、同一下边距、同一垂直居中基线）；右栏是一块预留的
-         视觉区（3D 雕塑画布盖在其上），不是悬浮小图。 -->
-    <div class="relative z-10 mx-auto max-w-7xl">
-      <div class="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
-        <div class="max-w-3xl lg:col-span-6 lg:max-w-xl">
-          <p class="mb-6 inline-flex rounded-full border border-black/15 bg-white px-4 py-2 text-sm font-semibold text-blue-600">
-            AI Native Developer Portfolio
-          </p>
+    <!-- v3 版式（Lusion 设计体系 §3.1）：12 列贴边栅格、无 max-width 容器，
+         边距 max(5vw,40px)；display 大字与巨物雕塑同屏对撞。
+         文案全部沿用现有五件，只改层级与形态。 -->
+    <div class="hero-cover__grid">
+      <p class="hero-cover__eyebrow">AI Native Developer Portfolio</p>
 
-          <h1 class="text-5xl font-bold tracking-tight text-black sm:text-6xl lg:text-7xl">
-            佘杰
-          </h1>
+      <div class="hero-cover__copy">
+        <h1 class="hero-cover__title">
+          <span class="hero-cover__title-line">佘杰</span>
+        </h1>
 
-          <p class="mt-6 text-xl font-semibold text-blue-600 sm:text-2xl">
-            Vue Expert · Frontend Architect
-          </p>
+        <p class="hero-cover__subtitle">Vue Expert · Frontend Architect</p>
 
-          <p class="mt-5 max-w-2xl text-lg leading-8 text-black/70">
-            专注高性能前端架构，从 0 到 1 构建可规模化工程体系，并以可验证的产品结果展示技术深度。
-          </p>
+        <p class="hero-cover__lede">
+          专注高性能前端架构，从 0 到 1 构建可规模化工程体系，并以可验证的产品结果展示技术深度。
+        </p>
 
-          <div class="mt-10 flex flex-wrap gap-4">
-            <CTA
-              href="/projects"
-              variant="primary"
-              size="large"
-              label="查看作品集"
-              @click="trackHeroCta('projects', $event)"
-            >
-              查看作品集
-            </CTA>
-            <CTA
-              href="/lab?source=home_cta"
-              variant="outline"
-              size="large"
-              label="探索交互实验室"
-              @click="trackHeroCta('lab', $event)"
-            >
-              探索交互实验室
-            </CTA>
-          </div>
+        <div class="hero-cover__ctas">
+          <CTA
+            href="/projects"
+            variant="lusion"
+            label="查看作品集"
+            @click="trackHeroCta('projects', $event)"
+          >
+            查看作品集
+          </CTA>
+          <CTA
+            href="/lab?source=home_cta"
+            variant="lusion-alt"
+            label="探索交互实验室"
+            @click="trackHeroCta('lab', $event)"
+          >
+            探索交互实验室
+          </CTA>
         </div>
-
-        <!-- 右栏视觉区：与左文案同一网格、同一垂直基线；3D 雕塑的落点。
-             窄屏隐藏——窄屏分支保持原样，不为手机返工。 -->
-        <div class="hero-cover__visual hidden lg:col-span-6 lg:block lg:min-h-[560px]" aria-hidden="true"></div>
       </div>
-    </div>
 
-    <!-- 底部滚动提示：复刻版蓝点 + 平涂线，衔接下一段；
-         只在 HeroSection 内实现，不碰滚动叙事。 -->
-    <div class="pointer-events-none absolute bottom-6 left-0 right-0 z-10 hidden sm:block" aria-hidden="true">
-      <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 sm:px-6">
-        <span class="h-2.5 w-2.5 rounded-full border-2 border-blue-600"></span>
-        <span class="h-px w-16 bg-blue-600"></span>
-        <span class="text-xs font-medium tracking-widest text-black/70">向下滚动</span>
+      <!-- 底部滚动指示：黑十字排 ×4 + 居中「向下滚动」（对位 #home-hero-scroll） -->
+      <div class="hero-cover__scroll" aria-hidden="true">
+        <span class="hero-cross"></span>
+        <span class="hero-cross"></span>
+        <span class="hero-cross"></span>
+        <span class="hero-cross"></span>
+        <span class="hero-cover__scroll-text">向下滚动</span>
       </div>
     </div>
   </section>
@@ -98,36 +82,198 @@ const trackHeroCta = (target: 'projects' | 'lab', event: Event) => {
 </script>
 
 <style scoped>
-/* 追加①（2026-12-01）：Hero 段高按可用视口高度驱动。
+/* Hero 段高按可用视口高度驱动（2026-12-01 追加①，v3 保留）：
    .home 已有 padding-top: var(--us-header-height)（72px 顶栏），段高取
-   100dvh − 顶栏即整段恰好满屏：1440×900 保持满屏、1920×1080 不再露出
-   第二段。min-height 而非 height：内容自然高（左栏约 377px + 右栏
-   560px + 上下留白 256px = 816px，见基线实测）仍是下限，再矮的窗段高
-   随内容长，不拦腰截断。flex 纵向居中让文案网格与画布中心（雕塑落点）
-   在段变高时仍对齐；只改本段布局，不碰 HomeHero3D 挂载与画布逻辑，
-   画布仍是 absolute inset-0、ResizeObserver 跟随段高改 aspect，雕塑
-   不压缩变形（纵向 FOV 固定，见 homeHero3D.ts layoutHeroGroup）。 */
+   100dvh − 顶栏即整段恰好满屏；min-height 而非 height，矮窗随内容长，
+   不拦腰截断。画布仍 absolute inset-0（HomeHero3D 内），雕塑落点/缩放
+   在 homeHero3D.ts layoutHeroGroup 桌面分支（中心 72%/52%、环径 46vw，
+   右缘溢出被本段 overflow hidden 裁切）。 */
 .hero-cover {
-  /* offWhite 平涂（复刻版 Hero 底）；雕塑深钴蓝环在其上同原版 cross 逻辑 */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* offWhite 平涂（复刻版 Hero 底，首页无蓝底段） */
   background: var(--color-off-white);
+  color: var(--color-black);
+}
+
+.hero-cover__grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto 1fr auto;
+  column-gap: var(--grid-gap);
+  padding: var(--base-padding-y) var(--base-padding-x);
   min-height: calc(100vh - var(--us-header-height, 4.5rem));
   min-height: calc(100dvh - var(--us-header-height, 4.5rem));
 }
 
-/* 矮窗（桌面宽、视口高 ≤800px）：收窄上下留白与右栏视觉区最小高，
-   让整段封面（含底部「向下滚动」提示）在 1440×700 内完整落入一屏：
-   内容高 72 + 48 + max(377, 380) = 500px ≤ 628px（700 − 72）。
-   scoped 选择器（class + data-v 属性）特异度高于 Tailwind 工具类，
-   覆盖 sm:pt-40 / sm:pb-24 / lg:min-h-[560px]；窄屏分支不在此媒体
-   查询内，不为手机返工。 */
-@media (min-width: 1024px) and (max-height: 50rem) {
-  .hero-cover {
-    padding-top: 4.5rem;
-    padding-bottom: 3rem;
+/* 眉题：去徽章盒，纯文字 .9vw 标签（量级极端分化的小极） */
+.hero-cover__eyebrow {
+  grid-column: 1 / span 6;
+  margin: 0;
+  font-size: max(.9vw, .75rem);
+  font-weight: 500;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--color-black);
+}
+
+.hero-cover__copy {
+  grid-column: 1 / span 7;
+  align-self: center;
+}
+
+/* Display 大字：11vw、weight 500（中文上限）、行盒升起入场 */
+.hero-cover__title {
+  margin: 0;
+  overflow: hidden;
+  font-size: clamp(6rem, 11vw, 14rem);
+  font-weight: 500;
+  line-height: .95;
+  letter-spacing: .02em;
+}
+
+.hero-cover__title-line {
+  display: block;
+  margin-left: -.04em;
+  transform-origin: left bottom;
+  animation: hero-title-rise .9s var(--ease-lusion) both;
+}
+
+@keyframes hero-title-rise {
+  from {
+    transform: translateY(110%) rotate(8deg);
   }
 
-  .hero-cover__visual {
-    min-height: 23.75rem;
+  to {
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+/* 副题 2.5vw（对位 #home-hero-title 量级），去蓝色、weight 400 */
+.hero-cover__subtitle {
+  margin: .6em 0 0;
+  font-size: max(2.5vw, 1.375rem);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--color-black);
+}
+
+.hero-cover__lede {
+  margin: 1.2em 0 0;
+  max-width: 32em;
+  font-size: clamp(1rem, 1.25vw, 1.5rem);
+  font-weight: 400;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, .7);
+}
+
+.hero-cover__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  /* 间距 1em 相对按钮字号；上距 2.5em 相对正文字号 */
+  gap: clamp(.875rem, 1vw, 1.75rem);
+  margin-top: calc(clamp(1rem, 1.25vw, 1.5rem) * 2.5);
+}
+
+/* 底部十字排 + 居中滚动小字（对位 #home-hero-scroll-container） */
+.hero-cover__scroll {
+  position: relative;
+  grid-column: 1 / span 12;
+  height: var(--base-padding-y);
+}
+
+.hero-cross {
+  position: absolute;
+  top: 50%;
+  width: var(--cross-size);
+  height: var(--cross-size);
+  transform: translateY(-50%);
+}
+
+.hero-cross::before,
+.hero-cross::after {
+  content: '';
+  position: absolute;
+  background: var(--color-black);
+}
+
+.hero-cross::before {
+  left: 50%;
+  top: 0;
+  width: calc(var(--cross-size) * .125);
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+.hero-cross::after {
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: calc(var(--cross-size) * .125);
+  transform: translateY(-50%);
+}
+
+.hero-cross:nth-child(1) {
+  left: 0;
+}
+
+.hero-cross:nth-child(2) {
+  left: calc(33.333% - var(--cross-size) / 2);
+}
+
+.hero-cross:nth-child(3) {
+  left: calc(66.666% - var(--cross-size) / 2);
+}
+
+.hero-cross:nth-child(4) {
+  right: 0;
+}
+
+.hero-cover__scroll-text {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: var(--cross-size);
+  font-weight: 500;
+  letter-spacing: .1em;
+  color: var(--color-black);
+  white-space: nowrap;
+}
+
+/* 窄屏边距对位体系 ≤812px 档 */
+@media (max-width: 812px) {
+  .hero-cover__grid {
+    padding-left: 25px;
+    padding-right: 25px;
+  }
+}
+
+/* 窄屏：文案占满 12 列（雕塑窄屏分支保持现状，不返工） */
+@media (max-width: 1023px) {
+  .hero-cover__eyebrow {
+    grid-column: 1 / span 12;
+  }
+
+  .hero-cover__copy {
+    grid-column: 1 / span 12;
+  }
+}
+
+/* 矮窗（桌面宽、视口高 ≤800px）：收窄上下留白，整段含滚动提示落入一屏 */
+@media (min-width: 1024px) and (max-height: 50rem) {
+  .hero-cover__grid {
+    padding-top: calc(var(--base-padding-y) * .6);
+    padding-bottom: calc(var(--base-padding-y) * .6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-cover__title-line {
+    animation: none;
   }
 }
 </style>

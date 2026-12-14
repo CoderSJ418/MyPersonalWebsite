@@ -833,11 +833,31 @@ export function useAstronautFall(args: AstronautFallRefs) {
       return
     }
     try {
-      // premultipliedAlpha:false（原版渲染器同此设置）：shader 写入的
-      // alpha 是 bloom 掩码（白隧道 0.01），场景先渲到 RT 再经
-      // highPass 读掩码（goalPost 管线，第 2 步）。
+      // ⚠️ 必须手动建 alpha:false 的 context 再传给 renderer，不能只写
+      // WebGLRenderer({ alpha: false })：three 新版该参数只决定清屏
+      // alpha，context 恒为 alpha:true。fragWhite 写入的 alpha 是 bloom
+      // 掩码（0.01，goalPost highPass 读它），overlay 段（约 88.3%–98.8%）
+      // 宇航员以 NoBlending 覆盖合成图 alpha 后，若画布 alpha:true，
+      // 浏览器会把宇航员按 1% 不透明度合成到舞台白底上——纯白剪影、
+      // 细节全洗掉（2026-12-14 过曝根因，96% 复现）。原版同此手动
+      // getContext('webgl2', { alpha:false }) 再传 context；勿「简化」回去。
+      // premultipliedAlpha:false 亦为原版设置。
+      const context = canvas.getContext('webgl2', {
+        alpha: false,
+        antialias: true,
+        premultipliedAlpha: false
+      })
+      if (!context) {
+        // context 创建失败走与无 WebGL 相同的降级（提示 + % 恒 0），
+        // 不回退 webgl1（three 0.186 本就只支持 WebGL2）。
+        webglUnavailable.value = true
+        renderer = null
+        registerScrollWiring(section)
+        return
+      }
       renderer = new THREE.WebGLRenderer({
         canvas,
+        context,
         antialias: true,
         alpha: false,
         premultipliedAlpha: false

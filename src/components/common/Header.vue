@@ -1,6 +1,9 @@
 <template>
-  <header class="header" :class="{ 'header--scrolled': isScrolled }">
-    <nav class="container mx-auto px-4 sm:px-6">
+  <header
+    class="header"
+    :class="{ 'header--scrolled': isScrolled, 'header--panel-open': isPanelOpen }"
+  >
+    <nav class="header__bar">
       <div class="header__content">
         <!-- Logo -->
         <RouterLink to="/" class="header__logo">
@@ -28,12 +31,17 @@ stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
             </svg>
           </button>
 
-          <!-- 菜单面板 - 桌面端 -->
+          <!-- 菜单面板 - 桌面端：胶囊钮，菜单↔关闭文字滚动切换（对位 Menu↔Close） -->
           <button
             ref="panelButtonRef" class="header__action-btn header__panel-btn" :aria-expanded="isPanelOpen"
             aria-controls="side-menu-panel" aria-haspopup="dialog" :aria-label="isPanelOpen ? '关闭菜单面板' : '打开菜单面板'"
-            @click="openPanel">
-            菜单
+            @click="togglePanel">
+            <span class="header__panel-btn-window" aria-hidden="true">
+              <span class="header__panel-btn-roll" :class="{ 'is-open': isPanelOpen }">
+                <span>菜单</span>
+                <span>关闭</span>
+              </span>
+            </span>
           </button>
 
           <!-- 汉堡菜单 - 移动端 -->
@@ -215,6 +223,15 @@ const closeMenu = (restoreFocus = true) => {
   }
 }
 
+// 页眉胶囊钮开关右侧菜单卡片栈（关闭靠此钮的「关闭」态，另有 Esc/点遮罩）
+const togglePanel = () => {
+  if (isPanelOpen.value) {
+    closePanel()
+  } else {
+    openPanel()
+  }
+}
+
 // 打开右侧菜单面板（仅桌面端；移动端仍用抽屉菜单，不与面板并存）
 const openPanel = () => {
   if (!window.matchMedia('(min-width: 769px)').matches) return
@@ -327,6 +344,24 @@ onUnmounted(() => {
 }
 
 
+/* 菜单打开时页眉浮于遮罩（z-115）/卡片栈（z-120）之上，
+   「关闭」胶囊钮可点（对位原版页眉恒在菜单之上） */
+.header--panel-open {
+  z-index: 130;
+}
+
+/* 页眉横向贴边：边距与 Hero/菜单卡片栈同一 --base-padding-x，
+   菜单钮右缘与卡片栈右缘对齐（v3 栅格骨架） */
+.header__bar {
+  padding: 0 var(--base-padding-x);
+}
+
+@media (max-width: 812px) {
+  .header__bar {
+    padding: 0 25px;
+  }
+}
+
 .header__content {
   display: flex;
   align-items: center;
@@ -434,17 +469,58 @@ onUnmounted(() => {
   display: none;
 }
 
-/* 菜单面板入口 — 仅桌面端显示（与横排导航同一断点，移动端用抽屉菜单） */
-.header__panel-btn {
+/* 菜单面板入口 — 仅桌面端显示（与横排导航同一断点，移动端用抽屉菜单）。
+   胶囊形态（对位 #header-right-menu-btn）：高 3.2em、全圆、darkWhite 底
+   hover 变纯白、weight 500；em 相对页眉字号 .875em 基准。 */
+.header__action-btn.header__panel-btn {
   display: none;
   width: auto;
-  padding: 0 var(--us-space-4);
-  font-size: 0.9375rem;
-  font-weight: 600;
+  height: calc(var(--header-font-size) * .875 * 3.2);
+  padding: 0 calc(var(--header-font-size) * .875 * 1.625);
+  border: none;
+  border-radius: 6.25em;
+  background: var(--color-dark-white);
+  color: var(--color-black);
+  font-size: calc(var(--header-font-size) * .875);
+  font-weight: 500;
+  letter-spacing: .05em;
+  overflow: hidden;
+}
+
+.header__action-btn.header__panel-btn:hover {
+  background: var(--color-white);
+  color: var(--color-black);
+  transform: none;
+}
+
+.header__action-btn.header__panel-btn:active {
+  transform: none;
+}
+
+/* 菜单↔关闭文字滚动：一行高窗口裁切，打开时内组上移一行 */
+.header__panel-btn-window {
+  display: block;
+  height: 1.2em;
+  line-height: 1.2;
+  overflow: hidden;
+}
+
+.header__panel-btn-roll {
+  display: flex;
+  flex-direction: column;
+  transition: transform .4s var(--ease-ui);
+}
+
+.header__panel-btn-roll > span {
+  display: block;
+}
+
+.header__panel-btn-roll.is-open {
+  transform: translateY(-50%);
 }
 
 @media (min-width: 769px) {
-  .header__panel-btn {
+  .header__action-btn.header__panel-btn {
     display: flex;
   }
 }
@@ -586,7 +662,8 @@ onUnmounted(() => {
   .header__action-btn,
   .mobile-menu__link,
   .mobile-menu__btn,
-  .header__backdrop {
+  .header__backdrop,
+  .header__panel-btn-roll {
     transition-duration: 0.01ms !important;
   }
 }

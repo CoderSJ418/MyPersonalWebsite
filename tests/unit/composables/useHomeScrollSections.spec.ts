@@ -44,8 +44,9 @@ describe('useHomeScrollSections — 三段映射表', () => {
 
   it('Hero / Featured 有标题区与段尾 CTA 选择器', () => {
     const [hero, featured] = HOME_SCROLL_SECTIONS
-    expect(hero?.headerSelector).toBe('.max-w-3xl > p, .max-w-3xl > h1')
-    expect(hero?.ctaSelector).toBe('.max-w-3xl > .mt-10')
+    // v3 Hero 重做后选择器指向新版式类名（旧 max-w-3xl 容器已移除）
+    expect(hero?.headerSelector).toBe('.hero-cover__eyebrow, .hero-cover__title')
+    expect(hero?.ctaSelector).toBe('.hero-cover__ctas')
     expect(featured?.headerSelector).toBe('.fp__header > *')
     expect(featured?.ctaSelector).toBe('.fp__cta-link')
   })

@@ -20,6 +20,9 @@ attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s"
       <component :is="icon" />
     </span>
 
+    <!-- Lusion 胶囊前置黑圆点（hover 时右移放大铺满成蓝底） -->
+    <span v-if="isLusion" class="cta__dot" aria-hidden="true"></span>
+
     <!-- 内容 -->
     <span class="cta__content">
       <slot />
@@ -30,8 +33,8 @@ attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s"
       <component :is="icon" />
     </span>
 
-    <!-- 箭头图标（当 size="large" 时显示） -->
-    <span v-if="size === 'large' && !icon" class="cta__arrow" aria-hidden="true">
+    <!-- 箭头图标（size="large" 常显；lusion 变体 hover 才滑入） -->
+    <span v-if="(size === 'large' || isLusion) && !icon" class="cta__arrow" aria-hidden="true">
       <svg
 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
         stroke-linejoin="round">
@@ -47,7 +50,7 @@ import { computed } from 'vue'
 import type { Component } from 'vue'
 
 interface Props {
-  variant?: 'primary' | 'secondary' | 'accent' | 'outline' | 'ghost'
+  variant?: 'primary' | 'secondary' | 'accent' | 'outline' | 'ghost' | 'lusion' | 'lusion-alt'
   size?: 'small' | 'medium' | 'large'
   icon?: Component
   iconPosition?: 'left' | 'right'
@@ -75,11 +78,15 @@ const emit = defineEmits<{
 
 const isLink = computed(() => !!props.href)
 
+/** Lusion 胶囊变体：lusion=白底（主钮）、lusion-alt=darkWhite 底（次钮） */
+const isLusion = computed(() => props.variant === 'lusion' || props.variant === 'lusion-alt')
+
 const ctaClasses = computed(() => [
   'cta',
   `cta--${props.variant}`,
   `cta--${props.size}`,
   {
+    'cta--lusion-base': isLusion.value,
     'cta--link': isLink.value,
     'cta--disabled': props.disabled || props.loading,
     'cta--loading': props.loading,
@@ -307,6 +314,96 @@ function handleClick(event: Event) {
   height: 100%;
 }
 
+/* Lusion 胶囊变体（v3 设计体系 §1.7，对位 #home-featured-cta）：
+   全圆 radius 5.3125em、高 3.375em、字 clamp(.875rem,1vw,1.75rem)
+   weight 500、无描边；静止白/darkWhite 底黑字 + 前置黑圆点，
+   hover 圆点右移 scale(32) 铺满成蓝底、文字左移 1.5em 转白、
+   白箭头自右侧滑入。阴影仅体系唯一一处极淡 CTA 影。
+   蓝色只在 hover 填充出现，静止态 DOM 零蓝色。 */
+.cta--lusion-base {
+  height: 3.375em;
+  padding: 1em 1.5em 1em 1.625em;
+  gap: 1em;
+  overflow: hidden;
+  border: none;
+  border-radius: 5.3125em;
+  font-size: clamp(.875rem, 1vw, 1.75rem);
+  font-weight: 500;
+  letter-spacing: .05em;
+  color: var(--color-black);
+  box-shadow: 0 6px 10px rgba(0, 0, 0, .04), 0 2px 4px rgba(0, 0, 0, .04);
+  transition: color .4s var(--ease-lusion), background-color .2s var(--ease-lusion) .3s;
+}
+
+.cta--lusion {
+  background: var(--color-white);
+}
+
+.cta--lusion-alt {
+  background: var(--color-dark-white);
+}
+
+.cta--lusion-base .cta__dot {
+  flex: none;
+  width: .5em;
+  height: .5em;
+  border-radius: 100px;
+  background: var(--color-black);
+  transition: transform .5s var(--ease-lusion), background-color .2s var(--ease-lusion);
+}
+
+.cta--lusion-base .cta__content {
+  transition: transform .4s var(--ease-lusion);
+}
+
+.cta--lusion-base .cta__arrow {
+  position: absolute;
+  right: 1.5em;
+  width: 1.1em;
+  height: 1.1em;
+  margin-left: 0;
+  opacity: 0;
+  transform: translateX(1em);
+  transition: opacity .3s var(--ease-lusion) .1s, transform .4s var(--ease-lusion) .1s;
+}
+
+.cta--lusion-base:hover:not(.cta--disabled):not(.cta--loading),
+.cta--lusion-base:focus-visible:not(.cta--disabled):not(.cta--loading) {
+  background: var(--color-blue);
+  color: var(--color-white);
+}
+
+.cta--lusion-base:hover:not(.cta--disabled):not(.cta--loading) .cta__dot,
+.cta--lusion-base:focus-visible:not(.cta--disabled):not(.cta--loading) .cta__dot {
+  background: var(--color-blue);
+  transform: translateX(4em) scale(32);
+}
+
+.cta--lusion-base:hover:not(.cta--disabled):not(.cta--loading) .cta__content,
+.cta--lusion-base:focus-visible:not(.cta--disabled):not(.cta--loading) .cta__content {
+  transform: translateX(-1.5em);
+}
+
+.cta--lusion-base:hover:not(.cta--disabled):not(.cta--loading) .cta__arrow,
+.cta--lusion-base:focus-visible:not(.cta--disabled):not(.cta--loading) .cta__arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.cta--lusion-base:active:not(.cta--disabled):not(.cta--loading) {
+  transform: none;
+}
+
+/* 胶囊不做旧变体的点击涟漪 */
+.cta--lusion-base::before {
+  display: none;
+}
+
+.cta--lusion-base:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
 /* 高对比度模式 */
 @media (prefers-contrast: more) {
   .cta {
@@ -378,6 +475,29 @@ function handleClick(event: Event) {
 
   .cta:hover:not(.cta--disabled):not(.cta--loading) .cta__arrow {
     transform: none;
+  }
+
+  /* Lusion 胶囊：无位移缩放，hover 直接终态（蓝底白字+箭头显） */
+  .cta--lusion-base,
+  .cta--lusion-base .cta__dot,
+  .cta--lusion-base .cta__content,
+  .cta--lusion-base .cta__arrow {
+    transition: none;
+  }
+
+  .cta--lusion-base:hover:not(.cta--disabled):not(.cta--loading) .cta__dot,
+  .cta--lusion-base:focus-visible:not(.cta--disabled):not(.cta--loading) .cta__dot {
+    transform: none;
+    opacity: 0;
+  }
+
+  .cta--lusion-base:hover:not(.cta--disabled):not(.cta--loading) .cta__content,
+  .cta--lusion-base:focus-visible:not(.cta--disabled):not(.cta--loading) .cta__content {
+    transform: none;
+  }
+
+  .cta--lusion-base .cta__arrow {
+    display: none;
   }
 }
 </style>

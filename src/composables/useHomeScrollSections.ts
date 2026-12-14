@@ -101,8 +101,8 @@ export const HOME_SCROLL_SECTIONS: readonly HomeScrollSectionConfig[] = [
   {
     id: 'hero',
     rootSelector: '[data-effect-consumer="shader-ribbon"]',
-    headerSelector: '.max-w-3xl > p, .max-w-3xl > h1',
-    ctaSelector: '.max-w-3xl > .mt-10',
+    headerSelector: '.hero-cover__eyebrow, .hero-cover__title',
+    ctaSelector: '.hero-cover__ctas',
     animateTitle: true
   },
   {

@@ -133,11 +133,18 @@ export const HERO_RIM_LIGHT_INTENSITY = 0.85
 export const HERO_RIM_LIGHT_COLOR = 0x7dd3fc
 export const HERO_HEMISPHERE_INTENSITY = 0.5
 export const HERO_EMISSIVE_INTENSITY = 0.3
-/** 桌面布局：雕塑组中心 (3.6, 0.1)，缩放 1——右栏主角，左缘屏占比
- * 约 0.485（1440×900），与文字区右缘（约 0.455）留约 3% 空隙；
- * 指针极端摆动（±0.12 rad）下左缘仍 > 0.455，见单测。 */
-export const DESKTOP_GROUP_X = 3.6
-export const DESKTOP_GROUP_Y = 0.1
+/** 桌面布局（v3 设计体系 §3.1）：雕塑视觉中心落在屏宽 72%、屏高约 52%
+ * （画布高 = 视口高 − 72px 顶栏，52% 屏高换算为画布高约 48%），
+ * 主环外径约 46vw——巨物量级，左缘约 49% 屏宽、右缘约 95%（贴右边距
+ * 线），与左侧 display 大字对撞；h1 右字与环体可轻微重叠（≤10% 字宽）。
+ * 缩放由目标环径反推（见 layoutHeroGroup），不再是固定 1。 */
+export const DESKTOP_GROUP_X_FRAC = 0.72
+export const DESKTOP_GROUP_Y_FRAC = 0.48
+/** 主环外径目标（占视口宽比例） */
+export const DESKTOP_RING_DIAMETER_FRAC = 0.46
+/** 主环外径（世界单位，未缩放）：2 × (半径 3.0 + 管 0.55) = 7.1 */
+export const HERO_MAIN_RING_OUTER_DIAMETER =
+  2 * (HERO_MAIN_RING_RADIUS + HERO_MAIN_RING_TUBE)
 /** 窄屏布局：管组放右上口袋（0.62 × 半宽，+0.77 × 半高），贴近标题
  * 右上方、悬浮联系按钮与两个 CTA 之上；缩放保持 0.7 不动——位置重构
  * 才是解法，不许再缩（旧值右下 (0.68, −0.75) 正压在联系按钮上）。
@@ -484,8 +491,11 @@ export const isSaturatedBrandBlue = (rgb: RgbTuple): boolean => {
 }
 
 /**
- * 组合布局：桌面（宽高比 ≥ 1.1 且非小屏）放右侧，x=3.6、y=0.1——右栏
- * 主角，左缘屏占比约 0.485（1440×900），不穿进文字区；
+ * 组合布局：桌面（宽高比 ≥ 1.1 且非小屏）按 v3 规格——中心屏占比
+ * (0.72, 0.48)、主环外径 46vw，缩放 = 目标环径世界宽 / 环外径 7.1
+ * （1440×828 画布约 1.63、1920×1008 约 1.79）；离屏门控与 DPR cap
+ * 在 HomeHero3D 内，不受缩放影响。入场成形缩放乘在基准缩放之上，
+ * 成形期相机 z 仍远大于放大后的环缘 z，无粗线冲出（见 ringRimMaxZ）。
  * 窄屏放右上口袋：中心 (0.62 × 半宽，+0.77 × 半高），缩放保持 0.7。
  * 375×812 实测：标题/副标题在左，右上是徽章右方到标题上方的空口袋；
  * 旧右下 (0.68, −0.75) 正压在悬浮联系按钮（375 宽：x 307–355、
@@ -503,8 +513,15 @@ export const layoutHeroGroup = (
   const distance = finalCameraDistance(width, height)
   const halfHeight = Math.tan(THREE.MathUtils.degToRad(HERO_FOV / 2)) * distance
   if (aspect >= NARROW_ASPECT_THRESHOLD && !smallScreen) {
-    group.position.set(DESKTOP_GROUP_X, DESKTOP_GROUP_Y, 0)
-    group.scale.setScalar(1)
+    const halfWidth = halfHeight * aspect
+    group.position.set(
+      (DESKTOP_GROUP_X_FRAC * 2 - 1) * halfWidth,
+      (1 - DESKTOP_GROUP_Y_FRAC * 2) * halfHeight,
+      0
+    )
+    group.scale.setScalar(
+      (DESKTOP_RING_DIAMETER_FRAC * 2 * halfWidth) / HERO_MAIN_RING_OUTER_DIAMETER
+    )
   } else {
     group.position.set(
       halfHeight * aspect * NARROW_GROUP_X_FRAC,

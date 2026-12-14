@@ -66,7 +66,7 @@ let screenPaint: ScreenPaintPass | null = null
 let parts: HeroSceneParts | null = null
 let rafId = 0, introStart = 0, lastTime = 0
 let idleAngle = 0.4
-/** layoutHeroGroup 定下的基准缩放（桌面 1 / 窄屏 0.7）；成形进度乘在其上。 */
+/** layoutHeroGroup 定下的基准缩放（桌面按环径 46vw 反推约 1.6–1.8 / 窄屏 0.7）；成形进度乘在其上。 */
 let baseScale = 1
 let pointerTargetX = 0, pointerTargetY = 0
 let cancelled = false

@@ -38,6 +38,8 @@ vi.mock('@/utils/astronautModel', () => ({
 }))
 
 let ioCallback: ((entries: unknown[]) => void) | null = null
+// 手动建 context 的调用记录（过曝修复回归断言：alpha 必须为 false）
+let contextCalls: unknown[][] = []
 
 function stubBrowserApis(reducedMotion = false): void {
   const query = {
@@ -50,6 +52,15 @@ function stubBrowserApis(reducedMotion = false): void {
     dispatchEvent: vi.fn()
   } as unknown as MediaQueryList
   vi.spyOn(window, 'matchMedia').mockReturnValue(query)
+  // happy-dom 无真 WebGL context：桩成空对象，让 onMounted 走渲染器路径
+  // （WebGLRenderer 已换空壳，不真用 context）。
+  contextCalls = []
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    ((...args: unknown[]) => {
+      contextCalls.push(args)
+      return {}
+    }) as typeof HTMLCanvasElement.prototype.getContext
+  )
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -76,12 +87,12 @@ const Harness = defineComponent({
     const sectionRef = ref<HTMLElement | null>(null)
     const canvasRef = ref<HTMLCanvasElement | null>(null)
     const progressRef = ref<HTMLSpanElement | null>(null)
-    const { stageOpacity, stageClip } = useAstronautFall({
+    const { stageOpacity, stageClip, webglUnavailable } = useAstronautFall({
       sectionRef,
       canvasRef,
       progressRef
     })
-    return { sectionRef, canvasRef, progressRef, stageOpacity, stageClip }
+    return { sectionRef, canvasRef, progressRef, stageOpacity, stageClip, webglUnavailable }
   },
   template: `
     <section ref="sectionRef" data-testid="harness-section" style="height: 2340px">
@@ -89,6 +100,7 @@ const Harness = defineComponent({
       <span ref="progressRef" data-testid="harness-progress">0</span>
       <span data-testid="harness-opacity">{{ stageOpacity }}</span>
       <span data-testid="harness-clip">{{ stageClip }}</span>
+      <span data-testid="harness-webgl-unavailable">{{ webglUnavailable }}</span>
     </section>`
 })
 
@@ -142,6 +154,33 @@ describe('useAstronautFall — 页底淡影接线回归（第三批 ③）', () 
 
   it('淡出中点 stageOpacity 约 0.5（淡出仍在走，不是开关跳变）', async () => {
     expect((await scrollWithRect({ top: -1215, bottom: 1125 })).opacity).toBe('0.5')
+  })
+})
+
+describe('useAstronautFall — 画布 context alpha:false（过曝修复回归）', () => {
+  it('手动以 alpha:false 建 webgl2 context（three 的 alpha 参数不决定 context alpha）', async () => {
+    const wrapper = mount(Harness, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    // fragWhite 的 alpha 掩码 0.01 若遇 alpha:true 画布，会把 overlay
+    // 宇航员按 1% 合成到舞台白底成纯白剪影（96% 过曝根因）。
+    expect(contextCalls).toContainEqual([
+      'webgl2',
+      { alpha: false, antialias: true, premultipliedAlpha: false }
+    ])
+    wrapper.unmount()
+  })
+
+  it('getContext 返回 null 时走无 WebGL 降级（提示 + 读数恒 0），不抛错', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      (() => null) as typeof HTMLCanvasElement.prototype.getContext
+    )
+    const wrapper = mount(Harness, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    expect(wrapper.find('[data-testid="harness-webgl-unavailable"]').text()).toBe('true')
+    expect(wrapper.find('[data-testid="harness-progress"]').text()).toBe('0')
+    wrapper.unmount()
   })
 })
 

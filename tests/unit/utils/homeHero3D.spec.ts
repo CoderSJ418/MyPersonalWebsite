@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 
 import {
-  DESKTOP_GROUP_X,
-  DESKTOP_GROUP_Y,
+  DESKTOP_GROUP_X_FRAC,
+  DESKTOP_GROUP_Y_FRAC,
+  DESKTOP_RING_DIAMETER_FRAC,
+  HERO_MAIN_RING_OUTER_DIAMETER,
   HERO_CORE_COLOR,
   HERO_CORE_OFFSET,
   HERO_CORE_RADIUS,
@@ -239,32 +241,41 @@ describe('homeHero3D', () => {
     }
   })
 
-  it('layoutHeroGroup 桌面：右栏主角，左缘不穿进文字区，指针极端态仍留空隙', () => {
-    // 文字区右缘约 0.455（max-w-7xl 容器内 lg:max-w-xl，1440 宽约 656px）。
-    const TEXT_RIGHT_FRAC = 0.455
+  it('layoutHeroGroup 桌面：v3 巨物量级——中心 72%/48%、环径 46vw、右缘贴边', () => {
+    // 画布高 = 视口高 − 72px 顶栏（Hero 段高逻辑）。
     const cases: Array<[number, number]> = [
-      [1440, 900],
-      [1920, 1080]
+      [1440, 828],
+      [1920, 1008]
     ]
     cases.forEach(([width, height]) => {
       const { group } = buildHeroScene()
       layoutHeroGroup(group, width, height, false)
-      expect(group.position.x).toBe(DESKTOP_GROUP_X)
-      expect(group.position.y).toBe(DESKTOP_GROUP_Y)
-      expect(group.scale.x).toBe(1)
       const distance = 17.5
       const halfHeight = Math.tan(THREE.MathUtils.degToRad(HERO_FOV / 2)) * distance
       const halfWidth = halfHeight * (width / height)
-      const leftFrac = 0.5 + (group.position.x - HERO_SCULPT_EXTENT) / (2 * halfWidth)
-      // 静态左缘须在文字区右缘之外，留至少 2% 空隙。
-      expect(leftFrac).toBeGreaterThan(TEXT_RIGHT_FRAC + 0.02)
-      // 指针极端摆动（±0.12 rad）下左缘最坏位移 ≈ 外廓·sin(0.12)，仍不穿进文字区。
+      // 视觉中心屏占比：x 72%、y 48%（画布高口径，约 52% 屏高）。
+      expect(0.5 + group.position.x / (2 * halfWidth)).toBeCloseTo(DESKTOP_GROUP_X_FRAC, 10)
+      expect(0.5 - group.position.y / (2 * halfHeight)).toBeCloseTo(DESKTOP_GROUP_Y_FRAC, 10)
+      // 主环外径 = 46vw（缩放反推），且缩放确实大于旧固定值 1。
+      const ringDiameterFrac =
+        (group.scale.x * HERO_MAIN_RING_OUTER_DIAMETER) / (2 * halfWidth)
+      expect(ringDiameterFrac).toBeCloseTo(DESKTOP_RING_DIAMETER_FRAC, 10)
+      expect(group.scale.x).toBeGreaterThan(1.5)
+      // 环左缘约 49%：不压副题/正文右缘（约 45%），只与大字轻微对撞带相邻。
+      const ringLeftFrac = DESKTOP_GROUP_X_FRAC - DESKTOP_RING_DIAMETER_FRAC / 2
+      expect(ringLeftFrac).toBeGreaterThan(0.45)
+      // 外廓右缘贴右边距线之外（>95%），巨物贴边裁切感成立。
+      const rightFrac =
+        0.5 + (group.position.x + HERO_SCULPT_EXTENT * group.scale.x) / (2 * halfWidth)
+      expect(rightFrac).toBeGreaterThan(0.95)
+      // 指针极端摆动（±0.12 rad）下外廓左缘最坏位移仍在屏宽 40% 之外，
+      // 不吞掉左侧文案主体（h1 宽约 22vw、起于 5vw 边距）。
+      const leftFrac =
+        0.5 + (group.position.x - HERO_SCULPT_EXTENT * group.scale.x) / (2 * halfWidth)
       const worstLeftFrac =
-        leftFrac - (HERO_SCULPT_EXTENT * Math.sin(POINTER_MAX_ANGLE)) / (2 * halfWidth)
-      expect(worstLeftFrac).toBeGreaterThan(TEXT_RIGHT_FRAC)
-      // 右缘不出画（97% 线内）。
-      const rightFrac = 0.5 + (group.position.x + HERO_SCULPT_EXTENT) / (2 * halfWidth)
-      expect(rightFrac).toBeLessThan(0.97)
+        leftFrac -
+        (HERO_SCULPT_EXTENT * group.scale.x * Math.sin(POINTER_MAX_ANGLE)) / (2 * halfWidth)
+      expect(worstLeftFrac).toBeGreaterThan(0.4)
     })
   })
 
