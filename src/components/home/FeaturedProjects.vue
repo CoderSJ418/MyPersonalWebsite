@@ -7,6 +7,7 @@ import { useFeaturedCardMotion } from '@/composables/useFeaturedCardMotion'
 import CardWallParallax from '@/components/projects/CardWallParallax.vue'
 import { ChevronDown } from 'lucide-vue-next'
 import NumberTickerDemo from '@/views/Lab/demos/NumberTickerDemo.vue'
+import CTA from '@/components/ui/CTA.vue'
 
 interface FeaturedMetric {
   label: string
@@ -148,11 +149,17 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="fp stripe-section stripe-section--projects stripe-orbs stripe-orbs--indigo">
+  <!-- v4 体系扩展：FEATURED WORK display + 精选项目声明句（同第二屏
+       Systems in Motion 的层级机器），两列无盒卡，封面演示面在上、
+       标签/标题在图下。 -->
+  <section class="fp">
     <div class="fp__container">
       <div class="fp__header">
-        <span class="fp__label stripe-text-gradient">Featured Work</span>
-        <h2 class="fp__title">精选项目</h2>
+        <h2 class="fp__display">
+          <span class="fp__display-line"><span>Featured</span></span>
+          <span class="fp__display-line"><span>Work</span></span>
+        </h2>
+        <p class="fp__title">精选项目</p>
       </div>
 
       <div class="fp__field">
@@ -310,81 +317,95 @@ onMounted(async () => {
       </div>
 
       <div class="fp__cta">
-        <RouterLink to="/projects" class="fp__cta-link">
-          查看全部项目
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path d="M5 12h14M12 5l7 7-7 7" />
-          </svg>
-        </RouterLink>
+        <CTA href="/projects" variant="lusion" label="查看全部项目">查看全部项目</CTA>
       </div>
     </div>
   </section>
 </template>
 
 <style scoped>
+/* v4 体系：offWhite 平涂、12 列贴边、display 8vw + 声明句右下、
+   两列无盒卡（封面 radius20 → .9vw 标签 → 大标题），无边框无阴影。 */
 .fp {
   position: relative;
-  padding: var(--us-space-20) 0;
-  background: transparent;
+  background: var(--color-off-white);
+  color: var(--color-black);
 }
 
 .fp__container {
-  position: relative;
-  z-index: var(--z-local);
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 0 var(--us-space-6);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  padding: var(--base-padding-y) var(--base-padding-x);
 }
 
 .fp__header {
-  margin-bottom: var(--us-space-12);
-  display: flex;
-  align-items: baseline;
-  gap: var(--us-space-3);
-}
-
-.fp__label {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--us-accent);
-  letter-spacing: 0.02em;
-}
-
-.fp__title {
-  margin: 0;
-  font-size: var(--text-3xl);
-  font-weight: 600;
-  color: var(--us-text-primary);
-  line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
-}
-
-.fp__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--us-space-4);
-}
-
-.fp__card {
   position: relative;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--us-border);
-  background: var(--color-white);
-  box-shadow: var(--us-depth-1);
-  cursor: pointer;
+  grid-column: 1 / span 12;
+}
+
+.fp__display {
+  margin: 0;
+  font-size: max(8vw, 2.75rem);
+  font-weight: 400;
+  line-height: .9;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+
+.fp__display-line {
+  display: block;
   overflow: hidden;
 }
 
+.fp__display-line > span {
+  display: block;
+  margin-left: -.07em;
+}
+
+/* 精选项目：声明句量级，标题区右下与 display 底对齐 */
+.fp__title {
+  margin: 1em 0 0;
+  font-size: clamp(1.25rem, 2.5vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+@media (min-width: 1024px) {
+  .fp__title {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+  }
+}
+
+.fp__field {
+  grid-column: 1 / span 12;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  margin-top: 8vh;
+  font-size: clamp(.875rem, 1vw, 2rem);
+}
+
+.fp__card {
+  grid-column: span 6;
+  min-width: 0;
+  align-self: start;
+  cursor: pointer;
+}
+
+.fp__card:nth-child(n+3) {
+  margin-top: 5em;
+}
+
+.fp__card:nth-child(3) {
+  grid-column: 4 / span 6;
+}
+
 /* 入场/悬停变换由 useFeaturedCardMotion 逐帧驱动（遮罩扩张、横移
-   旋转、景深抖动），无 opacity 淡入、无光晕（原版没有，返工第 4 步）。
-   标题逐字升起的行裁切： */
+   旋转、景深抖动），无 opacity 淡入。标题逐字升起的行裁切： */
 .fp__card-title-line {
   display: block;
   overflow: hidden;
@@ -393,19 +414,14 @@ onMounted(async () => {
   margin-bottom: -0.08em;
 }
 
-.fp__card-category {
-  white-space: pre;
-}
-
 .fp__card-header {
   position: relative;
-  z-index: 1;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: var(--us-space-4);
+  gap: 1em;
   width: 100%;
-  padding: var(--us-space-6) var(--us-space-8);
+  padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
@@ -414,47 +430,54 @@ onMounted(async () => {
 }
 
 .fp__card-header:focus-visible {
-  outline: 3px solid var(--us-accent);
-  outline-offset: -3px;
+  outline: 2px solid var(--color-blue);
+  outline-offset: 4px;
 }
 
 .fp__card-title-group {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 标签行在标题上方（.9vw uppercase 黑字，去蓝） */
+.fp__card-category {
+  order: -1;
+  margin: 1.5em 0 1em;
+  font-size: max(.9vw, .75rem);
+  font-weight: 400;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: pre;
+  color: var(--color-black);
 }
 
 .fp__card-title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  color: var(--us-text-primary);
-  letter-spacing: -0.02em;
-}
-
-.fp__card-category {
-  display: inline-block;
-  margin-top: var(--us-space-1);
-  font-size: var(--text-xs);
+  margin-left: -.04em;
+  font-size: clamp(1.625rem, 2.6vw, 3.25rem);
   font-weight: 500;
-  color: var(--us-accent);
+  line-height: 1.08;
+  letter-spacing: -.01em;
 }
 
 .fp__card-arrow {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  margin-top: 1.6em;
+  width: 2.25em;
+  height: 2.25em;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-lg);
-  color: var(--us-text-tertiary);
-  transition:
-    transform 0.3s ease,
-    color 0.3s ease;
+  border-radius: 100%;
+  background: var(--color-dark-white);
+  color: var(--color-black);
+  transition: transform .4s var(--ease-ui), background .3s var(--ease-ui);
 }
 
 .fp__card:hover .fp__card-arrow {
-  color: var(--us-accent);
+  background: var(--color-white);
 }
 
 .fp__card-arrow--open {
@@ -464,9 +487,7 @@ onMounted(async () => {
 .fp__expandable {
   max-height: 0;
   overflow: hidden;
-  transition:
-    max-height 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.3s ease;
+  transition: max-height .5s var(--ease-lusion), opacity .3s var(--ease-ui);
   opacity: 0;
 }
 
@@ -476,51 +497,49 @@ onMounted(async () => {
 }
 
 .fp__expandable-inner {
-  padding: 0 var(--us-space-8) var(--us-space-8) var(--us-space-8);
-  border-top: 1px solid var(--us-border);
+  padding-top: 1.5em;
 }
 
 .fp__card-desc {
-  margin: var(--us-space-6) 0 0;
-  font-size: var(--text-base);
-  line-height: var(--leading-relaxed);
-  color: var(--us-text-secondary);
+  margin: 0;
+  max-width: 36em;
+  font-size: clamp(.9375rem, 1.1vw, 1.375rem);
+  line-height: 1.45;
+  color: rgba(0, 0, 0, .7);
 }
 
 .fp__narrative {
-  margin-top: var(--us-space-6);
+  margin-top: 1.5em;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--us-space-4);
+  gap: 1em;
 }
 
 .fp__narrative-item {
-  padding: var(--us-space-4);
-  border-radius: var(--radius-lg);
-  background: var(--us-surface);
+  padding: 1.25em;
+  border-radius: var(--global-border-radius);
+  background: var(--color-white);
 }
 
 .fp__narrative-label {
   display: block;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--us-accent);
-  letter-spacing: 0.04em;
+  font-size: max(.8vw, .75rem);
+  font-weight: 500;
   text-transform: uppercase;
-  margin-bottom: var(--us-space-2);
+  margin-bottom: .6em;
 }
 
 .fp__narrative-item p {
   margin: 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
-  color: var(--us-text-tertiary);
+  font-size: clamp(.875rem, .95vw, 1.125rem);
+  line-height: 1.45;
+  color: rgba(0, 0, 0, .7);
 }
 
 .fp__metrics {
-  margin-top: var(--us-space-6);
+  margin-top: 1.5em;
   display: flex;
-  gap: var(--us-space-6);
+  gap: 2.5em;
 }
 
 .fp__metric {
@@ -529,120 +548,65 @@ onMounted(async () => {
 }
 
 .fp__metric-value {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  color: var(--us-accent);
+  font-size: clamp(1.5rem, 2vw, 2.5rem);
+  font-weight: 500;
 }
 
 .fp__metric-label {
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--us-text-tertiary);
-  margin-top: var(--us-space-1);
+  font-size: max(.8vw, .75rem);
+  color: rgba(0, 0, 0, .55);
+  margin-top: .3em;
 }
 
 .fp__card-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--us-space-2);
-  margin-top: var(--us-space-6);
+  gap: .5em 1.2em;
+  margin-top: 1.5em;
 }
 
 .fp__card-tag {
-  font-size: var(--text-xs);
+  font-size: max(.85vw, .75rem);
   font-weight: 500;
-  padding: var(--us-space-1) var(--us-space-3);
-  min-height: 28px;
-  border-radius: var(--radius-md);
-  background: var(--us-accent-subtle);
-  color: var(--us-accent);
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, .55);
 }
 
 .fp__card-actions {
   display: flex;
-  gap: var(--us-space-3);
-  margin-top: var(--us-space-6);
+  gap: 1em;
+  margin-top: 1.5em;
 }
 
 .fp__card-link {
   display: inline-flex;
   align-items: center;
-  gap: var(--us-space-2);
-  font-size: var(--text-sm);
+  gap: .5em;
+  font-size: max(.9vw, .8125rem);
   font-weight: 500;
-  color: var(--us-text-secondary);
+  text-transform: uppercase;
+  color: var(--color-black);
   text-decoration: none;
-  padding: var(--us-space-2) var(--us-space-4);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
-  transition:
-    color 0.2s,
-    border-color 0.2s,
-    background 0.2s;
+  transition: color .3s var(--ease-ui);
 }
 
 .fp__card-link:hover {
-  color: var(--us-accent);
-  border-color: var(--us-accent-border);
-  background: rgba(26, 47, 251, 0.08);
-}
-
-.fp__card-link--primary {
-  color: var(--us-accent);
-  border-color: var(--us-accent-border);
-  background: rgba(26, 47, 251, 0.1);
+  color: var(--color-blue);
 }
 
 .fp__cta {
-  margin-top: var(--us-space-8);
-  text-align: center;
+  grid-column: 1 / span 12;
+  margin-top: 12vh;
 }
 
-.fp__cta-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--us-space-2);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--us-text-secondary);
-  text-decoration: none;
-  padding: var(--us-space-3) var(--us-space-6);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-white);
-  transition:
-    color 0.2s,
-    border-color 0.2s,
-    background 0.2s,
-    transform 0.2s;
-}
-
-.fp__cta-link:hover {
-  color: var(--us-accent);
-  border-color: var(--us-accent-border);
-  background: rgba(26, 47, 251, 0.08);
-  transform: translateY(-2px);
-}
-
-@media (max-width: 768px) {
-  .fp {
-    padding: var(--us-space-12) 0;
+@media (max-width: 1023px) {
+  .fp__card,
+  .fp__card:nth-child(3) {
+    grid-column: 1 / span 12;
   }
 
-  .fp__header {
-    margin-bottom: var(--us-space-8);
-  }
-
-  .fp__title {
-    font-size: var(--text-2xl);
-  }
-
-  .fp__card-header {
-    padding: var(--us-space-5) var(--us-space-5);
-  }
-
-  .fp__expandable-inner {
-    padding: 0 var(--us-space-5) var(--us-space-6) var(--us-space-5);
+  .fp__card + .fp__card {
+    margin-top: 3.5em;
   }
 
   .fp__narrative {
@@ -650,21 +614,18 @@ onMounted(async () => {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 812px) {
   .fp__container {
-    padding: 0 var(--us-space-4);
+    padding-left: 25px;
+    padding-right: 25px;
   }
+}
 
-  .fp__card-header {
-    padding: var(--us-space-4) var(--us-space-4);
-  }
-
-  .fp__expandable-inner {
-    padding: 0 var(--us-space-4) var(--us-space-5) var(--us-space-4);
-  }
-
-  .fp__card-title {
-    font-size: var(--text-base);
+@media (prefers-reduced-motion: reduce) {
+  .fp__card-arrow,
+  .fp__expandable,
+  .fp__card-link {
+    transition: none;
   }
 }
 </style>

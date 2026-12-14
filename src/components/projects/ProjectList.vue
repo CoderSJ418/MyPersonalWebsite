@@ -130,6 +130,7 @@ onUnmounted(() => {
           variant="project"
           :cover-image="project.coverImage" :cover-alt="project.title" :title="project.title"
           :description="project.description" :tags="project.techStack.map(t => t.name)" :max-tags="4"
+           :category="project.category"
           :featured="project.featured" :year="project.createdAt ? String(new Date(project.createdAt).getFullYear()) : ''"
           :link-url="project.demoUrl || project.liveUrl || ''" link-label="查看详情" :href="`/projects/${project.id}`"
           :data-card-zoom-id="`project-${project.id}`"
@@ -158,12 +159,12 @@ onUnmounted(() => {
 
 .project-list__search-wrapper {
   position: relative;
-  max-width: 480px;
+  max-width: 34rem;
 }
 
 .project-list__search-icon {
   position: absolute;
-  left: 14px;
+  left: 1.4em;
   top: 50%;
   transform: translateY(-50%);
   width: 18px;
@@ -174,13 +175,13 @@ onUnmounted(() => {
 
 .project-list__search-input {
   width: 100%;
-  padding: var(--us-space-3) var(--us-space-10) var(--us-space-3) calc(var(--us-space-10) + var(--us-space-1));
-  background-color: var(--us-surface);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
-  font-size: var(--text-base);
+  padding: 1.1em 3.2em 1.1em 3.4em;
+  background-color: var(--color-white);
+  border: 0;
+  border-radius: 6.25em;
+  font-size: clamp(.9375rem, 1vw, 1.25rem);
   font-weight: 400;
-  color: var(--us-text-primary);
+  color: var(--color-black);
   outline: none;
   transition: border-color var(--us-duration-fast) var(--us-easing);
 }
@@ -221,21 +222,20 @@ onUnmounted(() => {
 /* 加载骨架屏 */
 .project-list__loading {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: var(--us-space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  row-gap: 5em;
 }
 
 .project-list__skeleton {
-  background-color: var(--us-surface);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-xl);
   overflow: hidden;
 }
 
 .project-list__skeleton-image {
   width: 100%;
-  padding-top: 56.25%;
-  background-color: var(--us-border);
+  padding-top: 65%;
+  border-radius: var(--global-border-radius);
+  background-color: var(--color-dark-white);
   animation: pulse 1.5s ease-in-out infinite;
 }
 
@@ -289,8 +289,9 @@ onUnmounted(() => {
 /* 项目网格 */
 .project-list__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: var(--us-space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  row-gap: 5em;
 }
 
 /* ── Scroll Reveal ── */

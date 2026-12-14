@@ -153,8 +153,8 @@ describe('isRealCoverImage', () => {
     expect(isRealCoverImage('/images/x.JPG')).toBe(true)
   })
 
-  it('rejects placeholder SVGs and empty values', () => {
-    expect(isRealCoverImage('/images/projects/auskang.svg')).toBe(false)
+  it('accepts SVG demo covers, rejects empty values (v4 图二)', () => {
+    expect(isRealCoverImage('/images/projects/auskang.svg')).toBe(true)
     expect(isRealCoverImage('')).toBe(false)
     expect(isRealCoverImage(undefined)).toBe(false)
   })

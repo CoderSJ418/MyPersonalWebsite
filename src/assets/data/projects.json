@@ -190,7 +190,7 @@
     "id": "3",
     "title": "Rixoptics 光学品牌官网",
     "description": "基于 WordPress 主题定制的精密光学产品官网，首屏加载从 4 秒优化到 2 秒以内，产品询盘量有明显增长。",
-    "coverImage": "",
+    "coverImage": "/images/projects/rixoptics.svg",
     "techStack": [
       {
         "name": "WordPress",

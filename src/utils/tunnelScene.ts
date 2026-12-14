@@ -171,19 +171,18 @@ export const cameraStateForProgress = (
 }
 
 /**
- * 舞台不透明度（与宇航员 updateStageOpacity 同式）：段顶进入视口后
- * 半屏内淡入，段底进入视口后半屏内淡出；低于 10% 直接归零，防页底残影。
+ * 舞台不透明度（v4 图四/五）：淡入在联系段纸片之后提前完成——
+ * 段顶还在视口下方 1.6vh→1.0vh 时 ramp 到全不透明，纸片滚走
+ * 露出的即全黑隧道，不再半透明灰底；段底越过视口顶（宇航员纸片
+ * 已盖满）后归零，淡出全程藏在宇航员纸片之后。
  */
 export const stageOpacityForRect = (
   rectTop: number,
   rectBottom: number,
   viewportHeight: number
 ): number => {
-  if (viewportHeight <= 0) return 0
-  const enter = clamp01((viewportHeight - rectTop) / (viewportHeight * 0.5))
-  const exit = clamp01((rectBottom - viewportHeight * 0.5) / (viewportHeight * 0.5))
-  const opacity = Math.min(enter, exit)
-  return opacity < 0.1 ? 0 : opacity
+  if (viewportHeight <= 0 || rectBottom <= 0) return 0
+  return clamp01((viewportHeight * 1.6 - rectTop) / (viewportHeight * 0.6))
 }
 
 /** 回退判定：无 WebGL → 静态；有 WebGL 但减少动态 → 单帧；其余 → 完整滚动驱动。 */

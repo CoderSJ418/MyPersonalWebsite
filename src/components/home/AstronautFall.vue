@@ -64,7 +64,7 @@ const progressDarkText = computed(
   <section
     ref="sectionRef"
     data-testid="astronaut-section"
-    class="relative bg-white"
+    class="astronaut-section relative"
     :style="{ height: `${GOAL_RUNWAY_VH}vh` }"
     aria-label="宇航员滚动效果"
   >
@@ -155,6 +155,16 @@ const progressDarkText = computed(
 </template>
 
 <style scoped>
+/* v4（图五）：实底纸片层叠在隧道 fixed 舞台之上——段顶上滑覆盖隧道，
+   窗口在 offWhite 上干净入场，不再淡青环压窗口段。舞台 fixed 在段内
+   随段的 stacking context 一起高于隧道舞台；% 读数 z-40 不变。
+   段底 offWhite 与入框窗口遮罩同色；退出白条露出的仍是此底 +
+   白页脚（原 bg-white 改 offWhite，白条上沿与页眉带同色更顺）。 */
+.astronaut-section {
+  z-index: 3;
+  background: var(--color-off-white);
+}
+
 /* 复刻版 #home-goal grid 几何（port CSS）：12 列、gap 2vw、padding-x max(6vw, 60px)。 */
 .goal-frame-grid {
   display: grid;

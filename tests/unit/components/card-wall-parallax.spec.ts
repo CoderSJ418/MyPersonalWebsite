@@ -58,7 +58,7 @@ describe('CardWallParallax cover 分层（返工第 4 步：删 scale(1.08) 整�
         projectId: '4',
         title: '黑桃奢多角色奢侈品交易平台',
         category: '跨端应用',
-        coverImage: '/images/projects/heitao.svg',
+        coverImage: '',
         bandStyle: { clipPath: 'inset(15% 15% round 20px)' },
         innerStyle: { transform: 'scale(1.33333)' },
         backgroundStyle: { transform: 'scale(1.33333)' }

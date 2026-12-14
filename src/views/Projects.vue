@@ -4,20 +4,24 @@
       title="项目作品"
       description="真实商业项目中的跨端开发、状态建模、性能优化与组件化实践，明确区分个人贡献和团队成果。"
     />
-    <PageHero title="项目作品" subtitle="从真实业务挑战出发，记录我的职责、工程取舍和可验证成果" />
+    <!-- v4 体系扩展（图八）：PROJECTS display + 项目作品声明句，
+         12 列贴边；筛选/搜索/卡片全部按体系形态（胶囊、无盒卡）。 -->
+    <section class="projects-hero">
+      <div class="projects-hero__grid">
+        <h1 class="projects-hero__display">Projects</h1>
+        <p class="projects-hero__title">项目作品</p>
+        <p class="projects-hero__subtitle">
+          从真实业务挑战出发，记录我的职责、工程取舍和可验证成果
+        </p>
+      </div>
+    </section>
 
-    <!-- 筛选器区域 -->
     <section class="page-section">
       <div class="page-section__inner">
-        <div class="filter-header">
-          <h2 class="page-section__title">筛选项目</h2>
-          <p class="page-section__desc">按技术栈或类型筛选项目</p>
-        </div>
         <TechStackFilter />
       </div>
     </section>
 
-    <!-- 项目列表区域 -->
     <section class="page-section page-section--last">
       <div class="page-section__inner">
         <ProjectList />
@@ -30,7 +34,6 @@
 import { onMounted } from 'vue'
 import { useProjectStore } from '@/stores/useProjectStore'
 import SEOHead from '@/components/common/SEOHead.vue'
-import PageHero from '@/components/templates/PageHero.vue'
 import TechStackFilter from '@/components/projects/TechStackFilter.vue'
 import ProjectList from '@/components/projects/ProjectList.vue'
 
@@ -45,50 +48,72 @@ onMounted(() => {
 <style scoped>
 .page-container {
   min-height: 100vh;
-  /* fallback for older browsers */
   min-height: 100dvh;
-  /* dynamic viewport height for mobile */
-  padding-top: 72px;
+  padding-top: var(--us-header-height);
   /* offWhite 平涂（复刻版 Projects 页恒 offWhite） */
   background: var(--color-off-white);
   color: var(--color-black);
 }
 
+.projects-hero__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  padding: var(--base-padding-y) var(--base-padding-x);
+}
+
+/* 页面级 display：12vw（中文站收一档于复刻版 17vw，避免单行溢出） */
+.projects-hero__display {
+  grid-column: 1 / span 12;
+  margin: 0;
+  margin-left: -.07em;
+  font-size: max(12vw, 3.5rem);
+  font-weight: 400;
+  line-height: .9;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+
+.projects-hero__title {
+  grid-column: 1 / span 6;
+  margin: 1em 0 0;
+  font-size: clamp(1.25rem, 2.5vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.projects-hero__subtitle {
+  grid-column: 1 / span 6;
+  margin: 1em 0 0;
+  max-width: 36em;
+  font-size: clamp(1rem, 1.25vw, 1.5rem);
+  line-height: 1.5;
+  color: rgba(0, 0, 0, .7);
+}
+
 .page-section {
-  padding: var(--us-space-8) 0;
+  padding: var(--base-padding-y) 0;
 }
 
 .page-section--last {
-  padding-bottom: var(--us-space-20);
+  padding-bottom: calc(var(--base-padding-y) * 2);
 }
 
 .page-section__inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0 var(--base-padding-x);
 }
 
-@media (min-width: 768px) {
+@media (max-width: 812px) {
+  .projects-hero__grid,
   .page-section__inner {
-    padding: 0 1.5rem;
+    padding-left: 25px;
+    padding-right: 25px;
   }
-}
 
-.filter-header {
-  text-align: center;
-  margin-bottom: 1.5rem;
-}
-
-.page-section__title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--us-text-primary);
-  letter-spacing: -0.01em;
-}
-
-.page-section__desc {
-  font-size: 0.875rem;
-  color: var(--us-text-tertiary);
-  margin-top: 0.25rem;
+  .projects-hero__title,
+  .projects-hero__subtitle {
+    grid-column: 1 / span 12;
+  }
 }
 </style>

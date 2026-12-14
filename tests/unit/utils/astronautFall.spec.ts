@@ -48,14 +48,14 @@ const ranges = (): ReturnType<typeof computeGoalRanges> =>
 describe('astronautFall — 复刻版 9 段 ranges（G1/G2）', () => {
   it('权重段合计占跑道主体：blackFrameIn 1 / blackTitle 5 / blackTunnel 12 / whiteTunnel 2 / whiteFrameOut 1 / whiteFrameBreak 1.5', () => {
     const r = ranges()
-    // 站内适配：权重合计 c 减 2vh（页脚矮，时间轴须在页底走完）。
+    // 站内适配：权重合计 c 减 2vh（页脚矮）再减 1.5vh 挥手停留（v4 图六/七）。
     const weighted =
       SECTION_HEIGHT -
       GEOMETRY.inScreen.top +
       VH -
       (VH + GEOMETRY.inScreen.height) / 2 -
       (VH + GEOMETRY.outScreen.height) / 2 -
-      2 * VH
+      3.5 * VH
     expect(r.items.blackFrameIn.count).toBeCloseTo((weighted * 1) / 22.5)
     expect(r.items.blackTitle.count).toBeCloseTo((weighted * 5) / 22.5)
     expect(r.items.blackTunnel.count).toBeCloseTo((weighted * 12) / 22.5)
@@ -64,10 +64,10 @@ describe('astronautFall — 复刻版 9 段 ranges（G1/G2）', () => {
     expect(r.items.whiteFrameBreak.count).toBeCloseTo((weighted * 1.5) / 22.5)
   })
 
-  it('像素段：blackFrameShow=(vh+入帧高)/2、astronautDrop=(vh+出帧高)/2+vh、astronautWait 为段下内容高', () => {
+  it('像素段：blackFrameShow=(vh+入帧高)/2、astronautDrop=(vh+出帧高)/2+vh+1.5vh 挥手停留、astronautWait 为段下内容高', () => {
     const r = ranges()
     expect(r.items.blackFrameShow.count).toBeCloseTo((VH + GEOMETRY.inScreen.height) / 2)
-    expect(r.items.astronautDrop.count).toBeCloseTo((VH + GEOMETRY.outScreen.height) / 2 + VH)
+    expect(r.items.astronautDrop.count).toBeCloseTo((VH + GEOMETRY.outScreen.height) / 2 + VH + 1.5 * VH)
     expect(r.items.astronautWait.count).toBe(BELOW_HEIGHT)
     expect(r.frameInHeight).toBeCloseTo(GEOMETRY.inScreen.height)
     expect(r.frameOutHeight).toBeCloseTo(GEOMETRY.outScreen.height)

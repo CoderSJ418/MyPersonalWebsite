@@ -228,13 +228,15 @@ onUnmounted(() => {
   }
 }
 
-/* 演示面：图即卡面——radius 20px、无边框无阴影；活 UI 不强裁，
-   最小高统一 26vw，内容自然高可超出 */
+/* 演示面：图即卡面——radius 20px、无边框无阴影。
+   v4（图一构图散乱）：三卡演示面统一固定高且内部撑满，两卡标题行
+   严格对齐、密度一致，不再一密一空。 */
 .showcase__demo {
   display: flex;
-  min-height: 26vw;
+  height: clamp(24rem, 28vw, 35rem);
   overflow: hidden;
   border-radius: var(--global-border-radius);
+  background: var(--color-white);
 }
 
 .showcase__demo > * {

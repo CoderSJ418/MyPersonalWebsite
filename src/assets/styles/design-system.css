@@ -81,6 +81,16 @@ html.is-blue-bg .header {
   color: var(--color-white);
 }
 
+/* v4：滚动毛玻璃底随底色类翻深（黑底段用黑玻璃、蓝底段用蓝玻璃），
+   与 Header.vue 的 offWhite 玻璃同一机制。 */
+html.is-black-bg .header--scrolled {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+html.is-blue-bg .header--scrolled {
+  background: rgba(26, 47, 251, 0.35);
+}
+
 html.is-black-bg .header__nav-link:hover,
 html.is-blue-bg .header__nav-link:hover {
   background: rgba(255, 255, 255, 0.14);

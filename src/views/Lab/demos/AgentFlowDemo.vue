@@ -81,9 +81,12 @@ onUnmounted(() => window.clearInterval(timer))
 <style scoped>
 .flow-shell {
   display: grid;
+  height: 100%;
   min-height: 20rem;
-  place-content: center;
+  align-content: space-evenly;
   gap: 1.5rem;
+  /* v4 图一密度对齐：字号随视口放大，步骤块不再小而居中留大片空置 */
+  font-size: clamp(0.875rem, 1vw, 1.25rem);
   overflow: hidden;
   border-radius: 1rem;
   background:
@@ -106,7 +109,9 @@ onUnmounted(() => window.clearInterval(timer))
   border: 1px solid #e2e8f0;
   border-radius: 0.9rem;
   background: rgb(255 255 255 / 92%);
-  padding: 0.9rem 0.65rem;
+  min-height: 9.5em;
+  padding: 2em 0.4em;
+  align-content: center;
   text-align: center;
   transition:
     transform 240ms ease,
@@ -123,21 +128,22 @@ onUnmounted(() => window.clearInterval(timer))
   background: #eff6ff;
 }
 .flow-icon {
-  font-size: 0.68rem;
+  font-size: 0.9em;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #2563eb;
 }
 .flow-step span {
   overflow: hidden;
-  font-size: 0.78rem;
+  font-size: 0.8em;
+  letter-spacing: -0.01em;
   font-weight: 700;
   color: #0f172a;
   text-overflow: ellipsis;
 }
 .flow-step small {
   color: #94a3b8;
-  font-size: 0.65rem;
+  font-size: 0.82em;
 }
 .flow-line {
   position: absolute;
@@ -164,7 +170,7 @@ onUnmounted(() => window.clearInterval(timer))
   border: 1px solid #dbeafe;
   border-radius: 999px;
   background: #fff;
-  padding: 0.65rem 0.9rem;
+  padding: 0.85rem 1.2rem;
   box-shadow: 0 10px 28px rgb(15 23 42 / 7%);
 }
 .flow-dot {
@@ -175,11 +181,11 @@ onUnmounted(() => window.clearInterval(timer))
   box-shadow: 0 0 0 0.3rem rgb(34 197 94 / 10%);
 }
 .flow-evidence strong {
-  font-size: 0.76rem;
+  font-size: 1em;
   color: #0f172a;
 }
 .flow-evidence small {
-  font-size: 0.68rem;
+  font-size: 0.75em;
   color: #64748b;
 }
 

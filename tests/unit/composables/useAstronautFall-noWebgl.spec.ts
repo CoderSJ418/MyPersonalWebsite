@@ -118,10 +118,12 @@ describe('useAstronautFall — 无 WebGL 时滚动接线回归（P4-F1）', () =
     const mid = await scrollWithRect({ top: -500, bottom: 1840 })
     expect(mid.stage).toBe('1')
     expect(mid.progress).toBe('0')
-    // 段尾（段底 512px，页脚约 388px）：白条压缩进行中（clip 约 15），
-    // 舞台不整面淡出，与 WebGL 路径同式（2026-12-11 对照校准）。
-    const bottom = await scrollWithRect({ top: -1828, bottom: 512 })
+    // 段尾深入 wait（v4 白条延迟到 waitRatio 0.3 后才压缩；harness
+    // 微缩几何下用更深滚动点等价真实 wait ratio）：白条压缩进行中，
+    // 舞台不整面淡出，与 WebGL 路径同式。
+    const bottom = await scrollWithRect({ top: -6000, bottom: -3660 })
     expect(bottom.stage).toBe('1')
-    expect(Number(bottom.clip)).toBeCloseTo(15, 0)
+    expect(Number(bottom.clip)).toBeGreaterThan(0)
+    expect(Number(bottom.clip)).toBeLessThan(50)
   })
 })

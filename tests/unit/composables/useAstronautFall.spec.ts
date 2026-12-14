@@ -140,12 +140,19 @@ async function scrollWithRect(rect: { top: number; bottom: number }): Promise<st
 }
 
 describe('useAstronautFall — 页底淡影接线回归（第三批 ③）', () => {
-  it('滚到底（段底 512px，页脚约 388px）时白条压缩闭合（clip 50，舞台不整面淡出）', async () => {
-    // 2026-12-11 线上对照校准：退出是上下白条把黑画布压成细缝，
-    // 不是整面变白/淡出；wait 段 stageOpacity 保持 1，clip 单侧约 15%（harness 几何下 wait ratio 约 0.3）。
-    const bottom = await scrollWithRect({ top: -1828, bottom: 512 })
-    expect(bottom.opacity).toBe('1')
-    expect(Number(bottom.clip)).toBeCloseTo(15, 0)
+  it('v4 白条延迟：wait 初段 clip 仍为 0（挥手停留），深入 wait 后才压缩且舞台不整面淡出', async () => {
+    // v4 图六/七：astronautDrop +1.5vh 挥手停留、白条压缩延迟到
+    // waitRatio 0.3 后 smoothstep 展开。harness 为微缩几何（段高
+    // 2340px），+1.5vh 在微缩下占比失真、wait 起点被推过旧段尾点，
+    // 故用更深滚动点等价真实 wait ratio（真实 4200vh 跑道下段底
+    // waitRatio=1、clip=50，见 verify 截图 % 读数）。
+    const early = await scrollWithRect({ top: -3000, bottom: -660 })
+    expect(early.opacity).toBe('1')
+    expect(Number(early.clip)).toBe(0)
+    const deep = await scrollWithRect({ top: -6000, bottom: -3660 })
+    expect(deep.opacity).toBe('1')
+    expect(Number(deep.clip)).toBeGreaterThan(0)
+    expect(Number(deep.clip)).toBeLessThan(50)
   })
 
   it('段中完全可见时 stageOpacity 为 1', async () => {

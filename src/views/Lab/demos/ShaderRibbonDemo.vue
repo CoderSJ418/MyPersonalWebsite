@@ -189,6 +189,7 @@ onUnmounted(() => {
 <style scoped>
 .shader-shell {
   position: relative;
+  height: 100%;
   min-height: 20rem;
   overflow: hidden;
   border-radius: 1rem;

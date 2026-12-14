@@ -330,8 +330,12 @@ onUnmounted(() => {
    ============================================ */
 
 /* 页眉透明、黑字（复刻版 #header）；黑/蓝底时经 html 底色类翻白字，
-   transition color .25s（复刻版原值）。无毛玻璃、无渐变底线。
-   翻色规则在 design-system.css 全局层（scoped :global 会丢后段选择器）。 */
+   transition color .25s（复刻版原值）。翻色规则在 design-system.css
+   全局层（scoped :global 会丢后段选择器）。
+   v4（图一/图八）：滚动后加 offWhite 半透明毛玻璃底——本站内容是 DOM
+   卡片/搜索框，会滚到页眉带下与 logo/导航叠字（复刻版内容在 canvas
+   底色上无此问题）；毛玻璃把页眉带与下滚内容隔开，静止首屏仍透明。
+   黑/蓝底段的深色毛玻璃在 design-system.css 全局层覆盖。 */
 .header {
   position: fixed;
   top: 0;
@@ -340,7 +344,13 @@ onUnmounted(() => {
   z-index: var(--z-header);
   background: transparent;
   color: var(--color-black);
-  transition: color 0.25s ease;
+  transition: color 0.25s ease, background-color 0.3s var(--ease-ui);
+}
+
+.header--scrolled {
+  background: rgba(240, 241, 250, 0.82);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
 }
 
 

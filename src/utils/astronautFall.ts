@@ -149,6 +149,13 @@ export const GOAL_TOTAL_WEIGHT = GOAL_WEIGHTED_SEGMENTS.reduce(
 )
 /** 复刻版 goal 段跑道：padding-bottom 4200vh，约 44 个视口高。 */
 export const GOAL_RUNWAY_VH = 4200
+/**
+ * v4（图六/七）：挥手停留段（vh 倍数）。宇航员抬头后挥手通道速度
+ * 原只在 dropRatio 0.9–1 ramp（约 0.2vh 滚动），紧接着 wait 段
+ * 白条就压缩切掉。astronautDrop 段加此停留量、权重段等量扣除，
+ * 总长不变（% 仍恰在页底到 100），挥手有约 1.7vh 完整呈现。
+ */
+export const GOAL_WAVE_HOLD_VH = 1.5
 /** 窄屏判定阈值（宽高比）：低于它即竖屏手机，相机拉远用。 */
 export const NARROW_SCREEN_ASPECT = 0.7
 /** 窄屏宇航员缩放：0.75，配合拉远的相机让模型不贴满左右边。 */
@@ -255,6 +262,8 @@ export interface GoalRanges {
  * 走不完（% 顶 95–96、LED 卡与贴纸不可见）。故权重段合计
  * c 减 2vh，使时间轴恰在页底走完（% 100、白条压缩退出完整
  * 呈现）；段间比例不变。
+ * v4（图六/七挥手时间不够）：astronautDrop 段再加
+ * GOAL_WAVE_HOLD_VH 挥手停留，权重段等量多扣，总长不变。
  */
 export const computeGoalRanges = (
   sectionHeight: number,
@@ -266,10 +275,15 @@ export const computeGoalRanges = (
   const inHeight = Math.max(0, frame.inHeight)
   const outHeight = Math.max(0, frame.outHeight)
   const blackFrameShow = (vh + inHeight) * 0.5
-  const astronautDropCount = (vh + outHeight) * 0.5 + vh
+  const astronautDropCount = (vh + outHeight) * 0.5 + vh + GOAL_WAVE_HOLD_VH * vh
   const weightedTotal = Math.max(
     0,
-    sectionHeight - frame.inTopOffset + vh - blackFrameShow - (vh + outHeight) * 0.5 - 2 * vh
+    sectionHeight -
+      frame.inTopOffset +
+      vh -
+      blackFrameShow -
+      (vh + outHeight) * 0.5 -
+      (2 + GOAL_WAVE_HOLD_VH) * vh
   )
   const astronautWait = Math.max(0, belowHeight)
   const items = {} as Record<GoalSegmentId, GoalRangeItem>
@@ -712,7 +726,9 @@ export const loopChannel1 = (
   if (ratios.astronautDropRatio < 0.5) {
     return { from: 0, to: 89, speed: smoothstep(-0.3, 1, ratios.blackTitleRatio) * 0.75 }
   }
-  return { from: 140, to: 287, speed: fit(ratios.astronautDropRatio, 0.9, 1, 0, 1) }
+  // v4：挥手速度 ramp 提前到 dropRatio 0.55–0.8（配合停留段拉长，
+  // 抬头后不久即全速挥手，白条压缩前有完整挥手呈现）。
+  return { from: 140, to: 287, speed: fit(ratios.astronautDropRatio, 0.55, 0.8, 0, 1) }
 }
 
 /** 循环骨骼动画第 2 通道浮点帧号（90–139，quartIn）。 */

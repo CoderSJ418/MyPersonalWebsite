@@ -132,14 +132,15 @@ export function shouldEnableParallax(guards: ParallaxGuards): boolean {
 }
 
 /**
- * 是否为真实封面图（纯函数）：栅格图（webp/png/jpg）算真实封面，用 SafeImage；
- * SVG 占位图（渐变 + 烘焙标题文字）不算，改用渐变 + 项目名大字占位。
- * 本站现状：6 个项目里只有项目 6 的 agricultural-machinery.webp 是真实
- * （脱敏）产品预览，其余 5 张 coverImage 全是渐变标题 SVG。
+ * 是否为真实封面图（纯函数）：栅格图（webp/png/jpg）与 SVG 演示面都算
+ * 真实封面，用 SafeImage；无封面时才走项目色占位。
+ * v4（图二平涂单调）：6 个项目的封面已全部是设计好的演示面
+ * （项目 6 脱敏 webp 预览，其余 5 张同风格 SVG 架构/指标演示面），
+ * 旧判定把 SVG 一律拒掉、退回深色平涂+标题复读，是图二的根因。
  */
 export function isRealCoverImage(src: string | undefined): boolean {
   if (!src) return false
-  return /\.(webp|png|jpe?g)(\?|#|$)/i.test(src)
+  return /\.(webp|png|jpe?g|svg)(\?|#|$)/i.test(src)
 }
 
 /**

@@ -4,20 +4,17 @@
       <FeaturedBlog />
 
       <div class="home-section-gap">
-        <div class="stripe-divider"></div>
-      </div>
+        </div>
 
       <AboutSnapshot />
 
       <div class="home-section-gap">
-        <div class="stripe-divider"></div>
-      </div>
+        </div>
 
       <StackMarquee />
 
       <div class="home-section-gap">
-        <div class="stripe-divider"></div>
-      </div>
+        </div>
 
       <CTASection />
     </template>

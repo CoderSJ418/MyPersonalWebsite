@@ -57,6 +57,7 @@ import {
   sampleRootAnimation,
   SecondOrderDynamicsVec3,
   Simple1DNoise,
+  smoothstep,
   stageOpacityForRect,
   type GoalFrameGeometry,
   type GoalRanges,
@@ -243,7 +244,9 @@ export function useAstronautFall(args: AstronautFallRefs) {
     targetOffsetY = offsetY
     const ratios = computeGoalRatios(currentRanges, effectiveOffsetY())
     const waitRatio = prefersReducedMotion.value ? 0 : ratios.whiteTunnelWaitRatio
-    stageClip.value = Math.min(1, Math.max(0, waitRatio)) * 50
+    // v4（图七白条遮住挥手）：压缩延迟到 waitRatio 0.3 后再展开，
+    // 页脚刚入场时宇航员仍全幅挥手，之后白条才上下合拢。
+    stageClip.value = smoothstep(0.3, 1, Math.min(1, Math.max(0, waitRatio))) * 50
     // wait 段舞台保持不透明，由白条裁切完成退出（均匀淡出会
     // 把黑画布整面洗白，与对照帧的白条压缩不符）。
     stageOpacity.value =

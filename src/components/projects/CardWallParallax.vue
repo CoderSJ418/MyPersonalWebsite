@@ -76,8 +76,10 @@ const colors = computed<ProjectCardColors>(
 const showRealCover = computed<boolean>(() => isRealCoverImage(props.coverImage))
 
 const placeholderStyle = computed<CSSProperties>(() => ({
-  background: colors.value.bg,
-  color: colors.value.text
+  // v4：无封面占位不再深色平涂——项目色只作浅底染色 + 大字色，
+  // 与 SVG 演示面的浅底风格一致（图二）。
+  background: `color-mix(in srgb, ${colors.value.bg} 10%, #ffffff)`,
+  color: colors.value.bg
 }))
 
 /** wrap 模式：整卡视差（上限 6px，不缩放）。cover 模式变换由 props 传入。 */
@@ -100,7 +102,7 @@ const wrapStyle = computed<CSSProperties>(() => ({
   <!-- ===== cover 模式：封面槽位（纯视觉层，aria-hidden：标题/分类在卡片正文里已有）===== -->
   <div
     v-if="mode === 'cover'"
-    class="cwp-band h-40 md:h-48"
+    class="cwp-band"
     :style="bandStyle"
     :data-project-id="projectId"
     :data-color-bg="colors.bg"
@@ -123,9 +125,9 @@ const wrapStyle = computed<CSSProperties>(() => ({
         image-class="cwp-band__img"
         width="100%"
         height="100%"
-        object-fit="cover"
+        object-fit="contain"
       />
-      <div v-else class="cwp-band__placeholder" :style="{ color: colors.text }">
+      <div v-else class="cwp-band__placeholder" :style="{ color: colors.bg }">
         <span class="cwp-band__ghost">{{ title }}</span>
         <span v-if="category" class="cwp-band__category">{{ category }}</span>
       </div>
@@ -154,9 +156,11 @@ const wrapStyle = computed<CSSProperties>(() => ({
 .cwp-band {
   position: relative;
   overflow: hidden;
-  /* 与 MagicCardDemo 内容区顶部圆角对齐（1rem - 1px 边框） */
-  border-radius: calc(1rem - 1px) calc(1rem - 1px) 0 0;
-  background: var(--us-bg-subtle);
+  /* v4 体系：图即卡面，radius 20px、宽高比 1.54:1（对位 .project-item-main
+     padding-top:65%），无边框无阴影，文字在图外下方。 */
+  aspect-ratio: 1.54 / 1;
+  border-radius: var(--global-border-radius);
+  background: #f8fafc;
 }
 
 .cwp-band__bg {
@@ -196,7 +200,8 @@ const wrapStyle = computed<CSSProperties>(() => ({
 }
 
 .cwp-band__inner :deep(.cwp-band__img) {
-  object-fit: cover;
+  /* 演示面整图可见不裁字（v4 图二：cover 会切掉 SVG 两侧文案） */
+  object-fit: contain;
 }
 
 .cwp-band__placeholder {
@@ -217,7 +222,7 @@ const wrapStyle = computed<CSSProperties>(() => ({
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: var(--text-2xl);
-  font-weight: 700;
+  font-weight: 500;
   line-height: var(--leading-tight);
   letter-spacing: -0.02em;
 }
@@ -243,24 +248,8 @@ const wrapStyle = computed<CSSProperties>(() => ({
   min-width: 0;
 }
 
-/* 顶部项目色条：Lusion data-color-bg 的 DOM 落点 */
-.cwp-wrap::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--card-color-bg);
-  border-radius: var(--us-card-radius) var(--us-card-radius) 0 0;
-  z-index: 2;
-  pointer-events: none;
-}
-
-/* 悬停时用项目色阴影加深（alpha 由 data-color-shadow 换算） */
-.cwp-wrap:hover {
-  box-shadow: 0 16px 40px rgba(15, 23, 42, var(--card-shadow-alpha, 0.18));
-}
+/* v4（图八）：删顶部项目色细线与悬停色阴影——体系卡片无盒无色条，
+   项目色只留在 data-color-* 属性与封面演示面里。 */
 
 /* 减少动态：关掉 wrapper 阴影过渡，视差本身由 composable 守卫关闭 */
 @media (prefers-reduced-motion: reduce) {

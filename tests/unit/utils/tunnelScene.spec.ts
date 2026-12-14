@@ -69,15 +69,19 @@ describe('tunnelScene 滚动进度与舞台不透明度', () => {
     expect(tunnelProgress(0, 1760, 0)).toBe(0)
   })
 
-  it('stageOpacityForRect：段完全盖住视口为 1，段在视口外为 0', () => {
+  // v4 图四/五：淡入在联系段纸片之后提前完成（段顶 1.6vh→1.0vh ramp），
+  // 纸片滚走露出的即全黑隧道，不再半透明灰底；段底越过视口顶归零，
+  // 淡出全程藏在宇航员纸片之后。
+  it('stageOpacityForRect：段顶到视口底已全不透明，段顶在 1.6vh 外为 0', () => {
     expect(stageOpacityForRect(0, 1600, 800)).toBe(1)
-    expect(stageOpacityForRect(800, 2400, 800)).toBe(0)
+    expect(stageOpacityForRect(800, 2400, 800)).toBe(1)
+    expect(stageOpacityForRect(1280, 2880, 800)).toBe(0)
     expect(stageOpacityForRect(-1600, 0, 800)).toBe(0)
   })
 
-  it('stageOpacityForRect：低于 10% 直接归零（防页底残影，与宇航员同式）', () => {
-    expect(stageOpacityForRect(780, 2400, 800)).toBe(0)
-    expect(stageOpacityForRect(760, 2400, 800)).toBe(0.1)
+  it('stageOpacityForRect：段顶 1.6vh→1.0vh 线性 ramp（中点 1.3vh 为 0.5）', () => {
+    expect(stageOpacityForRect(1040, 2640, 800)).toBe(0.5)
+    expect(stageOpacityForRect(1160, 2760, 800)).toBe(0.25)
   })
 })
 
@@ -209,10 +213,11 @@ describe('tunnelScene 跑道常量', () => {
 })
 
 describe('stageOpacityForRect — 隧道→宇航员边界（P4-I1 改版）', () => {
-  it('边界点 rectBottom 700：舞台按原公式淡出（文案删除后不再有文案重叠问题）', () => {
-    // P4-I1 原意是两段文案在边界不重叠；2026-12-11 文案全部删除后，
-    // 改为断言舞台行为不变（DOM 无文案由 tunnel-section.spec.ts 覆盖）。
-    expect(stageOpacityForRect(-1280, 700, 900)).toBeCloseTo(0.556, 3)
+  it('边界点 rectBottom 700：舞台保持全不透明（v4 淡出藏在宇航员纸片之后）', () => {
+    // v4 图五：宇航员段为实底纸片覆盖隧道，隧道不再在边界半透明淡出；
+    // 段底越过视口顶（纸片已盖满）才归零。
+    expect(stageOpacityForRect(-1280, 700, 900)).toBe(1)
     expect(stageOpacityForRect(0, 1680, 900)).toBe(1)
+    expect(stageOpacityForRect(-1980, 0, 900)).toBe(0)
   })
 })

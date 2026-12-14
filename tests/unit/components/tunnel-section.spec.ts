@@ -147,7 +147,7 @@ describe('TunnelSection 舞台淡入淡出与进度读数位置（P4-I1 改版 /
     window.dispatchEvent(new Event('scroll'))
   }
 
-  it('P4-I1 改版：边界点（rectBottom 700）无叙事文案、舞台按原公式淡出、% 不受影响', async () => {
+  it('P4-I1 改版：边界点（rectBottom 700）无叙事文案、舞台保持全不透明（v4 纸片后淡出）、% 不受影响', async () => {
     const wrapper = mountWithViewport()
     await nextTick()
     await nextTick()
@@ -156,14 +156,13 @@ describe('TunnelSection 舞台淡入淡出与进度读数位置（P4-I1 改版 /
     await nextTick()
     expect(wrapper.find('section > div').attributes('style') ?? '').toContain('opacity: 1')
 
-    // 隧道底 = 宇航员顶的边界等价 rect：原先断言文案 opacity 约 0.111 防与
-    // 宇航员文案重叠；文案已删，改为断言无文案且 stageOpacity 仍为
-    // stageOpacityForRect(-1280, 700, 900) ≈ 0.556、% 读数仍在。
+    // 隧道底 = 宇航员顶的边界等价 rect：v4 起淡出藏在宇航员纸片之后，
+    // stageOpacityForRect(-1280, 700, 900) = 1（段底未越过视口顶不淡出）。
     scrollSectionTo(wrapper, { top: -1280, bottom: 700 })
     await nextTick()
     expect(wrapper.text()).not.toContain('穿过隧道，再看最后一程')
     expect(wrapper.find('[data-testid="tunnel-copy"]').exists()).toBe(false)
-    expect(wrapper.find('section > div').attributes('style') ?? '').toContain('opacity: 0.5555')
+    expect(wrapper.find('section > div').attributes('style') ?? '').toContain('opacity: 1')
     expect(wrapper.find('[data-testid="tunnel-progress"]').text()).toContain('%')
     wrapper.unmount()
   })

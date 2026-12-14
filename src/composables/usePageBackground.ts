@@ -8,7 +8,13 @@
  *
  * 本站无全屏 canvas 底，等价实现：以页眉中心线（header 高的一半）
  * 为探针，判定当前压在页眉下的底色，写 html 类。判定优先级：
- *   1. fixed 舞台（隧道/宇航员）：不透明度 ≥ 0.5 且宇航员白条裁切
+ *   1. 带 data-bg-class 的段（联系段 offWhite 纸片、Lab 黑壳、项目详情
+ *      每项目色、页脚白面）：探针落入其矩形即取其类。v4 起联系段/页脚
+ *      是层叠在 fixed 舞台之上的实底纸片，压住探针时画面就是纸片色，
+ *      必须优先于舞台判（否则隧道已淡入、联系段还在屏上时页眉先翻白字
+ *      压 offWhite）。页脚进入探针即强制白底，对位复刻版 footer
+ *      ratio > -.1 强制白底类。
+ *   2. fixed 舞台（隧道/宇航员）：不透明度 ≥ 0.5 且宇航员白条裁切
  *      尚未越过探针线时，舞台色即底色（宇航员黑→白→黑随
  *      stageBackground，隧道恒黑）。两舞台重叠时宇航员在上（DOM 靠后）。
  *      例外：宇航员入框窗口段舞台底虽黑、框外遮罩是 offWhite，
@@ -16,9 +22,6 @@
  *      阈值时按白底类判（页眉黑字），钻框涨过页眉带再翻白。阈值
  *      0.25 由实帧标定：1440×900 下钻框 e=0.35 时框已盖满页眉带
  *      （verify-fix2/02），0.5 阈值会留一段黑字压黑框。
- *   2. 带 data-bg-class 的段（蓝段 showcase、Lab 黑壳、项目详情每项目色、
- *      页脚白面）：探针落入其矩形即取其类。页脚进入探针即强制白底，
- *      对位复刻版 footer ratio > -.1 强制白底类。
  *   3. 路由默认：/lab* 黑，其余 offWhite（is-white-bg）。
  *
  * 舞台状态经 data 属性发布（TunnelSection / AstronautFall 模板绑定），
@@ -85,7 +88,14 @@ export function stageBgClass(background: string): PageBgClass {
  */
 export function resolvePageBgClass(input: PageBgInput): PageBgClass {
   const { probeY, viewportHeight } = input
-  // fixed 舞台优先；宇航员在隧道之上，先判宇航员。
+  // data-bg-class 纸片段优先：探针落入其矩形者胜（DOM 靠后者优先，
+  // 页脚在最后）。纸片层叠在舞台之上，压住探针即画面色。
+  let matched: PageBgClass | null = null
+  for (const section of input.sections) {
+    if (probeY >= section.top && probeY < section.bottom) matched = section.bgClass
+  }
+  if (matched) return matched
+  // fixed 舞台；宇航员在隧道之上，先判宇航员。
   for (const stage of [input.astronaut, input.tunnel]) {
     if (!stage || stage.opacity < 0.5) continue
     // 白条裁切越过探针线后，页眉下露出的是页面底（白），不再是舞台色。
@@ -101,12 +111,6 @@ export function resolvePageBgClass(input: PageBgInput): PageBgClass {
     }
     return stageBgClass(stage.background)
   }
-  // data-bg-class 段：探针落入矩形者胜（DOM 靠后者优先，页脚在最后）。
-  let matched: PageBgClass | null = null
-  for (const section of input.sections) {
-    if (probeY >= section.top && probeY < section.bottom) matched = section.bgClass
-  }
-  if (matched) return matched
   // 路由默认：Lab 壳纯黑（对位 Playground），其余 offWhite。
   if (input.routePath === '/lab' || input.routePath.startsWith('/lab/')) return 'is-black-bg'
   return 'is-white-bg'

@@ -88,6 +88,15 @@ describe('resolvePageBgClass — 全站底色类（is-white/black/blue-bg）', (
     ).toBe('is-white-bg')
   })
 
+  it('联系段纸片压住探针 → 白底类优先于已淡入的隧道舞台（v4 图四）', () => {
+    const tunnel = { opacity: 1, background: '#000000', clipPercent: 0 }
+    const sections = [{ bgClass: 'is-white-bg' as const, top: -300, bottom: 500 }]
+    expect(resolvePageBgClass({ ...base, tunnel, sections })).toBe('is-white-bg')
+    // 纸片滚走（探针不在段内）后隧道黑底类接管。
+    const gone = [{ bgClass: 'is-white-bg' as const, top: -900, bottom: -100 }]
+    expect(resolvePageBgClass({ ...base, tunnel, sections: gone })).toBe('is-black-bg')
+  })
+
   it('项目详情深底段 → 黑底类（页眉翻白）', () => {
     const sections = [{ bgClass: 'is-black-bg' as const, top: -200, bottom: 2000 }]
     expect(

@@ -122,7 +122,7 @@ const cardRef = ref<HTMLElement | null>(null)
   <a
     v-if="variant === 'project'"
     ref="cardRef"
-    class="pc vs-light-surface stripe-border"
+    class="pc"
     :href="href || undefined"
     @click="handleClick"
   >
@@ -131,7 +131,7 @@ const cardRef = ref<HTMLElement | null>(null)
         :src="coverImage"
         :alt="coverAlt || title"
         image-class="pc__cover-img"
-        object-fit="cover"
+        object-fit="contain"
       />
     </div>
 
@@ -145,7 +145,8 @@ const cardRef = ref<HTMLElement | null>(null)
         </div>
       </div>
 
-      <!-- Title — strong weight -->
+      <!-- v4 体系：.9vw 标签行 → 大标题（图外下方） -->
+      <p v-if="category" class="pc__category">{{ category }}</p>
       <h3 class="pc__title">{{ title }}</h3>
 
       <!-- Description — secondary fade -->
@@ -298,93 +299,30 @@ const cardRef = ref<HTMLElement | null>(null)
    - Shadow Expansion: hover 时 shadow 扩散
    ============================================================ */
 
-/* ===== PROJECT CARD (pc) — Solid Card + Hover Effects ===== */
+/* ===== PROJECT CARD (pc) — v4 体系无盒卡（图八）=====
+   图即卡面（radius20、1.54:1）→ .9vw 标签 → 大标题 → 说明 → 标签行；
+   无卡片盒、无边框阴影、无顶部/左侧彩色细线。 */
 .pc {
   position: relative;
   display: flex;
   flex-direction: column;
-  /* Reset <a> defaults */
   text-decoration: none;
   color: inherit;
-  /* Solid card body — accent-tinted surface in light mode */
-  background: var(--us-surface);
-  border: 1px solid var(--us-border);
-  border-radius: var(--us-card-radius);
-  /* Hover: lift + shadow expansion */
-  transform-style: preserve-3d;
-  /* Shadow: base state — depth-1 + subtle accent glow (dark mode) */
-  box-shadow: var(--us-depth-1), var(--us-accent-glow);
-  /* Transition — exit easing for natural departure */
-  transition:
-    transform var(--us-duration-normal) var(--us-easing-exit),
-    box-shadow var(--us-duration-normal) var(--us-easing-exit),
-    border-color var(--us-duration-normal) var(--us-easing-exit),
-    opacity var(--us-duration-normal) var(--us-easing-exit);
-  overflow: hidden;
-}
-
-.pc:hover {
-  /* Stripe-level lift — subtle scale for depth */
-  transform: translateY(var(--us-lift-md)) scale(1.005);
-  box-shadow: var(--us-depth-3-hover), var(--us-accent-glow-strong);
-  border-color: var(--us-accent-border);
-  will-change: transform;
-  /* Enter easing for satisfying arrival */
-  transition:
-    transform var(--us-duration-normal) var(--us-easing-enter),
-    box-shadow var(--us-duration-normal) var(--us-easing-enter),
-    border-color var(--us-duration-normal) var(--us-easing-enter),
-    opacity var(--us-duration-normal) var(--us-easing-enter);
-}
-
-.pc:active {
-  transform: scale(var(--us-press-scale));
-  box-shadow: var(--us-depth-1);
+  background: transparent;
+  font-size: clamp(.875rem, 1vw, 2rem);
 }
 
 .pc:focus-visible {
-  outline: 2px solid var(--us-accent);
-  outline-offset: 2px;
-}
-
-/* ── Accent Border — left side for project cards ──
-     Design intent: Project cards use LEFT accent line to suggest
-     "depth/weight" — projects are substantial work items.
-     Blog cards use TOP accent line to suggest "flow/reading direction". */
-.pc::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--us-accent);
-  border-radius: var(--us-card-radius) 0 0 var(--us-card-radius);
-  transition: width var(--us-duration-normal) var(--us-easing-exit);
-  z-index: 1;
-}
-
-.pc:hover::before {
-  width: 3px;
-  transition: width var(--us-duration-normal) var(--us-easing-enter);
-}
-
-/* ── Content — above surface highlight ── */
-.pc__content {
-  position: relative;
-  z-index: var(--z-local-elevated);
-  display: flex;
-  flex-direction: column;
-  gap: var(--us-space-3);
-  flex: 1;
-  padding: var(--us-card-padding-lg);
+  outline: 2px solid var(--color-blue);
+  outline-offset: 4px;
 }
 
 .pc__cover {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 1.54 / 1;
   overflow: hidden;
-  background: var(--us-bg-subtle);
+  border-radius: var(--global-border-radius);
+  background: #f8fafc;
 }
 
 .pc__cover :deep(.image-wrapper),
@@ -394,150 +332,143 @@ const cardRef = ref<HTMLElement | null>(null)
 }
 
 .pc__cover :deep(.pc__cover-img) {
-  object-fit: cover;
-  transition: transform var(--us-duration-slow) var(--us-easing);
+  object-fit: contain;
+  transition: transform .5s var(--ease-lusion);
 }
 
 .pc:hover .pc__cover :deep(.pc__cover-img) {
-  transform: scale(1.02);
+  transform: scale(1.03);
 }
 
-/* ── Impact Metrics — floating badges ── */
+.pc__content {
+  display: flex;
+  flex-direction: column;
+  gap: .6em;
+  flex: 1;
+  padding: 0;
+}
+
 .pc__metrics {
   display: flex;
-  gap: var(--us-space-3);
+  gap: 2em;
   flex-wrap: wrap;
-  padding-bottom: var(--us-space-1);
+  margin-top: 1.2em;
 }
 
 .pc__metric {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--us-space-1);
-  padding: var(--us-space-2) var(--us-space-4);
-  border-radius: var(--radius-md);
-  /* Subtle badge */
-  background: var(--us-accent-subtle);
-  border: 1px solid var(--us-accent-border);
-  transition:
-    background var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing);
-}
-
-.pc:hover .pc__metric {
-  background: var(--us-accent-border);
-  border-color: var(--us-accent-border);
+  gap: .2em;
 }
 
 .pc__metric-value {
-  font-size: var(--text-3xl);
-  font-weight: 600;
-  color: var(--us-text-primary);
-  line-height: var(--leading-none);
-  letter-spacing: -0.03em;
+  font-size: clamp(1.5rem, 2vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .pc__metric-label {
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--us-text-tertiary);
-  letter-spacing: 0.02em;
+  font-size: max(.8vw, .75rem);
+  color: rgba(0, 0, 0, .55);
 }
 
-/* ── Title — strong weight ── */
+.pc__category {
+  margin: 1.5em 0 0;
+  font-size: max(.9vw, .75rem);
+  font-weight: 400;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--color-black);
+}
+
 .pc__title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: var(--leading-snug);
-  color: var(--us-text-primary);
-  letter-spacing: -0.01em;
-  transition: color var(--us-duration-normal) var(--us-easing);
+  margin-left: -.04em;
+  font-size: clamp(1.625rem, 2.6vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -.01em;
+  transition: color .3s var(--ease-ui);
 }
 
 .pc:hover .pc__title {
-  color: var(--us-accent);
+  color: var(--color-blue);
 }
 
-/* ── Description — secondary fade ── */
 .pc__desc {
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 400;
-  line-height: var(--leading-normal);
-  color: var(--us-text-secondary);
+  max-width: 36em;
+  font-size: clamp(.9375rem, 1.05vw, 1.25rem);
+  line-height: 1.5;
+  color: rgba(0, 0, 0, .7);
   display: -webkit-box;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* ── Footer ── */
 .pc__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--us-space-3);
+  gap: 1em;
   margin-top: auto;
-  padding-top: var(--us-space-2);
+  padding-top: .8em;
 }
 
-/* ── Tags — pill system ── */
 .pc__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--us-space-2);
+  gap: .5em 1.2em;
 }
 
 .pc__tag {
-  font-size: var(--text-xs);
+  font-size: max(.85vw, .75rem);
   font-weight: 500;
-  color: var(--us-text-tertiary);
-  background: var(--us-surface);
-  border: 1px solid var(--us-border);
-  padding: var(--us-space-1) var(--us-space-3);
-  min-height: 28px;
-  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, .55);
   cursor: pointer;
-  transition:
-    color var(--us-duration-fast) var(--us-easing),
-    background var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing);
+  transition: color .3s var(--ease-ui);
 }
 
 .pc__tag:hover {
-  color: var(--us-accent);
-  background: var(--us-accent-subtle);
-  border-color: var(--us-accent-border);
+  color: var(--color-blue);
 }
 
 .pc__tag--more {
   cursor: default;
 }
 
-.pc__tag--more:hover {
-  color: var(--us-text-tertiary);
-  background: var(--us-surface);
-  border-color: var(--us-border);
-}
-
-/* ── Project Link ── */
 .pc__link {
   display: inline-flex;
   align-items: center;
-  gap: var(--us-space-1);
-  font-size: var(--text-sm);
+  gap: .4em;
+  font-size: max(.9vw, .8125rem);
   font-weight: 500;
-  color: var(--us-text-tertiary);
+  text-transform: uppercase;
+  color: var(--color-black);
   text-decoration: none;
-  transition: color var(--us-duration-fast) var(--us-easing);
   flex-shrink: 0;
+  transition: color .3s var(--ease-ui);
 }
 
 .pc__link:hover {
-  color: var(--us-accent);
+  color: var(--color-blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc__cover :deep(.pc__cover-img),
+  .pc__title,
+  .pc__tag,
+  .pc__link {
+    transition: none;
+  }
+
+  .pc:hover .pc__cover :deep(.pc__cover-img) {
+    transform: none;
+  }
 }
 
 /* ===== BLOG CARD (bc) — Solid Card + Enhanced Hover ===== */

@@ -10,6 +10,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBlogStore } from '@/stores/useBlogStore'
 import { useStripeScrollAnimation } from '@/composables/useStripeScrollAnimation'
+import CTA from '@/components/ui/CTA.vue'
 
 const router = useRouter()
 const blogStore = useBlogStore()
@@ -78,12 +79,16 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section ref="sectionRef" class="fb stripe-section stripe-section--blog stripe-orbs stripe-orbs--cyan">
-    <div class="stripe-orb-extra stripe-orb-extra--cyan" style="top:20%;left:-5%;" aria-hidden="true"></div>
+  <!-- v4 体系扩展：LATEST WRITING display + 最新文章声明句，
+       去时间线/光晕/Editor's Pick 假徽章，发丝线行列表。 -->
+  <section ref="sectionRef" class="fb">
     <div class="fb__container">
       <div class="fb__header">
-        <span class="fb__label stripe-text-gradient">Latest Writing</span>
-        <h2 class="fb__title">最新文章</h2>
+        <h2 class="fb__display fb__label">
+          <span class="fb__display-line"><span>Latest</span></span>
+          <span class="fb__display-line"><span>Writing</span></span>
+        </h2>
+        <p class="fb__title">最新文章</p>
       </div>
 
       <div v-if="blogStore.loading" class="fb__loading">
@@ -96,12 +101,11 @@ onUnmounted(() => {
         <button class="fb__retry" @click="blogStore.loadPosts()">重试</button>
       </div>
 
-      <div v-else-if="hasPosts" ref="contentRef" class="fb__content stripe-timeline">
+      <div v-else-if="hasPosts" ref="contentRef" class="fb__content">
         <!-- Featured Article -->
         <div
-v-if="featuredArticle" class="fb__featured stripe-card vs-light-surface stripe-border"
+v-if="featuredArticle" class="fb__featured"
           @click="handlePostClick(featuredArticle)">
-          <span class="fb__featured__badge">Editor's Pick</span>
           <div class="fb__featured__meta">
             <span v-if="featuredArticle.category" class="fb__featured__category">
               {{ featuredArticle.category }}
@@ -129,10 +133,10 @@ v-if="featuredArticle" class="fb__featured stripe-card vs-light-surface stripe-b
         <!-- Reading Flow List -->
         <div v-if="timelinePosts.length > 0" class="fb__list">
           <div
-v-for="post of timelinePosts" :key="post.id" class="fb__item stripe-glow"
+v-for="post of timelinePosts" :key="post.id" class="fb__item"
             @click="handlePostClick(post)">
             <div class="fb__item__progress">
-              <span class="fb__item__progress-dot stripe-timeline-dot" />
+              <span class="fb__item__progress-dot" />
             </div>
             <div class="fb__item__accent-bar" />
             <div class="fb__item__content">
@@ -155,462 +159,251 @@ v-for="post of timelinePosts" :key="post.id" class="fb__item stripe-glow"
 
       <!-- CTA -->
       <div v-if="hasPosts" class="fb__cta">
-        <button class="fb__cta-btn" @click="handleViewAll">
-          查看全部文章
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M5 12h14M12 5l7 7-7 7" />
-          </svg>
-        </button>
+        <CTA href="/blog" variant="lusion" label="查看全部文章" @click="handleViewAll">查看全部文章</CTA>
       </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* ============================================
-   FeaturedBlog — Content-Focused v9.0
-   ─────────────────────────────────────────
-   阅读时间线: Featured(编辑精选) → 阅读流列表 → CTA收束
-   无tilt/spring/field-intensity/surface/edge
-   ============================================ */
-
+/* v4 体系：offWhite 平涂、12 列贴边、display 8vw + 声明句右下；
+   精选文白面无边框无阴影，列表发丝线行（日期 .9vw / 标题大字）。 */
 .fb {
   position: relative;
-  padding: var(--us-space-16) 0;
-  background: transparent;
+  background: var(--color-off-white);
+  color: var(--color-black);
 }
 
 .fb__container {
-  position: relative;
-  z-index: var(--z-local);
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--us-space-6);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  padding: var(--base-padding-y) var(--base-padding-x);
 }
 
-/* ── Section Header ── */
 .fb__header {
-  margin-bottom: var(--us-space-10);
-  display: flex;
-  align-items: baseline;
-  gap: var(--us-space-3);
+  position: relative;
+  grid-column: 1 / span 12;
 }
 
-.fb__label {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--us-accent);
-  letter-spacing: 0.02em;
+.fb__display {
+  margin: 0;
+  font-size: max(8vw, 2.75rem);
+  font-weight: 400;
+  line-height: .9;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+
+.fb__display-line {
+  display: block;
+  overflow: hidden;
+}
+
+.fb__display-line > span {
+  display: block;
+  margin-left: -.07em;
 }
 
 .fb__title {
-  margin: 0;
-  font-size: var(--text-3xl);
-  font-weight: 600;
-  color: var(--us-text-primary);
-  line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
+  margin: 1em 0 0;
+  font-size: clamp(1.25rem, 2.5vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
 }
 
-/* ── Content Container ── */
+@media (min-width: 1024px) {
+  .fb__title {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+  }
+}
+
 .fb__content {
-  position: relative;
+  grid-column: 1 / span 12;
+  margin-top: 8vh;
+  font-size: clamp(.875rem, 1vw, 2rem);
 }
 
-/* ── Reading Guide Line ── */
-.fb__content::before {
-  content: '';
-  position: absolute;
-  left: 20px;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: rgba(26, 47, 251, 0.15);
-  border-radius: 1px;
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* ── Visual Breath ── */
-.fb__breath {
-  height: 56px;
-  position: relative;
-}
-
-/* ── Featured Article ── */
+/* 精选文：纯白浮起面（体系唯一卡面形态），无边框无阴影 */
 .fb__featured {
   position: relative;
-  background: var(--us-material-elevated-bg);
-  border: 1px solid var(--us-material-elevated-border);
-  border-left: none;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--us-depth-2);
+  background: var(--color-white);
+  border-radius: var(--global-border-radius);
   cursor: pointer;
-  padding: var(--us-space-8) var(--us-space-8);
-  padding-left: var(--us-space-10);
+  padding: 2.5em;
   display: flex;
   flex-direction: column;
-  gap: var(--us-space-3);
-  overflow: hidden;
-  transition:
-    transform var(--us-duration-normal) var(--us-easing),
-    box-shadow var(--us-duration-normal) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing);
-}
-
-.fb__featured:hover {
-  transform: translateY(var(--us-lift-md));
-  box-shadow: var(--us-depth-2-hover);
-  border-color: var(--us-accent-border);
-}
-
-.fb__featured:active {
-  transform: translateY(var(--us-lift-sm)) scale(0.95);
-}
-
-/* ── Editor's Pick Badge ── */
-.fb__featured__badge {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--us-accent);
-  background: var(--us-accent-subtle);
-  padding: var(--us-space-1) var(--us-space-2);
-  min-height: 28px;
-  border-radius: var(--radius-sm);
-  z-index: var(--z-local-high);
-  opacity: 0.8;
+  gap: 1em;
 }
 
 .fb__featured__meta {
   display: flex;
   align-items: center;
-  gap: var(--us-space-3);
-  font-size: var(--text-xs);
-  color: var(--us-text-tertiary);
-  position: relative;
-  z-index: var(--z-local-elevated);
+  gap: 1.2em;
+  font-size: max(.9vw, .75rem);
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, .55);
 }
 
 .fb__featured__category {
-  font-weight: 600;
-  color: var(--us-accent);
-  background: var(--us-accent-subtle);
-  padding: var(--us-space-1) var(--us-space-2);
-  min-height: 28px;
-  border-radius: var(--radius-sm);
-  letter-spacing: 0.02em;
-}
-
-.fb__featured__date {
-  color: var(--us-text-tertiary);
-}
-
-.fb__featured__read-time {
-  color: var(--us-text-tertiary);
+  font-weight: 500;
+  color: var(--color-black);
 }
 
 .fb__featured__title {
   margin: 0;
-  font-size: var(--text-xl);
-  font-weight: 600;
-  color: var(--us-text-primary);
-  letter-spacing: -0.01em;
-  line-height: var(--leading-snug);
-  position: relative;
-  z-index: var(--z-local-elevated);
+  max-width: 22em;
+  font-size: clamp(1.75rem, 3vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -.01em;
 }
 
 .fb__featured__excerpt {
   margin: 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
-  color: var(--us-text-secondary);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  position: relative;
-  z-index: var(--z-local-elevated);
+  max-width: 44em;
+  font-size: clamp(.9375rem, 1.1vw, 1.375rem);
+  line-height: 1.5;
+  color: rgba(0, 0, 0, .7);
 }
 
 .fb__featured__action {
   display: inline-flex;
   align-items: center;
-  gap: var(--us-space-2);
-  font-size: var(--text-sm);
+  gap: .5em;
+  font-size: max(.9vw, .8125rem);
   font-weight: 500;
-  color: var(--us-accent);
-  position: relative;
-  z-index: var(--z-local-elevated);
-  transition: gap var(--us-duration-fast) var(--us-easing);
+  text-transform: uppercase;
+  transition: color .3s var(--ease-ui), gap .3s var(--ease-ui);
 }
 
 .fb__featured:hover .fb__featured__action {
-  gap: var(--us-space-3);
+  color: var(--color-blue);
+  gap: .9em;
 }
 
-/* ── Article List ── */
-.fb__list {
-  position: relative;
+.fb__breath {
+  height: 3.5em;
 }
 
+/* 列表：发丝线分隔行，hover 标题变蓝（蓝只做交互态） */
 .fb__item {
   position: relative;
-  padding: var(--us-space-4) 0 var(--us-space-4) var(--us-space-8);
-  border-bottom: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
+  padding: 1.8em 0;
+  border-top: 1px solid rgba(0, 0, 0, .14);
   cursor: pointer;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--us-space-3);
-  overflow: hidden;
-  background: transparent;
-  transition:
-    background var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing);
-}
-
-.fb__item:hover {
-  background: var(--us-surface);
-}
-
-.fb__item:active {
-  transform: scale(0.95);
 }
 
 .fb__item:last-child {
-  border-bottom: none;
+  border-bottom: 1px solid rgba(0, 0, 0, .14);
 }
 
-/* ── Reading Progress Dot ── */
-.fb__item__progress {
-  position: absolute;
-  left: 17px;
-  top: 22px;
-  width: 6px;
-  height: 6px;
-  z-index: var(--z-local-elevated);
-}
-
-.fb__item__progress-dot {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(26, 47, 251, 0.3);
-  transition: background var(--us-duration-normal) var(--us-easing);
-}
-
-.fb__item:hover .fb__item__progress-dot {
-  background: var(--us-accent);
-}
-
-/* ── Accent Bar ── */
+.fb__item__progress,
 .fb__item__accent-bar {
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--us-accent);
-  opacity: 0;
-  transform: scaleY(0.6);
-  z-index: var(--z-local);
-  transition:
-    opacity var(--us-duration-normal) var(--us-easing),
-    transform var(--us-duration-normal) var(--us-easing);
-}
-
-.fb__item:hover .fb__item__accent-bar {
-  opacity: 1;
-  transform: scaleY(1);
-}
-
-/* ── Item Content ── */
-.fb__item__content {
-  flex: 1;
-  min-width: 0;
-  position: relative;
-  z-index: var(--z-local);
+  display: none;
 }
 
 .fb__item__meta {
   display: flex;
-  align-items: center;
-  gap: var(--us-space-3);
-  font-size: var(--text-xs);
-  color: var(--us-text-tertiary);
-}
-
-.fb__item__date {
-  letter-spacing: 0.02em;
-}
-
-.fb__item__read-time {
-  color: var(--us-text-tertiary);
+  gap: 1.2em;
+  font-size: max(.9vw, .75rem);
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, .55);
+  margin-bottom: .8em;
 }
 
 .fb__item__title {
   margin: 0;
-  font-size: var(--text-base);
+  max-width: 30em;
+  font-size: clamp(1.375rem, 2vw, 2.5rem);
   font-weight: 500;
-  color: var(--us-text-primary);
-  line-height: var(--leading-snug);
-  transition: color var(--us-duration-fast) var(--us-easing);
+  line-height: 1.18;
+  letter-spacing: -.01em;
+  transition: color .3s var(--ease-ui);
 }
 
 .fb__item:hover .fb__item__title {
-  color: var(--us-accent);
+  color: var(--color-blue);
 }
 
 .fb__item__excerpt {
-  margin: 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  color: var(--us-text-secondary);
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  margin: .6em 0 0;
+  max-width: 52em;
+  font-size: clamp(.9375rem, 1.05vw, 1.25rem);
+  line-height: 1.5;
+  color: rgba(0, 0, 0, .7);
 }
 
-/* ── Loading / Error / Empty ── */
 .fb__loading,
 .fb__error,
 .fb__empty {
+  grid-column: 1 / span 12;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--us-space-3);
-  padding: var(--us-space-12) 0;
+  align-items: flex-start;
+  gap: 1em;
+  padding: 4em 0;
 }
 
 .fb__spinner {
   width: 28px;
   height: 28px;
-  border: 2.5px solid var(--us-border);
-  border-top-color: var(--us-accent);
+  border: 2.5px solid rgba(0, 0, 0, .14);
+  border-top-color: var(--color-black);
   border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  animation: fb-spin .8s linear infinite;
 }
 
-
+@keyframes fb-spin {
+  to { transform: rotate(360deg); }
+}
 
 .fb__loading-text,
 .fb__error-text,
 .fb__empty-text {
-  font-size: var(--text-sm);
-  color: var(--us-text-tertiary);
   margin: 0;
+  color: rgba(0, 0, 0, .55);
 }
 
 .fb__retry {
-  margin-top: var(--us-space-2);
-  padding: var(--us-space-2) var(--us-space-4);
-  font-size: var(--text-sm);
+  padding: .7em 1.6em;
   font-weight: 500;
-  color: var(--us-accent);
-  background: var(--us-accent-subtle);
-  border: 1px solid var(--us-accent-border);
-  border-radius: var(--radius-lg);
+  color: var(--color-black);
+  background: var(--color-dark-white);
+  border: 0;
+  border-radius: 6.25em;
   cursor: pointer;
-  transition:
-    background var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing);
 }
 
-.fb__retry:hover {
-  background: var(--us-accent-border);
-  border-color: var(--us-accent);
-}
-
-.fb__retry:focus-visible {
-  outline: 2px solid var(--us-accent);
-  outline-offset: 2px;
-}
-
-/* ── CTA Button ── */
 .fb__cta {
-  margin-top: var(--us-space-8);
-  padding-left: var(--us-space-8);
-  display: flex;
-  justify-content: flex-start;
-  position: relative;
+  grid-column: 1 / span 12;
+  margin-top: 4em;
 }
 
-.fb__cta::before {
-  content: '';
-  position: absolute;
-  left: 20px;
-  top: -28px;
-  width: 2px;
-  height: 28px;
-  background: rgba(26, 47, 251, 0.15);
-  pointer-events: none;
+@media (max-width: 812px) {
+  .fb__container {
+    padding-left: 25px;
+    padding-right: 25px;
+  }
+
+  .fb__featured {
+    padding: 1.5em;
+  }
 }
 
-.fb__cta-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--us-space-2);
-  padding: var(--us-space-2) var(--us-space-5);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--us-text-tertiary);
-  background: transparent;
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
-  transition:
-    color var(--us-duration-normal) var(--us-easing),
-    border-color var(--us-duration-normal) var(--us-easing),
-    background var(--us-duration-normal) var(--us-easing);
-}
-
-.fb__cta-btn:hover {
-  color: var(--us-accent);
-  border-color: var(--us-accent-border);
-  background: var(--us-accent-subtle);
-}
-
-.fb__cta-btn:active {
-  transform: scale(0.95);
-}
-
-/* ── Scroll Reveal — handled by GSAP useStripeScrollAnimation ── */
-
-/* ── Reduced Motion ── */
 @media (prefers-reduced-motion: reduce) {
   .fb__spinner {
     animation-duration: 0.01ms !important;
   }
 
-  .fb__featured {
-    transition: none !important;
+  .fb__featured__action,
+  .fb__item__title {
+    transition: none;
   }
 
-  .fb__featured:hover,
-  .fb__featured:active {
-    transform: none !important;
-  }
-
-  .fb__item {
-    transition: none !important;
-  }
-
-  .fb__item:hover {
-    transform: none !important;
-  }
-
-  .fb__item__accent-bar {
-    transform: none !important;
-  }
-
-  /* GSAP-animated elements: force visible */
   .fb__label,
   .fb__title,
   .fb__featured,
@@ -619,65 +412,6 @@ v-for="post of timelinePosts" :key="post.id" class="fb__item stripe-glow"
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;
-  }
-}
-
-/* ── Responsive ── */
-@media (max-width: 768px) {
-  .fb {
-    padding: var(--us-space-10) 0;
-  }
-
-  .fb__header {
-    margin-bottom: var(--us-space-8);
-  }
-
-  .fb__featured {
-    padding: var(--us-space-5) var(--us-space-6);
-    padding-left: var(--us-space-8);
-  }
-
-  .fb__featured__title {
-    font-size: var(--text-lg);
-  }
-
-  .fb__content::before,
-  .fb__cta::before,
-  .fb__item__progress {
-    display: none;
-  }
-
-  .fb__item {
-    padding-left: var(--us-space-3);
-  }
-
-  .fb__cta {
-    padding-left: var(--us-space-3);
-  }
-
-  /* Touch target enhancement — 44px for primary interactive elements */
-  .fb__cta-btn {
-    min-height: 44px;
-    min-width: 44px;
-  }
-}
-
-@media (max-width: 480px) {
-  .fb__container {
-    padding: 0 var(--us-space-4);
-  }
-
-  .fb__featured {
-    padding: var(--us-space-4) var(--us-space-5);
-    padding-left: var(--us-space-6);
-  }
-
-  .fb__featured__title {
-    font-size: var(--text-base);
-  }
-
-  .fb__item__title {
-    font-size: var(--text-sm);
   }
 }
 </style>

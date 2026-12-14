@@ -160,7 +160,7 @@ test.describe('FeaturedProjects 展开卡片', () => {
     await expect(metrics).toBeVisible()
     await expect(metrics.getByText('业务端')).toBeVisible()
 
-    const contact = page.locator('[data-effect-consumer="shimmer-button"]')
+    const contact = page.locator('.cta-section')
     await expect(contact).toHaveCount(0)
     await page.locator('[data-home-deferred]').scrollIntoViewIfNeeded()
     await expect(contact).toHaveCount(1)
@@ -175,11 +175,12 @@ test.describe('FeaturedProjects 展开卡片', () => {
       .first()
       .evaluate((element) => getComputedStyle(element).animationName)
     await page.locator('[data-home-deferred]').scrollIntoViewIfNeeded()
-    const shimmerDisplay = await page
-      .locator('.shimmer-button')
-      .evaluate((element) => getComputedStyle(element, '::after').display)
+    const ctaTransition = await page
+      .locator('.cta-section .cta--lusion-base')
+      .first()
+      .evaluate((element) => getComputedStyle(element).transitionDuration)
     expect(auroraAnimation).toBe('none')
-    expect(shimmerDisplay).toBe('none')
+    expect(ctaTransition).toBe('0s')
   })
 
   test('页面应无 JavaScript 错误', async ({ page }) => {

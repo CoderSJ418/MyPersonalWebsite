@@ -1,6 +1,11 @@
 .agri-shell {
   position: relative;
-  min-height: 31rem;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* v4：演示面统一高（28vw）由 showcase 槽位定，内层不再 min-height
+     撑破槽位（1440 档 28vw=403px < 旧 31rem 会裁底）。 */
+  min-height: 0;
   overflow: hidden;
   border-radius: 1.5rem;
   background: #fff;
@@ -47,7 +52,8 @@
 }
 .agri-map {
   position: relative;
-  height: 20rem;
+  flex: 1 1 auto;
+  min-height: 12rem;
   overflow: hidden;
 }
 .agri-map svg {

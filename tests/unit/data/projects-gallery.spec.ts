@@ -35,7 +35,8 @@ describe('projects gallery data (phase 2)', () => {
   it('P3 carries no auskang reference in any field', () => {
     const p3 = byId('3')
     expect(JSON.stringify(p3).toLowerCase()).not.toContain('auskang')
-    expect(p3.coverImage).toBe('')
+    // v4 图二：P3 封面为自有 SVG 演示面（4s→1.8s），不再借 auskang 图、也不再空封面平涂
+    expect(p3.coverImage).toBe('/images/projects/rixoptics.svg')
     expect(p3.screenshots).toEqual([])
     expect(p3.gallery).toHaveLength(1)
     expect(p3.gallery?.[0]?.type).toBe('text')

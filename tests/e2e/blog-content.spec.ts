@@ -16,7 +16,7 @@ test.describe('工程化博客内容', () => {
   test('长文章先渲染摘要，点击后才显示完整正文', async ({ page }) => {
     await page.goto('/blog/21')
     await expect(
-      page.getByRole('heading', { name: '长文章不该一次性渲染：Markdown 按需展开架构' })
+      page.getByRole('heading', { name: '一篇 7 万字的旧稿，把博客详情页拖垮了' })
     ).toBeVisible()
     await expect(page.getByRole('heading', { name: '明确折叠标记，而不是猜长度' })).toHaveCount(0)
 
