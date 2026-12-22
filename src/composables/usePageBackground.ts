@@ -14,9 +14,8 @@
  *      必须优先于舞台判（否则隧道已淡入、联系段还在屏上时页眉先翻白字
  *      压 offWhite）。页脚进入探针即强制白底，对位复刻版 footer
  *      ratio > -.1 强制白底类。
- *   2. fixed 舞台（隧道/宇航员）：不透明度 ≥ 0.5 且宇航员白条裁切
- *      尚未越过探针线时，舞台色即底色（宇航员黑→白→黑随
- *      stageBackground，隧道恒黑）。两舞台重叠时宇航员在上（DOM 靠后）。
+ *   2. fixed 舞台（宇航员）：不透明度 ≥ 0.5 且宇航员白条裁切
+ *      尚未越过探针线时，舞台色即底色（黑→白→黑随 stageBackground）。
  *      例外：宇航员入框窗口段舞台底虽黑、框外遮罩是 offWhite，
  *      画面以浅底为主——黑色覆盖率（data-stage-black-ratio）低于
  *      阈值时按白底类判（页眉黑字），钻框涨过页眉带再翻白。阈值
@@ -24,8 +23,8 @@
  *      （verify-fix2/02），0.5 阈值会留一段黑字压黑框。
  *   3. 路由默认：/lab* 黑，其余 offWhite（is-white-bg）。
  *
- * 舞台状态经 data 属性发布（TunnelSection / AstronautFall 模板绑定），
- * 本 composable 只读 DOM，不碰两段的滚动/渲染逻辑。滚动、resize、
+ * 舞台状态经 data 属性发布（AstronautFall 模板绑定），
+ * 本 composable 只读 DOM，不碰该段的滚动/渲染逻辑。滚动、resize、
  * 路由变化时重算；舞台不透明度本身由滚动驱动，故 scroll 监听足够。
  */
 
@@ -48,7 +47,7 @@ export interface StageBgState {
   opacity: number
   /** 舞台底色（#000000 / #ffffff 等） */
   background: string
-  /** 上下裁切百分比 0..50（宇航员白条压缩；隧道恒 0） */
+  /** 上下裁切百分比 0..50（宇航员白条压缩） */
   clipPercent: number
   /**
    * 黑色画面覆盖率 0..1（宇航员入框窗口段随钻框进度涨，框外为
@@ -68,7 +67,6 @@ export interface PageBgInput {
   /** 探针线 y（页眉中心，px） */
   probeY: number
   viewportHeight: number
-  tunnel: StageBgState | null
   astronaut: StageBgState | null
   /** data-bg-class 段矩形（DOM 顺序） */
   sections: readonly BgSectionRect[]
@@ -95,8 +93,8 @@ export function resolvePageBgClass(input: PageBgInput): PageBgClass {
     if (probeY >= section.top && probeY < section.bottom) matched = section.bgClass
   }
   if (matched) return matched
-  // fixed 舞台；宇航员在隧道之上，先判宇航员。
-  for (const stage of [input.astronaut, input.tunnel]) {
+  // fixed 舞台（宇航员）。
+  for (const stage of [input.astronaut]) {
     if (!stage || stage.opacity < 0.5) continue
     // 白条裁切越过探针线后，页眉下露出的是页面底（白），不再是舞台色。
     const clipPx = (stage.clipPercent / 100) * viewportHeight
@@ -155,7 +153,6 @@ export function usePageBackground(): { sync: () => void } {
       routePath: route.path,
       probeY,
       viewportHeight: window.innerHeight,
-      tunnel: readStage('[data-testid="tunnel-stage"]'),
       astronaut: readStage('[data-testid="astronaut-stage"]'),
       sections: readSections()
     })

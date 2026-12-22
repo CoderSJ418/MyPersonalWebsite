@@ -134,7 +134,7 @@ describe('goalTunnel — 窗口帧状态（GoalSection.update）', () => {
 })
 
 describe('goalTunnel — 后期参数（syncProperties）', () => {
-  it('bloomAmount：黑标题 30→6、白隧道 4→2、wait 0→20', () => {
+  it('bloomAmount：黑标题 30→6、白隧道 4→2、wait 保持 2（v5 防白屏洗白）', () => {
     expect(goalPostParams(computeGoalRatios(RANGES, 0)).bloomAmount).toBeCloseTo(30)
     const titleQuarter =
       RANGES.items.blackTitle.from + RANGES.items.blackTitle.count * 0.25
@@ -144,7 +144,7 @@ describe('goalTunnel — 后期参数（syncProperties）', () => {
     const whiteMid = RANGES.items.whiteTunnel.from + RANGES.items.whiteTunnel.count * 0.5
     expect(goalPostParams(computeGoalRatios(RANGES, whiteMid)).bloomAmount).toBeCloseTo(2)
     const waitMid = RANGES.items.astronautWait.from + RANGES.items.astronautWait.count * 0.5
-    expect(goalPostParams(computeGoalRatios(RANGES, waitMid)).bloomAmount).toBeCloseTo(20)
+    expect(goalPostParams(computeGoalRatios(RANGES, waitMid)).bloomAmount).toBeCloseTo(2)
   })
 
   it('halo：入框后升至 .15、黑隧道峰值约 .4、白段为 0；saturation 黑隧道 1→3', () => {

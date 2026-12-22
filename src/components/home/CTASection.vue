@@ -1,6 +1,6 @@
 <template>
   <!-- v4 体系 end 段（图四）：offWhite 实底「纸片」层叠在隧道 fixed
-       舞台之上——联系段滚走才露出隧道，不再半透明灰底青环叠加。
+       舞台之上——联系段滚走直接进入宇航员左框入场。
        data-bg-class 让页眉探针在联系段压住页眉时恒判白底黑字。
        文案沿用现有，只改层级与形态：左贴边大标题 + 声明句 +
        胶囊双钮（黑圆点 hover 铺蓝）+ 发丝线联系行。 -->
@@ -43,8 +43,8 @@ const contact = contactInfo
 </script>
 
 <style scoped>
-/* 实底纸片：z-index 高于隧道/宇航员 fixed 舞台（z-auto），
-   滚动时整段覆盖舞台上滑，揭开即隧道全黑入场。 */
+/* 实底纸片：z-index 高于宇航员 fixed 舞台（z-auto），
+   滚动时整段覆盖舞台上滑，揭开即左框入场构图。 */
 .cta-section {
   position: relative;
   z-index: 3;

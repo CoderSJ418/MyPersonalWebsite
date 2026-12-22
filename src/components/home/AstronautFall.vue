@@ -36,6 +36,7 @@ const frameInRef = ref<HTMLElement | null>(null)
 const frameInInnerRef = ref<HTMLElement | null>(null)
 const frameOutRef = ref<HTMLElement | null>(null)
 const frameOutInnerRef = ref<HTMLElement | null>(null)
+const contextRef = ref<HTMLElement | null>(null)
 const {
   reducedMotion,
   usedProcedural,
@@ -45,7 +46,7 @@ const {
   stageBackground,
   stageBlackRatio,
   webglUnavailable
-} = useAstronautFall({ sectionRef, canvasRef, progressRef, frameInRef, frameInInnerRef, frameOutRef, frameOutInnerRef })
+} = useAstronautFall({ sectionRef, canvasRef, progressRef, frameInRef, frameInInnerRef, frameOutRef, frameOutInnerRef, contextRef })
 
 /**
  * % 读数配色：入框窗口段（黑底舞台但框外 offWhite 遮罩占主导，
@@ -81,6 +82,21 @@ const progressDarkText = computed(
       <div class="goal-frame-out-outer">
         <div ref="frameOutInnerRef" class="goal-frame-out-inner">
           <div ref="frameOutRef" class="goal-frame-out"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 入场 context（原版 home-goal-context 构图）：大标题在上，
+         左框（平板窗口）在下左，右侧两段文案与框同高居中；滚动时
+         框放大，整组文字同步 scale/rotate 退场（useAstronautFall
+         applyContextTransform）。文案全部站内已有：标题为 Hero 副题，
+         右段为 bio 与 Hero 描述，不新编、不搬 Lusion 文案。 -->
+    <div ref="contextRef" class="goal-context" aria-hidden="true">
+      <div class="goal-context__inner">
+        <p class="goal-context__title">Vue Expert · Frontend Architect</p>
+        <div class="goal-context__texts">
+          <p>7年前端开发经验，Vue 专家，专注于构建高性能、可维护的前端应用。擅长 Vue 3、TypeScript、Vite 等现代化技术栈，有丰富的企业级项目开发经验。</p>
+          <p>专注高性能前端架构，从 0 到 1 构建可规模化工程体系，并以可验证的产品结果展示技术深度。</p>
         </div>
       </div>
     </div>
@@ -155,9 +171,8 @@ const progressDarkText = computed(
 </template>
 
 <style scoped>
-/* v4（图五）：实底纸片层叠在隧道 fixed 舞台之上——段顶上滑覆盖隧道，
-   窗口在 offWhite 上干净入场，不再淡青环压窗口段。舞台 fixed 在段内
-   随段的 stacking context 一起高于隧道舞台；% 读数 z-40 不变。
+/* 实底纸片：段顶上滑，窗口在 offWhite 上干净入场。
+   % 读数 z-40 不变。
    段底 offWhite 与入框窗口遮罩同色；退出白条露出的仍是此底 +
    白页脚（原 bg-white 改 offWhite，白条上沿与页眉带同色更顺）。 */
 .astronaut-section {
@@ -170,7 +185,8 @@ const progressDarkText = computed(
   display: grid;
   grid-template-columns: repeat(12, 1fr);
   column-gap: 2vw;
-  padding: 0 max(6vw, 60px);
+  /* 顶部留出入场大标题的高度（原版 context 在框上方排布） */
+  padding: 25vw max(6vw, 60px) 0;
   pointer-events: none;
 }
 .goal-frame-in-outer {
@@ -227,5 +243,50 @@ const progressDarkText = computed(
     left: 0;
     padding-top: calc(100% * 1537 / 2000);
   }
+}
+/* 入场 context：原版 #home-goal-context 几何——12 列贴边栅格，
+   标题 5.3vw 级 display、宽 11em 级；右侧文案 grid 8/12、
+   与左框同高居中（top 对齐框中心 42vw）。 */
+.goal-context {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 10;
+  pointer-events: none;
+  color: var(--color-black);
+  will-change: transform;
+}
+.goal-context__inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 2vw;
+  padding: 0 max(6vw, 60px);
+  font-size: clamp(.875rem, 1vw, 2rem);
+}
+.goal-context__title {
+  grid-column: 1 / span 10;
+  margin: 8vw 0 0 -.04em;
+  font-size: clamp(2.5rem, 5.3vw, 7rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -.01em;
+  max-width: 11em;
+}
+.goal-context__texts {
+  position: absolute;
+  left: calc(max(6vw, 60px) + (100% - max(12vw, 120px)) * 7 / 12 + 2vw * 7 / 12);
+  right: max(6vw, 60px);
+  top: 42vw;
+  transform: translateY(-50%);
+  font-size: clamp(1rem, 1.25vw, 1.5rem);
+  line-height: 1.5;
+  color: rgba(0, 0, 0, .72);
+}
+.goal-context__texts p { margin: 0; }
+.goal-context__texts p + p { margin-top: 1em; }
+@media (max-width: 812px) {
+  .goal-context__title { grid-column: 1 / span 12; font-size: 10vw; }
+  .goal-context__texts { display: none; }
+  .goal-frame-grid { padding-top: 52vw; }
 }
 </style>

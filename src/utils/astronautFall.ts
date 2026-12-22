@@ -84,7 +84,7 @@ export const ease = {
   }
 }
 
-/** 一阶平滑（tunnelScene 复用；宇航员主运动已改用下面的二阶弹簧）。 */
+/** 一阶平滑（宇航员主运动已改用下面的二阶弹簧，此函数保留作通用平滑）。 */
 export const dampProgress = (current: number, target: number, factor = 0.12): number =>
   current + (target - current) * factor
 
@@ -424,11 +424,15 @@ export const astronautShowRatio = (ratios: GoalRatios): number =>
 export const astronautClonesShowRatio = (ratios: GoalRatios): number =>
   smoothstep(0.2, 0.4, ratios.blackTunnelRatio)
 
-/** 舞台背景：黑标题/黑隧道黑；白隧道白（掉落完成前）→黑；其余黑。 */
-export const goalBackgroundColor = (ratios: GoalRatios): string => {
-  if (ratios.isWhiteTunnelActive) return ratios.astronautDropRatio < 1 ? '#ffffff' : '#000000'
-  return '#000000'
-}
+/**
+ * 舞台背景：仅白隧道段本体为白，其余黑。v5 洗灰修复配套：
+ * 此前 isWhiteTunnelActive 在 break/drop 段仍为 true，舞台底恒白，
+ * 靠 stageOpacity 退出淡出透出黑色页面底才显黑；淡出取消后白底
+ * 整幅盖住白色宇航员（白上白）。掉落段背景应为黑（改前对照帧
+ * pct94/96 均为黑底），白只属于白隧道内部。
+ */
+export const goalBackgroundColor = (ratios: GoalRatios): string =>
+  ratios.whiteFrameRatio > 0 && ratios.whiteFrameRatio < 1 ? '#ffffff' : '#000000'
 
 /**
  * 舞台黑色覆盖率 0..1（页眉翻色与 % 读数配色用）：入框窗口段舞台
@@ -440,7 +444,7 @@ export const goalBackgroundColor = (ratios: GoalRatios): string => {
  */
 export const goalStageBlackRatio = (ratios: GoalRatios): number => {
   if (ratios.blackFrameInRatio < 1) return ratios.blackFrameInRatio
-  if (ratios.isWhiteTunnelActive && ratios.astronautDropRatio < 1) return 0
+  if (ratios.whiteFrameRatio > 0 && ratios.whiteFrameRatio < 1) return 0
   return 1
 }
 
@@ -726,18 +730,27 @@ export const loopChannel1 = (
   if (ratios.astronautDropRatio < 0.5) {
     return { from: 0, to: 89, speed: smoothstep(-0.3, 1, ratios.blackTitleRatio) * 0.75 }
   }
-  // v4：挥手速度 ramp 提前到 dropRatio 0.55–0.8（配合停留段拉长，
-  // 抬头后不久即全速挥手，白条压缩前有完整挥手呈现）。
-  return { from: 140, to: 287, speed: fit(ratios.astronautDropRatio, 0.55, 0.8, 0, 1) }
+  // v5（2026-12-22 变形修复）：挥手速度 ramp 推迟到混合完成之后
+  // （0.97–1）。混合窗内挥手帧须停在起始姿势（≈通道2 终帧 139），
+  // 否则慢滚时挥手相位跑远、与过渡姿势相差达 2.6 单位，顶点混合
+  // 把手臂/手指拉成飘带。混合完成后加速，wait 段全速挥手。
+  return { from: 140, to: 287, speed: fit(ratios.astronautDropRatio, 0.97, 1, 0, 1) }
 }
 
 /** 循环骨骼动画第 2 通道浮点帧号（90–139，quartIn）。 */
 export const loopChannel2Frame = (ratios: GoalRatios): number =>
   fit(ratios.whiteFrameOutRatio + ratios.astronautDropRatio, 0.9, 2, 90, 139, ease.quartIn)
 
-/** 双通道混合系数（复刻版 u_loopLinearBlend）。 */
+/**
+ * 双通道混合系数（复刻版 u_loopLinearBlend，v5 收窄出口窗）：
+ * 原版 0.9–1 与挥手速度 ramp 同窗，靠快速滚过时两姿势接近而不露馅；
+ * 本站 v4 拉长停留段后慢滚会长时间停在半混合、挥手相位跑远而拉伸
+ * 肢体（2026-12-22 用户录屏 97–98%）。出口窗收窄到 0.9–0.97，
+ * 且挥手速度 ramp 推迟到 0.97 后（loopChannel1），混合全程挥手帧
+ * 停在起始姿势，与通道2 终帧几乎重合，混合无拉伸。
+ */
 export const loopLinearBlend = (astronautDropRatio: number): number =>
-  fit(astronautDropRatio, 0, 0.1, 0, 1) * fit(astronautDropRatio, 0.9, 1, 1, 0)
+  fit(astronautDropRatio, 0, 0.1, 0, 1) * fit(astronautDropRatio, 0.9, 0.97, 1, 0)
 
 /** 胸前卡片是否激活（fit(dropRatio, .9, 1, 0, 1, cubicIn) > 0；可见另需 ≥ 0.95）。 */
 export const cardActiveAmount = (astronautDropRatio: number): number =>

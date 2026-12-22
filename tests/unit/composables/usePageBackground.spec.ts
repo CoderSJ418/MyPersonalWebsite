@@ -9,7 +9,6 @@ const base: PageBgInput = {
   routePath: '/',
   probeY: 36,
   viewportHeight: 900,
-  tunnel: null,
   astronaut: null,
   sections: []
 }
@@ -38,20 +37,19 @@ describe('resolvePageBgClass — 全站底色类（is-white/black/blue-bg）', (
     expect(resolvePageBgClass({ ...base, sections })).toBe('is-white-bg')
   })
 
-  it('隧道舞台不透明 → 黑底类；淡入未过半不翻', () => {
-    const tunnel = { opacity: 1, background: '#000000', clipPercent: 0 }
-    expect(resolvePageBgClass({ ...base, tunnel })).toBe('is-black-bg')
+  it('宇航员舞台不透明 → 黑底类；淡入未过半不翻（v5 青环隧道段已删）', () => {
+    const stage = { opacity: 1, background: '#000000', clipPercent: 0 }
+    expect(resolvePageBgClass({ ...base, astronaut: stage })).toBe('is-black-bg')
     expect(
-      resolvePageBgClass({ ...base, tunnel: { ...tunnel, opacity: 0.4 } })
+      resolvePageBgClass({ ...base, astronaut: { ...stage, opacity: 0.4 } })
     ).toBe('is-white-bg')
   })
 
-  it('宇航员舞台黑→白→黑随 stageBackground 翻类，且优先于隧道', () => {
-    const tunnel = { opacity: 1, background: '#000000', clipPercent: 0 }
+  it('宇航员舞台黑→白→黑随 stageBackground 翻类', () => {
     const white = { opacity: 1, background: '#ffffff', clipPercent: 0 }
     const black = { opacity: 1, background: '#000000', clipPercent: 0 }
-    expect(resolvePageBgClass({ ...base, tunnel, astronaut: white })).toBe('is-white-bg')
-    expect(resolvePageBgClass({ ...base, tunnel, astronaut: black })).toBe('is-black-bg')
+    expect(resolvePageBgClass({ ...base, astronaut: white })).toBe('is-white-bg')
+    expect(resolvePageBgClass({ ...base, astronaut: black })).toBe('is-black-bg')
   })
 
   it('白条裁切越过探针线 → 白底类（页眉下露出白面）', () => {
@@ -88,13 +86,13 @@ describe('resolvePageBgClass — 全站底色类（is-white/black/blue-bg）', (
     ).toBe('is-white-bg')
   })
 
-  it('联系段纸片压住探针 → 白底类优先于已淡入的隧道舞台（v4 图四）', () => {
-    const tunnel = { opacity: 1, background: '#000000', clipPercent: 0 }
+  it('联系段纸片压住探针 → 白底类优先于已淡入的宇航员舞台（v4 图四）', () => {
+    const stage = { opacity: 1, background: '#000000', clipPercent: 0 }
     const sections = [{ bgClass: 'is-white-bg' as const, top: -300, bottom: 500 }]
-    expect(resolvePageBgClass({ ...base, tunnel, sections })).toBe('is-white-bg')
-    // 纸片滚走（探针不在段内）后隧道黑底类接管。
+    expect(resolvePageBgClass({ ...base, astronaut: stage, sections })).toBe('is-white-bg')
+    // 纸片滚走（探针不在段内）后宇航员舞台黑底类接管。
     const gone = [{ bgClass: 'is-white-bg' as const, top: -900, bottom: -100 }]
-    expect(resolvePageBgClass({ ...base, tunnel, sections: gone })).toBe('is-black-bg')
+    expect(resolvePageBgClass({ ...base, astronaut: stage, sections: gone })).toBe('is-black-bg')
   })
 
   it('项目详情深底段 → 黑底类（页眉翻白）', () => {

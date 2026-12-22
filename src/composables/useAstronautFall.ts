@@ -80,6 +80,8 @@ export interface AstronautFallRefs {
   frameInInnerRef?: Ref<HTMLElement | null>
   frameOutRef?: Ref<HTMLElement | null>
   frameOutInnerRef?: Ref<HTMLElement | null>
+  /** 入场 context DOM（大标题+右侧文案）：框放大时同步 scale/rotate。 */
+  contextRef?: Ref<HTMLElement | null>
 }
 
 interface InstanceRuntime {
@@ -249,13 +251,75 @@ export function useAstronautFall(args: AstronautFallRefs) {
     stageClip.value = smoothstep(0.3, 1, Math.min(1, Math.max(0, waitRatio))) * 50
     // wait 段舞台保持不透明，由白条裁切完成退出（均匀淡出会
     // 把黑画布整面洗白，与对照帧的白条压缩不符）。
+    // v5（2026-12-22 洗灰修复）：掉落段开始后禁止舞台退出淡出。
+    // stageOpacityForRect 的 exit 窗在段底进入视口后半屏内把不透明度
+    // 降到 0，恰落在 drop 末尾（读数约 97–98%），黑画布透出浅色
+    // 页面底整幅洗灰，wait 段开始又被强制回 1。退出由白条 clip
+    // 完成，舞台在此区间保持不透明；入场淡入仍走 stageOpacityForRect
+    // （drop 未开始时 exit 窗不可能触发，段底还在下方数十屏）。
     stageOpacity.value =
-      waitRatio > 0 ? 1 : stageOpacityForRect(rect.top, rect.bottom, window.innerHeight)
+      waitRatio > 0 ||
+      (ratios.astronautDropRatio > 0 && rect.bottom > window.innerHeight * 0.5)
+        ? rect.top < window.innerHeight
+          ? 1
+          : 0
+        : stageOpacityForRect(rect.top, rect.bottom, window.innerHeight)
     stageBackground.value = webglUnavailable.value
       ? '#000000'
       : goalBackgroundColor(ratios)
     stageBlackRatio.value = webglUnavailable.value ? 1 : goalStageBlackRatio(ratios)
+    applyContextTransform(
+      ratios,
+      effectiveOffsetY(),
+      geometry,
+      computeGoalFrameState({
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        offsetY: effectiveOffsetY(),
+        ranges: currentRanges,
+        ratios,
+        geometry,
+        sectionLeft: rect.left,
+        sectionTop: rect.top
+      })
+    )
     if (webglUnavailable.value && progressRef.value) progressRef.value.textContent = '0'
+  }
+
+  /**
+   * 入场 context 编排（原版 GoalSection.update）：左框放大（E=
+   * blackFrameIn ratio）时，整组文字以框中心为原点同步 scale(p)+
+   * rotate(0.4E) 并随框偏移 gE/vE 退场，E>=1 后隐藏；le 为框入段
+   * 已滚距离，补偿 context 的自然上滚使文字与框粘连。只在入框段
+   * 显示（出框段原版亦变换 context，但已放大到屏外，本站直接隐藏
+   * 避免掉落段文字残影）。reduced-motion 不变换、静态显示。
+   */
+  const applyContextTransform = (
+    ratios: GoalRatios,
+    offsetY: number,
+    geometry: GoalFrameGeometry,
+    frameState: GoalFrameState
+  ): void => {
+    const el = args.contextRef?.value
+    if (!el || !ranges) return
+    if (prefersReducedMotion.value) {
+      el.style.visibility = 'visible'
+      el.style.transform = 'none'
+      return
+    }
+    // 1920 入场停点 frameState.visible 为 false 时 context 曾整组
+    // 消失只剩黑舞台；context 可见性只看入框进度（原版 frameBg
+    // 可见 = E<1 且 drop<1），不依赖框的 visible 判定。
+    const show = ratios.blackFrameInRatio < 1 && ratios.astronautDropRatio === 0
+    el.style.visibility = show ? 'visible' : 'hidden'
+    if (!show) return
+    const cx = geometry.inScreen.left + geometry.inScreen.width / 2
+    const cy = geometry.inScreen.top + geometry.inScreen.height / 2
+    const le = Math.max(0, offsetY - ranges.items.blackFrameIn.from)
+    el.style.transformOrigin = `${cx}px ${cy}px`
+    el.style.transform =
+      `translate3d(${frameState.g * frameState.e}px, ${frameState.v * frameState.e + le}px, 0) ` +
+      `scale(${frameState.scale}) rotate(${frameState.rotate}rad)`
   }
 
   const onScroll = (): void => {
@@ -520,7 +584,8 @@ export function useAstronautFall(args: AstronautFallRefs) {
       if (dropRatio < 0.5) {
         state.pauseLoopTime = 0
       } else {
-        speed = fit(dropRatio, 0.9, 1, 0, 1)
+        // v5：与 loopChannel1 一致，混合完成（0.97）后才加速挥手。
+        speed = fit(dropRatio, 0.97, 1, 0, 1)
         if (dropRatio < 1) {
           state.pauseLoopTime = Math.max(0, state.pauseLoopTime)
           allowLoopWrap = false
@@ -657,6 +722,10 @@ export function useAstronautFall(args: AstronautFallRefs) {
       sectionLeft: sectionRect.left,
       sectionTop: sectionRect.top
     })
+    // 入框段才逐帧变换 context（避免整段每帧量几何的布局开销）
+    if (frameState.isInFrame) {
+      applyContextTransform(ratios, offsetY, measureFrameGeometry(sectionRect), frameState)
+    }
     time += dt
     // tunnelDeltaTime（syncProperties L25224）：按住鼠标 freeze 流速
     // 1→0.3，blackFrameIn 段由真实 dt 过渡，out 段 .5–.75 回真实 dt。

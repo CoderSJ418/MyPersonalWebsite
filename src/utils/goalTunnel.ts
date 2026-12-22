@@ -255,7 +255,11 @@ export const goalPostParams = (ratios: GoalRatios): GoalPostParams => {
     bloomAmount =
       ratios.astronautDropRatio < 1
         ? fit(ratios.whiteFrameRatio, 0, 0.05, 4, 2)
-        : fit(ratios.whiteTunnelWaitRatio, 0, 0.1, 0, 20)
+        // v5：原版 wait 段 bloom 0→20 靠 clearAlpha→0 + 白页脚滑入
+        // 完成白闪退出；本站舞台不透明 + 白条 clip 退出，bloom 20
+        // 只会把画布整幅洗白、宇航员白上白消失（pct95 起白屏实测）。
+        // 保持 drop 段量级 2，挥手/贴纸在黑底正常呈现。
+        : 2
     haloStrength = 0
     clearAlpha = fit(ratios.whiteTunnelWaitRatio, 0, 0.1, 0.3, 0)
   } else {

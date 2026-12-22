@@ -200,6 +200,24 @@ describe('astronautFall — 循环骨骼动画通道（G8/G26）', () => {
     expect(loopLinearBlend(0.5)).toBe(1)
     expect(loopLinearBlend(1)).toBe(0)
   })
+
+  it('v5 变形回归：混合出口窗 0.9–0.97 内挥手速度为 0，混合完成后才加速', () => {
+    // 2026-12-22 用户录屏 97–98% 手臂拉成飘带：混合未完成时挥手
+    // 相位跑远，与过渡姿势相差达 2.6 单位，顶点混合拉伸肢体。
+    expect(loopLinearBlend(0.9)).toBe(1)
+    expect(loopLinearBlend(0.935)).toBeCloseTo(0.5)
+    expect(loopLinearBlend(0.97)).toBe(0)
+    const r = ranges()
+    const atDrop = (ratio: number) =>
+      computeGoalRatios(
+        r,
+        r.items.whiteFrameBreak.from +
+          ratio * (r.items.astronautDrop.to - r.items.whiteFrameBreak.from)
+      )
+    expect(loopChannel1(atDrop(0.95)).speed).toBe(0)
+    expect(loopChannel1(atDrop(0.97)).speed).toBeCloseTo(0)
+    expect(loopChannel1(atDrop(1)).speed).toBe(1)
+  })
 })
 
 describe('astronautFall — 镜头（G10/G27）', () => {
@@ -260,6 +278,10 @@ describe('astronautFall — 显隐与背景（G11/G23）', () => {
     expect(goalBackgroundColor(computeGoalRatios(r, r.items.blackTunnel.from + 100))).toBe('#000000')
     expect(goalBackgroundColor(computeGoalRatios(r, r.items.whiteTunnel.from + 100))).toBe('#ffffff')
     expect(goalBackgroundColor(computeGoalRatios(r, r.total))).toBe('#000000')
+    // v5 洗灰配套：break/drop 段舞台底必须黑（白底会盖住白色宇航员）
+    expect(
+      goalBackgroundColor(computeGoalRatios(r, r.items.astronautDrop.from + 100))
+    ).toBe('#000000')
   })
 
   it('黑色覆盖率：窗口段随钻框进度、白隧道 0、黑段与掉落后 1（页眉翻色依据）', () => {
@@ -310,7 +332,7 @@ describe('astronautFall — 二阶弹簧与布朗抖动（G9）', () => {
     for (const v of a.position) expect(Math.abs(v)).toBeLessThanOrEqual(5 * 1.34)
   })
 
-  it('dampProgress 仍为一阶平滑（tunnelScene 复用）', () => {
+  it('dampProgress 仍为一阶平滑', () => {
     const next = dampProgress(0, 1)
     expect(next).toBeGreaterThan(0)
     expect(next).toBeLessThan(1)

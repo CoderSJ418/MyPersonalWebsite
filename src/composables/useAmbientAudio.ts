@@ -7,7 +7,7 @@
  * `USE_AUDIO = isSupportOgg && !isMobile`，`SKIP_AUDIO` 全局开关。
  * 精确到元素的绑定点未核实（交接单 §10 未核实清单第一条），所以本站
  * 不声称复刻原版绑定，绑定是自设计的最小集（替代，见 LOG §3）：
- * 隧道段 + 宇航员段配环境音，全站一个静音开关；UI 音效（悬停/点击/
+ * 宇航员段配环境音，全站一个静音开关；UI 音效（悬停/点击/
  * 聚焦/翻页）本批不做。
  *
  * 音源必须是自制的：零音频文件，WebAudio 程序化合成——低 drone（两路
@@ -23,7 +23,6 @@
  * 用户点了开关即是有意开启；见 LOG §3）。
  *
  * 场景感知由本 composable 内部做：IntersectionObserver 观察
- * `[data-testid="tunnel-section"]`（M11 隧道根选择器）与
  * `[data-testid="astronaut-section"]`（宇航员段已有），按所在段切换
  * 环境音预设；不在任何段时回 idle 低音量。两个段都是后挂载的
  * （DeferredHomeSections 懒加载），所以另用 MutationObserver 补扫
@@ -35,8 +34,8 @@
 
 import { onMounted, onUnmounted, ref, type Ref } from 'vue'
 
-/** 场景：idle（不在隧道/宇航员段）/ tunnel（隧道段）/ astronaut（宇航员段） */
-export type AmbientScene = 'idle' | 'tunnel' | 'astronaut'
+/** 场景：idle（不在宇航员段）/ astronaut（宇航员段）。v5 青环隧道段已删，tunnel 预设随之移除。 */
+export type AmbientScene = 'idle' | 'astronaut'
 
 /** 单个场景的环境音预设（全部自定，替代：交接单只给了开关与文件清单，未给音色参数）。 */
 export interface AmbientPreset {
@@ -57,7 +56,6 @@ export interface AmbientPreset {
 /**
  * 三段预设。音色设计（替代）：
  * - idle：55Hz / 82.5Hz（A1 / E2，纯五度）+ 低通 400Hz，风声很轻；
- * - tunnel：同组 drone，风声带通提到 900Hz、增益加大——“稍亮”，配隧道穿越感；
  * - astronaut：drone 降到 49Hz / 73.42Hz（G1 / D2），低通压到 280Hz，
  *   风声几乎收掉——“更深沉”，配太空段。
  */
@@ -69,14 +67,6 @@ export const AMBIENT_PRESETS: Readonly<Record<AmbientScene, AmbientPreset>> = {
     windGain: 0.006,
     windBandHz: 400,
     lowpassHz: 400
-  },
-  tunnel: {
-    droneFreqAHz: 55,
-    droneFreqBHz: 82.5,
-    droneGain: 0.035,
-    windGain: 0.018,
-    windBandHz: 900,
-    lowpassHz: 900
   },
   astronaut: {
     droneFreqAHz: 49,
@@ -92,8 +82,6 @@ export const AMBIENT_PRESETS: Readonly<Record<AmbientScene, AmbientPreset>> = {
 export const AMBIENT_AUDIO_STORAGE_KEY = 'muse-ambient-audio-enabled'
 /** 淡入淡出时长。替代：交接单未给淡入值；1s 取本站 wipe（1.0s）同量级，克制不突兀。 */
 export const AMBIENT_AUDIO_FADE_SECONDS = 1
-/** 隧道根选择器：M11 工人的隧道根 data-testid，本文件只读、不拥有。 */
-export const AMBIENT_AUDIO_TUNNEL_SELECTOR = '[data-testid="tunnel-section"]'
 /** 宇航员段根选择器：AstronautFall.vue 已有，本文件只读、不拥有。 */
 export const AMBIENT_AUDIO_ASTRONAUT_SELECTOR = '[data-testid="astronaut-section"]'
 /** 风声噪声 buffer 长度（秒），循环播放。替代：自定，2s 足够掩盖循环点。 */
@@ -101,18 +89,15 @@ export const AMBIENT_AUDIO_NOISE_SECONDS = 2
 /** 两路 drone 失谐量（音分）：±4 音分，制造缓慢拍频，不刺耳。替代：自定。 */
 export const AMBIENT_AUDIO_DETUNE_CENTS = 4
 
-/** 场景可见性输入：隧道段 / 宇航员段是否正在视口内。 */
+/** 场景可见性输入：宇航员段是否正在视口内。 */
 export interface AmbientVisibility {
-  tunnel: boolean
   astronaut: boolean
 }
 
 /**
- * 可见性 → 场景。隧道优先：两段同时可见（段交界处）时取隧道，
- * 避免在交界处来回跳预设；都不见时回 idle。
+ * 可见性 → 场景。宇航员段可见取 astronaut，否则 idle。
  */
 export function resolveAmbientScene(visible: AmbientVisibility): AmbientScene {
-  if (visible.tunnel) return 'tunnel'
   if (visible.astronaut) return 'astronaut'
   return 'idle'
 }
@@ -237,7 +222,7 @@ export function useAmbientAudio(): UseAmbientAudioReturn {
   let visibilityListener: (() => void) | null = null
   let firstGestureListener: (() => void) | null = null
   const observedElements = new Set<Element>()
-  const visible: AmbientVisibility = { tunnel: false, astronaut: false }
+  const visible: AmbientVisibility = { astronaut: false }
 
   /** 把当前场景预设 ramp 到各节点（drone 频率也 ramp，保证切段不断音）。 */
   const applyPreset = (preset: AmbientPreset, fadeSeconds: number): void => {
@@ -354,10 +339,10 @@ export function useAmbientAudio(): UseAmbientAudioReturn {
     setEnabled(!enabled.value)
   }
 
-  /** 两段根节点都可能晚于 Footer 挂载：补扫 + MutationObserver 兜底。 */
+  /** 段根节点可能晚于 Footer 挂载：补扫 + MutationObserver 兜底。 */
   const observeSections = (): void => {
     if (intersectionObserver === null || typeof document === 'undefined') return
-    const selectors = [AMBIENT_AUDIO_TUNNEL_SELECTOR, AMBIENT_AUDIO_ASTRONAUT_SELECTOR]
+    const selectors = [AMBIENT_AUDIO_ASTRONAUT_SELECTOR]
     for (const selector of selectors) {
       const elements = document.querySelectorAll(selector)
       elements.forEach((element) => {
@@ -371,7 +356,6 @@ export function useAmbientAudio(): UseAmbientAudioReturn {
   const handleIntersections = (entries: IntersectionObserverEntry[]): void => {
     for (const entry of entries) {
       const target = entry.target as HTMLElement
-      if (target.matches(AMBIENT_AUDIO_TUNNEL_SELECTOR)) visible.tunnel = entry.isIntersecting
       if (target.matches(AMBIENT_AUDIO_ASTRONAUT_SELECTOR)) visible.astronaut = entry.isIntersecting
     }
     const next = resolveAmbientScene(visible)

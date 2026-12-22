@@ -219,33 +219,19 @@ afterEach(() => {
 })
 
 describe('resolveAmbientScene — 可见性 → 场景', () => {
-  it('两段都不见时回 idle', () => {
-    expect(resolveAmbientScene({ tunnel: false, astronaut: false })).toBe('idle')
+  it('宇航员段不见时回 idle（v5 青环隧道段已删）', () => {
+    expect(resolveAmbientScene({ astronaut: false })).toBe('idle')
   })
 
-  it('只在隧道段时为 tunnel', () => {
-    expect(resolveAmbientScene({ tunnel: true, astronaut: false })).toBe('tunnel')
-  })
-
-  it('只在宇航员段时为 astronaut', () => {
-    expect(resolveAmbientScene({ tunnel: false, astronaut: true })).toBe('astronaut')
-  })
-
-  it('两段同时可见时隧道优先，不在交界处来回跳', () => {
-    expect(resolveAmbientScene({ tunnel: true, astronaut: true })).toBe('tunnel')
+  it('在宇航员段时为 astronaut', () => {
+    expect(resolveAmbientScene({ astronaut: true })).toBe('astronaut')
   })
 })
 
-describe('AMBIENT_PRESETS — 三段预设（自定，替代）', () => {
+describe('AMBIENT_PRESETS — 两段预设（自定，替代）', () => {
   it('idle 用 55Hz / 82.5Hz 纯五度 drone', () => {
     expect(AMBIENT_PRESETS.idle.droneFreqAHz).toBe(55)
     expect(AMBIENT_PRESETS.idle.droneFreqBHz).toBe(82.5)
-  })
-
-  it('隧道段比 idle 亮：风声带通 900Hz > 400Hz，风声增益更大', () => {
-    expect(AMBIENT_PRESETS.tunnel.windBandHz).toBe(900)
-    expect(AMBIENT_PRESETS.tunnel.windBandHz).toBeGreaterThan(AMBIENT_PRESETS.idle.windBandHz)
-    expect(AMBIENT_PRESETS.tunnel.windGain).toBeGreaterThan(AMBIENT_PRESETS.idle.windGain)
   })
 
   it('宇航员段比 idle 深沉：drone 更低、低通 280Hz < 400Hz、风声更轻', () => {
@@ -465,11 +451,8 @@ describe('useAmbientAudio — 开关逻辑（mock AudioContext）', () => {
     wrapper.unmount()
   })
 
-  it('场景切换：进入隧道段切 tunnel 预设，离开回 idle', async () => {
+  it('场景切换：进入宇航员段切 astronaut 预设，离开回 idle', async () => {
     installAudioContextMock()
-    const tunnelSection = document.createElement('section')
-    tunnelSection.setAttribute('data-testid', 'tunnel-section')
-    document.body.appendChild(tunnelSection)
     const astronautSection = document.createElement('section')
     astronautSection.setAttribute('data-testid', 'astronaut-section')
     document.body.appendChild(astronautSection)
@@ -486,26 +469,18 @@ describe('useAmbientAudio — 开关逻辑（mock AudioContext）', () => {
       expect(observer).toBeDefined()
       if (observer === undefined) throw new Error('mock observer 未创建')
 
-      observer.trigger([{ target: tunnelSection, isIntersecting: true }])
-      await nextTick()
-      expect(audio.scene.value).toBe('tunnel')
-      // 风声带通 ramp 到隧道预设 900Hz（第二块 filter 是风声带通）
-      const windBand = context.createdFilters[1]
-      expect(windBand?.frequency.linearRampToValueAtTime).toHaveBeenCalledWith(900, 1)
-
-      observer.trigger([
-        { target: tunnelSection, isIntersecting: false },
-        { target: astronautSection, isIntersecting: true }
-      ])
+      observer.trigger([{ target: astronautSection, isIntersecting: true }])
       await nextTick()
       expect(audio.scene.value).toBe('astronaut')
+      // 风声带通 ramp 到宇航员预设 240Hz（第二块 filter 是风声带通）
+      const windBand = context.createdFilters[1]
+      expect(windBand?.frequency.linearRampToValueAtTime).toHaveBeenCalledWith(240, 1)
 
       observer.trigger([{ target: astronautSection, isIntersecting: false }])
       await nextTick()
       expect(audio.scene.value).toBe('idle')
       wrapper.unmount()
     } finally {
-      tunnelSection.remove()
       astronautSection.remove()
     }
   })

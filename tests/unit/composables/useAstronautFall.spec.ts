@@ -156,11 +156,11 @@ describe('useAstronautFall — 页底淡影接线回归（第三批 ③）', () 
   })
 
   it('段中完全可见时 stageOpacity 为 1', async () => {
-    expect((await scrollWithRect({ top: -1000, bottom: 1340 })).opacity).toBeCloseTo(0.978, 3)
+    expect((await scrollWithRect({ top: -1000, bottom: 1340 })).opacity).toBe('1')
   })
 
-  it('淡出中点 stageOpacity 约 0.5（淡出仍在走，不是开关跳变）', async () => {
-    expect((await scrollWithRect({ top: -1215, bottom: 1125 })).opacity).toBe('0.5')
+  it('v5 洗灰修复：drop/wait 区舞台不退出淡出，淡出中点仍为 1（退出靠白条 clip）', async () => {
+    expect((await scrollWithRect({ top: -1215, bottom: 1125 })).opacity).toBe('1')
   })
 })
 

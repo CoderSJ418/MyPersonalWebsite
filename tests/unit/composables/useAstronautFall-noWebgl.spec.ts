@@ -104,7 +104,8 @@ describe('useAstronautFall — 无 WebGL 时滚动接线回归（P4-F1）', () =
   it('挂载即标 webglUnavailable，但 scroll 监听已注册：段中滚动后 stageOpacity 更新', async () => {
     const { stage, progress, unavailable } = await scrollWithRect({ top: -1000, bottom: 1340 })
     expect(unavailable).toBe('true')
-    expect(stage).toBeCloseTo(0.978, 3)
+    // v5：drop/wait 区禁止退出淡出（洗灰修复），此处恒 1。
+    expect(stage).toBe('1')
     // 无 WebGL 时读数恒 0（文案已于 2026-12-11 删除，不再有文案不透明度）。
     expect(progress).toBe('0')
   })

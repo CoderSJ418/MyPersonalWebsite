@@ -7,8 +7,6 @@
  * console——try/catch 拦不住日志。所以各渲染器必须先探后建（dot 实测
  * 问题 ③，2026-12-01 最小修复）。本函数不改 console、不屏蔽日志。
  *
- * 原定义在 tunnelScene.ts（隧道先用）；抽到此处后 tunnelScene 改为
- * re-export，旧导入路径 `@/utils/tunnelScene` 仍可用。
  * AboutParticles.vue 另有一份本地同款探针，未动（最小改动范围）。
  */
 export const isWebGLAvailable = (): boolean => {

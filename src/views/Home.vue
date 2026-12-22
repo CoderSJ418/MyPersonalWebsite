@@ -24,9 +24,8 @@
     <DeferredHomeSections />
     </div>
 
-    <!-- M11 隧道过渡：深色段，Featured 与 Goal（宇航员）之间；只做接线，逻辑在 TunnelSection 内。 -->
-    <TunnelSection />
-
+    <!-- v5：青环隧道段已整段删除（原 Lusion 无此段）；联系段后
+         直接进入宇航员段左框入场。 -->
     <AstronautFall />
 
   </div>
@@ -47,7 +46,6 @@ import FeaturedProjects from '@/components/home/FeaturedProjects.vue'
 import HeroSection from '@/components/home/HeroSection.vue'
 import HomeMotionShowcase from '@/components/home/HomeMotionShowcase.vue'
 import SEOHead from '@/components/common/SEOHead.vue'
-import TunnelSection from '@/components/home/TunnelSection.vue'
 import { personStructuredData } from '@/utils/structuredData'
 import { useHomeScrollSections } from '@/composables/useHomeScrollSections'
 
@@ -63,7 +61,7 @@ const DeferredHomeSections = defineAsyncComponent(() => import('@/components/hom
 
 <style scoped>
 /* Home — offWhite 纯色平涂基底（复刻版默认底 #f0f1fa）。
-   深色段只有隧道（纯黑）与宇航员（黑→白→黑）两个 fixed 舞台，
+   深色段只有宇航员（黑→白→黑）fixed 舞台（段内黑网格隧道保留），
    蓝段为纯蓝 #1a2ffb 平涂；段间硬切，无渐变/tint/vignette。 */
 
 .home {
