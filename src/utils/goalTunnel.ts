@@ -243,12 +243,17 @@ export interface GoalPostParams {
 }
 
 export const goalPostParams = (ratios: GoalRatios): GoalPostParams => {
+  // v7 色散校准（2026-12-23 线上实测）：原版曲线 halo 峰值 .4 +
+  // bloomSaturation 升至 3，在本站隧道反馈画面上把青绿/红推成
+  // 纯绿/品红平色块溢出四角。曝光量（bloomAmount）不动，只收
+  // 色彩通道：halo 整体 ×.4、RGB shift 减半、saturation 上限
+  // 3→1.6，辉光保留但边缘干净。
   let haloStrength =
     ratios.blackFrameInRatio *
     (mix(0, 0.15, ratios.blackTitleRatio) + fit(ratios.blackTunnelRatio, 0.2, 0.4, 0, 0.25))
-  haloStrength = fit(ratios.blackTunnelRatio, 0.65, 0.75, haloStrength, 0.08)
+  haloStrength = fit(ratios.blackTunnelRatio, 0.65, 0.75, haloStrength, 0.08) * 0.4
   const bloomSaturation =
-    ratios.blackTunnelRatio < 1 ? fit(ratios.blackTunnelRatio, 0, 0.7, 1, 3) : 1
+    ratios.blackTunnelRatio < 1 ? fit(ratios.blackTunnelRatio, 0, 0.7, 1, 1.6) : 1
   let bloomAmount: number
   let clearAlpha = 0
   if (ratios.isWhiteTunnelActive) {
@@ -271,7 +276,7 @@ export const goalPostParams = (ratios: GoalRatios): GoalPostParams => {
     bloomSaturation,
     clearAlpha,
     haloWidth: 0.6,
-    haloRGBShift: 0.015,
+    haloRGBShift: 0.007,
     haloMaskInner: 0.3,
     haloMaskOuter: 0.5
   }

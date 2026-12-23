@@ -1,17 +1,22 @@
 /**
- * fluidInk — 自研精简 stable-fluids 墨水流体（WebGL2，零依赖）
+ * fluidInk — 自研 stable-fluids 墨水流体（WebGL2，零依赖）v8 重做。
  *
- * 机制借鉴经典 Jos Stam stable fluids 与浅底减法墨：染料场存的是
- * “从底色里减掉的量”，display 做 bg − dye，所以无墨处与
- * offWhite 纸面精确同色，流体带上下边缘天然不可见。代码与
- * shader 为本站自写，不搬任何模板原文。
+ * v6/v7 拉垮根因（2026-12-23 复盘）：染料耗散 exp(-0.028t) 半衰期
+ * 约 25 秒，墨几乎不消散；闲置每 1.8 秒掉一团 strength 1.35 的
+ * 饱和墨、速度很快耗散完，于是画面是白色纸面上静止的深色污渍块。
+ * divergence 模板（drleaves-rebuild/template/fluid.js）恰相反：
+ * densityDiss 0.9（半衰期 <1 秒）、指针弱注入靠轨迹累积、bloom
+ * 晕染、底图承托层次——墨是“流过”的，不是“钉住”的。
  *
- * 管线：splat（高斯注入速度+染料）→ curl → vorticity（涡量约束）
- * → divergence → pressure（Jacobi 迭代）→ gradient（投影去散度）
- * → advect（半拉格朗日平流，手动双线性，不依赖 float linear）
- * → display（减法合成 + 浓度梯度弱方向光 + 抖动）。
- * 需要 WebGL2 + EXT_color_buffer_float；不支持时 create 返回 null，
- * 调用方走平涂降级，0 报错。
+ * v8 路线：保留 stable-fluids 核心，改生命周期与渲染——
+ * 1) 染料耗散提到 0.20/s（半衰期约 3.5 秒），墨迹边流边淡；
+ * 2) 不再周期掉团，改三条持续游走的发射轨迹（inkEmitterState）
+ *    每帧小剂量注入，静止时也有连续墨带流动；
+ * 3) 显示去掉浮雕式法线光，改浓淡色阶（淡墨青灰边缘→浓墨深靛
+ *    核心）+ 低分辨率模糊晕染层（halo）+ 缓慢漂移的纸面水痕；
+ * 4) 上下边缘淡出到 offWhite，带子与纸面无缝。
+ * 减法墨：染料存“从底色减掉的量”，无墨处与纸面同色。
+ * 需要 WebGL2 + EXT_color_buffer_float；不支持时返回 null 平涂降级。
  */
 
 export interface FluidInkOptions {
@@ -23,17 +28,22 @@ export interface FluidInkOptions {
 
 export interface FluidInk {
   resize: (cssWidth: number, cssHeight: number, pixelRatio: number) => void
-  /** 在 uv 处注入一团墨：velocity 为 uv/秒，color 为目标墨色 0..1。 */
+  /**
+   * 在 uv 处注入一团墨：velocity 为 uv/秒，color 为目标墨色 0..1，
+   * strength 为单次剂量（持续注入时按 dt 缩放），radiusMul 缩放半径。
+   */
   splat: (
     u: number,
     v: number,
     velocityU: number,
     velocityV: number,
     color: [number, number, number],
-    strength?: number
+    strength?: number,
+    radiusMul?: number
   ) => void
   step: (dtSeconds: number) => void
-  render: () => void
+  /** timeSeconds 驱动纸面水痕的缓慢漂移；静帧传固定值。 */
+  render: (timeSeconds?: number) => void
   dispose: () => void
 }
 
@@ -78,6 +88,45 @@ export function pointerToUv(
   return {
     u: rect.width > 0 ? (clientX - rect.left) / rect.width : 0.5,
     v: rect.height > 0 ? 1 - (clientY - rect.top) / rect.height : 0.5
+  }
+}
+
+export interface InkEmitterState {
+  u: number
+  v: number
+  /** 轨迹切向速度（uv/秒），注入时放大作为推墨方向。 */
+  velocityU: number
+  velocityV: number
+}
+
+/**
+ * 三条持续游走的落墨轨迹：双频正弦叠加，周期互质不重复成环。
+ * 位置始终落在带内安全区，速度为位置的解析导数。
+ */
+const EMITTERS = [
+  { cx: 0.3, cy: 0.55, ax: 0.23, ay: 0.24, wx: 0.34, wy: 0.53, px: 0.0, py: 1.3 },
+  { cx: 0.68, cy: 0.45, ax: 0.25, ay: 0.26, wx: 0.26, wy: 0.41, px: 2.4, py: 0.4 },
+  { cx: 0.5, cy: 0.5, ax: 0.39, ay: 0.2, wx: 0.19, wy: 0.3, px: 4.2, py: 2.9 }
+] as const
+
+export function inkEmitterState(timeSeconds: number, index: number): InkEmitterState {
+  const e = EMITTERS[Math.abs(index) % EMITTERS.length] as (typeof EMITTERS)[number]
+  const t = timeSeconds
+  const u =
+    e.cx + e.ax * Math.sin(t * e.wx + e.px) + 0.045 * Math.sin(t * e.wx * 2.7 + e.py)
+  const v =
+    e.cy + e.ay * Math.sin(t * e.wy + e.py) + 0.04 * Math.sin(t * e.wy * 2.3 + e.px)
+  const velocityU =
+    e.ax * e.wx * Math.cos(t * e.wx + e.px) +
+    0.045 * e.wx * 2.7 * Math.cos(t * e.wx * 2.7 + e.py)
+  const velocityV =
+    e.ay * e.wy * Math.cos(t * e.wy + e.py) +
+    0.04 * e.wy * 2.3 * Math.cos(t * e.wy * 2.3 + e.px)
+  return {
+    u: Math.min(0.97, Math.max(0.03, u)),
+    v: Math.min(0.84, Math.max(0.16, v)),
+    velocityU,
+    velocityV
   }
 }
 
@@ -138,8 +187,10 @@ void main() {
   force /= length(force) + 0.0001;
   force *= u_strength * center;
   force.y *= -1.0;
-  vec2 velocity = texture(u_velocity, v_uv).xy;
-  outColor = vec4(velocity + force * u_dt, 0.0, 1.0);
+  vec2 velocity = texture(u_velocity, v_uv).xy + force * u_dt;
+  float speed = length(velocity);
+  if (speed > 1.6) velocity *= 1.6 / speed;
+  outColor = vec4(velocity, 0.0, 1.0);
 }
 `
 
@@ -147,10 +198,16 @@ const DIVERGENCE_FRAG = `${FRAG_HEAD}
 uniform sampler2D u_velocity;
 uniform vec2 u_texel;
 void main() {
+  vec2 center = texture(u_velocity, v_uv).xy;
   float left = texture(u_velocity, v_uv - vec2(u_texel.x, 0.0)).x;
   float right = texture(u_velocity, v_uv + vec2(u_texel.x, 0.0)).x;
   float bottom = texture(u_velocity, v_uv - vec2(0.0, u_texel.y)).y;
   float top = texture(u_velocity, v_uv + vec2(0.0, u_texel.y)).y;
+  // 壁面反射：墨不冲出带子上下缘，在带内回卷。
+  if (v_uv.x - u_texel.x < 0.0) left = -center.x;
+  if (v_uv.x + u_texel.x > 1.0) right = -center.x;
+  if (v_uv.y - u_texel.y < 0.0) bottom = -center.y;
+  if (v_uv.y + u_texel.y > 1.0) top = -center.y;
   outColor = vec4(0.5 * (right - left + top - bottom), 0.0, 0.0, 1.0);
 }
 `
@@ -204,7 +261,7 @@ vec4 bilinear(sampler2D tex, vec2 uv, vec2 texel) {
 }
 void main() {
   vec2 velocity = bilinear(u_velocity, v_uv, u_texel).xy;
-  vec2 prevUv = v_uv - velocity * u_dt;
+  vec2 prevUv = clamp(v_uv - velocity * u_dt, vec2(0.0), vec2(1.0));
   vec4 result = bilinear(u_source, prevUv, u_sourceTexel);
   outColor = result * u_dissipation;
 }
@@ -218,22 +275,83 @@ void main() {
 }
 `
 
+const BLUR_FRAG = `${FRAG_HEAD}
+uniform sampler2D u_texture;
+uniform vec2 u_dir;
+void main() {
+  vec3 sum = texture(u_texture, v_uv).rgb * 0.227;
+  sum += (texture(u_texture, v_uv + u_dir * 1.385).rgb +
+          texture(u_texture, v_uv - u_dir * 1.385).rgb) * 0.316;
+  sum += (texture(u_texture, v_uv + u_dir * 3.231).rgb +
+          texture(u_texture, v_uv - u_dir * 3.231).rgb) * 0.070;
+  outColor = vec4(sum, 1.0);
+}
+`
+
 const DISPLAY_FRAG = `${FRAG_HEAD}
 uniform sampler2D u_dye;
+uniform sampler2D u_halo;
 uniform vec3 u_background;
-uniform vec2 u_texel;
+uniform vec2 u_dyeTexel;
+uniform vec2 u_haloTexel;
+uniform float u_aspect;
+uniform float u_time;
+vec3 bilinear(sampler2D tex, vec2 uv, vec2 texel) {
+  vec2 grid = uv / texel - 0.5;
+  vec2 base = floor(grid);
+  vec2 frac = grid - base;
+  vec2 uv00 = (base + 0.5) * texel;
+  vec3 c00 = texture(tex, uv00).rgb;
+  vec3 c10 = texture(tex, uv00 + vec2(texel.x, 0.0)).rgb;
+  vec3 c01 = texture(tex, uv00 + vec2(0.0, texel.y)).rgb;
+  vec3 c11 = texture(tex, uv00 + texel).rgb;
+  return mix(mix(c00, c10, frac.x), mix(c01, c11, frac.x), frac.y);
+}
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
+float valueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 s = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i), hash(i + vec2(1.0, 0.0)), s.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), s.x),
+    s.y
+  );
+}
+float fbm(vec2 p) {
+  float value = 0.0;
+  float amplitude = 0.55;
+  for (int i = 0; i < 3; i += 1) {
+    value += amplitude * valueNoise(p);
+    p = p * 2.03 + vec2(17.3, 9.1);
+    amplitude *= 0.5;
+  }
+  return value;
+}
 void main() {
-  vec3 dye = texture(u_dye, v_uv).rgb;
-  float center = dot(dye, vec3(0.299, 0.587, 0.114));
-  float right = dot(texture(u_dye, v_uv + vec2(u_texel.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
-  float top = dot(texture(u_dye, v_uv + vec2(0.0, u_texel.y)).rgb, vec3(0.299, 0.587, 0.114));
-  vec3 normal = normalize(vec3((center - right) * 2.2, (center - top) * 2.2, 1.0));
-  float light = dot(normal, normalize(vec3(-0.45, 0.65, 0.8)));
-  vec3 color = (u_background - dye) * (0.94 + 0.10 * light);
-  color += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+  vec3 dye = max(bilinear(u_dye, v_uv, u_dyeTexel), vec3(0.0));
+  vec3 halo = max(bilinear(u_halo, v_uv, u_haloTexel), vec3(0.0));
+  // 浓淡色阶：低浓度是青灰淡墨，高浓度才沉到注入的深墨色。
+  dye = mix(dye, halo, 0.16);
+  vec3 ink = 1.0 - exp(-dye * 1.65);
+  float density = dot(ink, vec3(0.35, 0.45, 0.2));
+  vec3 pale = vec3(0.36, 0.32, 0.15) * density * 1.05;
+  vec3 subtract = mix(pale, ink, smoothstep(0.04, 0.34, density));
+  // 晕染层：模糊后的墨在核心外扩出一圈淡青灰水痕。
+  vec3 haloInk = 1.0 - exp(-halo * 1.15);
+  subtract += haloInk * vec3(0.34, 0.31, 0.16) * 0.5;
+  // 纸面水痕：大尺度缓慢漂移的极淡云絮，让无墨处也不是死白。
+  vec2 washP = vec2(v_uv.x * u_aspect, v_uv.y) * vec2(1.35, 2.1)
+    + vec2(u_time * 0.012, u_time * -0.006);
+  float wash = smoothstep(0.35, 0.85, fbm(washP));
+  subtract += vec3(0.13, 0.12, 0.06) * wash;
+  // 上下缘淡出到纸面，带子与上下文无接缝；左右缘轻淡。
+  float fade = smoothstep(0.0, 0.1, v_uv.y) * smoothstep(1.0, 0.9, v_uv.y);
+  fade *= 0.35 + 0.65 * smoothstep(0.0, 0.05, v_uv.x) * smoothstep(1.0, 0.95, v_uv.x);
+  vec3 color = u_background - subtract * fade;
+  color += (hash(gl_FragCoord.xy) - 0.5) * 1.6 / 255.0;
   outColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
 `
@@ -315,6 +433,7 @@ export function createFluidInk(
   const gradientProgram = makeProgram(GRADIENT_FRAG)
   const advectProgram = makeProgram(ADVECT_FRAG)
   const clearProgram = makeProgram(CLEAR_FRAG)
+  const blurProgram = makeProgram(BLUR_FRAG)
   const displayProgram = makeProgram(DISPLAY_FRAG)
   if (
     !splatProgram ||
@@ -325,6 +444,7 @@ export function createFluidInk(
     !gradientProgram ||
     !advectProgram ||
     !clearProgram ||
+    !blurProgram ||
     !displayProgram
   ) {
     return null
@@ -370,6 +490,9 @@ export function createFluidInk(
       texture,
       0
     )
+    // 必须清零：未初始化的浮点纹理可能是 NaN，会沿流场扩散成白斑。
+    gl.clearColor(0, 0, 0, 1)
+    gl.clear(gl.COLOR_BUFFER_BIT)
     const complete =
       gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -402,6 +525,8 @@ export function createFluidInk(
   let pressure: DoubleFbo | null = null
   let divergence: Fbo | null = null
   let curl: Fbo | null = null
+  let haloA: Fbo | null = null
+  let haloB: Fbo | null = null
   let simWidth = 1
   let simHeight = 1
   let dyeWidth = 1
@@ -443,8 +568,8 @@ export function createFluidInk(
     canvas.width = Math.max(1, Math.round(cssWidth * ratio))
     canvas.height = Math.max(1, Math.round(cssHeight * ratio))
     aspect = cssWidth / cssHeight
-    const sim = fluidGridSize(aspect, options.lowEnd ? 72 : 96, 256)
-    const dyeSize = fluidGridSize(aspect, options.lowEnd ? 256 : 384, 1536)
+    const sim = fluidGridSize(aspect, options.lowEnd ? 88 : 112, 448)
+    const dyeSize = fluidGridSize(aspect, options.lowEnd ? 288 : 384, 1792)
     if (
       velocity &&
       sim.width === simWidth &&
@@ -463,11 +588,15 @@ export function createFluidInk(
     deleteDouble(pressure)
     deleteFbo(divergence)
     deleteFbo(curl)
+    deleteFbo(haloA)
+    deleteFbo(haloB)
     velocity = makeDoubleFbo(simWidth, simHeight)
     dye = makeDoubleFbo(dyeWidth, dyeHeight)
     pressure = makeDoubleFbo(simWidth, simHeight)
     divergence = makeFbo(simWidth, simHeight)
     curl = makeFbo(simWidth, simHeight)
+    haloA = makeFbo(Math.max(2, dyeWidth >> 2), Math.max(2, dyeHeight >> 2))
+    haloB = makeFbo(Math.max(2, dyeWidth >> 2), Math.max(2, dyeHeight >> 2))
   }
 
   const splat = (
@@ -476,14 +605,16 @@ export function createFluidInk(
     velocityU: number,
     velocityV: number,
     color: [number, number, number],
-    strength = 1
+    strength = 1,
+    radiusMul = 1
   ): void => {
     if (disposed || !velocity || !dye) return
+    const radiusScale = Math.max(0.2, radiusMul) ** 2
     gl.useProgram(splatProgram.program)
     gl.uniform1f(splatProgram.uniforms.u_aspect ?? null, aspect)
     gl.uniform2f(splatProgram.uniforms.u_point ?? null, u, v)
-    // 速度注入：半径略大，让墨团先动起来。
-    gl.uniform1f(splatProgram.uniforms.u_radius ?? null, 0.005)
+    // 速度注入半径大于染料：先把水搅动，墨随流场摊开成带。
+    gl.uniform1f(splatProgram.uniforms.u_radius ?? null, 0.0075 * radiusScale)
     gl.uniform3f(
       splatProgram.uniforms.u_color ?? null,
       velocityU,
@@ -493,9 +624,8 @@ export function createFluidInk(
     bindTexture(splatProgram, 'u_target', velocity.read.texture, 0)
     blit(velocity.write)
     velocity.swap()
-    // 染料注入：减法量，强度由调用方控制浓度。
     const ink = inkSubtractColor(options.background, color, strength)
-    gl.uniform1f(splatProgram.uniforms.u_radius ?? null, 0.0042)
+    gl.uniform1f(splatProgram.uniforms.u_radius ?? null, 0.0034 * radiusScale)
     gl.uniform3f(splatProgram.uniforms.u_color ?? null, ink[0], ink[1], ink[2])
     bindTexture(splatProgram, 'u_target', dye.read.texture, 0)
     blit(dye.write)
@@ -515,7 +645,7 @@ export function createFluidInk(
 
     gl.useProgram(vorticityProgram.program)
     gl.uniform2f(vorticityProgram.uniforms.u_texel ?? null, simTexel[0], simTexel[1])
-    gl.uniform1f(vorticityProgram.uniforms.u_strength ?? null, 22)
+    gl.uniform1f(vorticityProgram.uniforms.u_strength ?? null, 38)
     gl.uniform1f(vorticityProgram.uniforms.u_dt ?? null, dt)
     bindTexture(vorticityProgram, 'u_velocity', velocity.read.texture, 0)
     bindTexture(vorticityProgram, 'u_curl', curl.texture, 1)
@@ -532,7 +662,7 @@ export function createFluidInk(
     blit(divergence)
 
     gl.useProgram(clearProgram.program)
-    gl.uniform1f(clearProgram.uniforms.u_value ?? null, 0.82)
+    gl.uniform1f(clearProgram.uniforms.u_value ?? null, 0.8)
     bindTexture(clearProgram, 'u_texture', pressure.read.texture, 0)
     blit(pressure.write)
     pressure.swap()
@@ -563,9 +693,10 @@ export function createFluidInk(
       simTexel[0],
       simTexel[1]
     )
+    // 速度耗散 0.14/s：涡旋能活几秒，墨带持续回卷而不是停住。
     gl.uniform1f(
       advectProgram.uniforms.u_dissipation ?? null,
-      Math.exp(-dt * 0.22)
+      Math.exp(-dt * 0.14)
     )
     bindTexture(advectProgram, 'u_source', velocity.read.texture, 1)
     blit(velocity.write)
@@ -576,17 +707,44 @@ export function createFluidInk(
       dyeTexel[0],
       dyeTexel[1]
     )
+    // 染料耗散 0.20/s（半衰期约 3.5 秒）：墨迹边流边淡，
+    // 靠持续注入维持，不再累积成永久污渍（v7 为 0.028/s）。
     gl.uniform1f(
       advectProgram.uniforms.u_dissipation ?? null,
-      Math.exp(-dt * 0.045)
+      Math.exp(-dt * 0.2)
     )
     bindTexture(advectProgram, 'u_source', dye.read.texture, 1)
     blit(dye.write)
     dye.swap()
   }
 
-  const render = (): void => {
-    if (disposed || !dye) return
+  const render = (timeSeconds = 0): void => {
+    if (disposed || !dye || !haloA || !haloB) return
+    // 晕染层：染料降到 1/4 分辨率后两轮可分离模糊。
+    gl.useProgram(blurProgram.program)
+    const haloTexel: [number, number] = [1 / haloA.width, 1 / haloA.height]
+    for (let pass = 0; pass < 2; pass += 1) {
+      const spread = pass === 0 ? 1 : 2.2
+      gl.uniform2f(
+        blurProgram.uniforms.u_dir ?? null,
+        haloTexel[0] * spread,
+        0
+      )
+      bindTexture(
+        blurProgram,
+        'u_texture',
+        pass === 0 ? dye.read.texture : haloA.texture,
+        0
+      )
+      blit(haloB)
+      gl.uniform2f(
+        blurProgram.uniforms.u_dir ?? null,
+        0,
+        haloTexel[1] * spread
+      )
+      bindTexture(blurProgram, 'u_texture', haloB.texture, 0)
+      blit(haloA)
+    }
     gl.useProgram(displayProgram.program)
     gl.uniform3f(
       displayProgram.uniforms.u_background ?? null,
@@ -595,11 +753,19 @@ export function createFluidInk(
       options.background[2]
     )
     gl.uniform2f(
-      displayProgram.uniforms.u_texel ?? null,
+      displayProgram.uniforms.u_dyeTexel ?? null,
       1 / dyeWidth,
       1 / dyeHeight
     )
+    gl.uniform2f(
+      displayProgram.uniforms.u_haloTexel ?? null,
+      haloTexel[0],
+      haloTexel[1]
+    )
+    gl.uniform1f(displayProgram.uniforms.u_aspect ?? null, aspect)
+    gl.uniform1f(displayProgram.uniforms.u_time ?? null, timeSeconds)
     bindTexture(displayProgram, 'u_dye', dye.read.texture, 0)
+    bindTexture(displayProgram, 'u_halo', haloA.texture, 1)
     blit(null)
   }
 
@@ -611,6 +777,8 @@ export function createFluidInk(
     deleteDouble(pressure)
     deleteFbo(divergence)
     deleteFbo(curl)
+    deleteFbo(haloA)
+    deleteFbo(haloB)
     for (const item of [
       splatProgram,
       curlProgram,
@@ -620,6 +788,7 @@ export function createFluidInk(
       gradientProgram,
       advectProgram,
       clearProgram,
+      blurProgram,
       displayProgram
     ]) {
       gl.deleteProgram(item.program)

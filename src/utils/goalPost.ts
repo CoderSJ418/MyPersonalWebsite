@@ -280,12 +280,15 @@ export const GOAL_FFT_RT_TYPE = THREE.HalfFloatType
 export const GOAL_CONVOLUTION_BUFFER = 0.1
 
 const makeRenderTarget = (
-  type: THREE.TextureDataType = GOAL_SCENE_RT_TYPE
+  type: THREE.TextureDataType = GOAL_SCENE_RT_TYPE,
+  nearest = false
 ): THREE.WebGLRenderTarget =>
   new THREE.WebGLRenderTarget(1, 1, {
     type,
-    minFilter: THREE.LinearFilter,
-    magFilter: THREE.LinearFilter,
+    // 原版 fboHelper.createRenderTarget(w,h,nearest,type)：FFT 内部
+    // RT 为 NearestFilter，线性过滤会污染蝶形采样的频域值。
+    minFilter: nearest ? THREE.NearestFilter : THREE.LinearFilter,
+    magFilter: nearest ? THREE.NearestFilter : THREE.LinearFilter,
     depthBuffer: false,
     stencilBuffer: false
   })
@@ -363,9 +366,9 @@ export class GoalPostPipeline {
   /** 全站鼠标 ScreenPaint（本段 context 内一份 paint RT）。 */
   private readonly screenPaint = new ScreenPaintPass()
   private highPassRT = makeRenderTarget(GOAL_FFT_RT_TYPE)
-  private fftSrcRT = makeRenderTarget(GOAL_FFT_RT_TYPE)
-  private fftCacheRT1 = makeRenderTarget(GOAL_FFT_RT_TYPE)
-  private fftCacheRT2 = makeRenderTarget(GOAL_FFT_RT_TYPE)
+  private fftSrcRT = makeRenderTarget(GOAL_FFT_RT_TYPE, true)
+  private fftCacheRT1 = makeRenderTarget(GOAL_FFT_RT_TYPE, true)
+  private fftCacheRT2 = makeRenderTarget(GOAL_FFT_RT_TYPE, true)
   /** 原版 fftBloomOutCacheRT 为默认 byte RT，bloom 输出先钳 0..1。 */
   private bloomOutRT = makeRenderTarget()
   private width = 1

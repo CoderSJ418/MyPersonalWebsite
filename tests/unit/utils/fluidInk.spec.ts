@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { fluidGridSize, inkSubtractColor, pointerToUv } from '@/utils/fluidInk'
+import {
+  fluidGridSize,
+  inkEmitterState,
+  inkSubtractColor,
+  pointerToUv
+} from '@/utils/fluidInk'
 
 describe('fluidInk 纯函数', () => {
   it('网格短边固定、长边按宽高比展开并封顶', () => {
@@ -22,5 +27,33 @@ describe('fluidInk 纯函数', () => {
     expect(
       pointerToUv(50, 25, { left: 50, top: 25, width: 200, height: 100 })
     ).toEqual({ u: 0, v: 1 })
+  })
+
+  it('落墨轨迹始终在带内且持续移动（闲置自流）', () => {
+    for (let index = 0; index < 3; index += 1) {
+      let travelled = 0
+      let prev = inkEmitterState(0, index)
+      for (let t = 0.5; t <= 60; t += 0.5) {
+        const state = inkEmitterState(t, index)
+        expect(state.u).toBeGreaterThanOrEqual(0.03)
+        expect(state.u).toBeLessThanOrEqual(0.97)
+        expect(state.v).toBeGreaterThanOrEqual(0.16)
+        expect(state.v).toBeLessThanOrEqual(0.84)
+        travelled += Math.hypot(state.u - prev.u, state.v - prev.v)
+        prev = state
+      }
+      // 60 秒内走出多倍带宽的路程，不是原地抖动。
+      expect(travelled).toBeGreaterThan(2)
+    }
+  })
+
+  it('轨迹速度与位置导数一致', () => {
+    const dt = 0.001
+    for (let index = 0; index < 3; index += 1) {
+      const a = inkEmitterState(7.3, index)
+      const b = inkEmitterState(7.3 + dt, index)
+      expect((b.u - a.u) / dt).toBeCloseTo(a.velocityU, 1)
+      expect((b.v - a.v) / dt).toBeCloseTo(a.velocityV, 1)
+    }
   })
 })

@@ -147,13 +147,13 @@ describe('goalTunnel — 后期参数（syncProperties）', () => {
     expect(goalPostParams(computeGoalRatios(RANGES, waitMid)).bloomAmount).toBeCloseTo(2)
   })
 
-  it('halo：入框后升至 .15、黑隧道峰值约 .4、白段为 0；saturation 黑隧道 1→3', () => {
+  it('halo：v7 色散校准后入框 .06、黑隧道峰值约 .16、白段为 0；saturation 黑隧道 1→1.6', () => {
     const titleEnd = RANGES.items.blackTitle.to - 1
-    expect(goalPostParams(computeGoalRatios(RANGES, titleEnd)).haloStrength).toBeCloseTo(0.15, 2)
+    expect(goalPostParams(computeGoalRatios(RANGES, titleEnd)).haloStrength).toBeCloseTo(0.06, 2)
     const tunnelMid = RANGES.items.blackTunnel.from + RANGES.items.blackTunnel.count * 0.5
     const mid = goalPostParams(computeGoalRatios(RANGES, tunnelMid))
-    expect(mid.haloStrength).toBeCloseTo(0.4, 2)
-    expect(mid.bloomSaturation).toBeCloseTo(1 + (0.5 / 0.7) * 2, 2)
+    expect(mid.haloStrength).toBeCloseTo(0.16, 2)
+    expect(mid.bloomSaturation).toBeCloseTo(1 + (0.5 / 0.7) * 0.6, 2)
     const white = RANGES.items.whiteTunnel.from + 100
     expect(goalPostParams(computeGoalRatios(RANGES, white)).haloStrength).toBe(0)
     expect(goalPostParams(computeGoalRatios(RANGES, white)).bloomSaturation).toBe(1)

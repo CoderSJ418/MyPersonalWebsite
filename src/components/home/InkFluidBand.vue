@@ -1,11 +1,12 @@
 <!--
-  InkFluidBand — divergence 式墨水流体带（v6 自研 stable fluids）。
+  InkFluidBand — 墨水流体带（v8 重做）。
   两种形态：band（文章段与关于我之间的整幅背景带）与 demo
-  （第二屏第四个真演示）。底色精确等于 offWhite，无墨处与纸面
-  同色；canvas pointer-events none，不挡任何 CTA。指针经 window
-  passive 监听换算到带内 uv 注入；闲置自动落墨保证静止时也活着；
-  IntersectionObserver 离屏停 rAF；reduced-motion 预注入后静帧；
-  无 WebGL2/浮点 FBO 时只渲染 offWhite 平涂，0 报错。
+  （第二屏第四个真演示）。v7 的问题是墨不消散、周期掉团，
+  画面成静止污渍；v8 改为三条持续游走的落墨轨迹小剂量注入，
+  墨边流边淡，静止阅读时也一直有墨带在动。指针划过搅动并
+  带出一笔；离屏停 rAF；reduced-motion 预滚后静帧；无
+  WebGL2/浮点 FBO 时只渲染 offWhite 平涂，0 报错。canvas
+  pointer-events none，不挡任何 CTA。
 -->
 <template>
   <div
@@ -24,7 +25,12 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { createFluidInk, pointerToUv, type FluidInk } from '@/utils/fluidInk'
+import {
+  createFluidInk,
+  inkEmitterState,
+  pointerToUv,
+  type FluidInk
+} from '@/utils/fluidInk'
 import { useRenderQuality } from '@/composables/useRenderQuality'
 
 withDefaults(
@@ -39,13 +45,19 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 const supported = ref(true)
 const { isLowEndDevice, pixelRatioFor } = useRenderQuality()
 
-/** offWhite #f0f1fa 与站内蓝/深蓝/紫（减法墨目标色）。 */
+/** offWhite #f0f1fa。墨色：深靛、黛青、深紫——浓处沉、淡处青灰，
+ *  不用高饱和亮蓝抢字。 */
 const BACKGROUND: [number, number, number] = [0.941, 0.945, 0.98]
 const INKS: Array<[number, number, number]> = [
-  [0.102, 0.184, 1],
-  [0.027, 0.106, 0.875],
-  [0.533, 0.196, 0.969]
+  [0.04, 0.09, 0.45],
+  [0.02, 0.16, 0.28],
+  [0.13, 0.07, 0.36]
 ]
+
+/** 每条轨迹的注入速率（剂量/秒）与半径倍率：两条主墨带 +
+ *  一条大半径淡 wash，层次靠剂量差而不是饱和度。 */
+const EMITTER_RATES = [5.2, 4.6, 2.4]
+const EMITTER_RADII = [0.9, 0.75, 1.5]
 
 let fluid: FluidInk | null = null
 let rafId = 0
@@ -56,10 +68,13 @@ let inkIndex = 0
 let currentInk: [number, number, number] = INKS[0] as [number, number, number]
 let lastInkChangeAt = 0
 let lastPointer: { u: number; v: number; time: number } | null = null
-let lastAutoDropAt = 0
 let resizeObserver: ResizeObserver | null = null
 let intersectionObserver: IntersectionObserver | null = null
 let cancelled = false
+let seeded = false
+let seedRemaining = 0
+/** 轨迹时钟：随机起点避免每次刷新同一构图；离屏暂停时冻结。 */
+let emitterTime = Math.random() * 120
 
 const nextInk = (): [number, number, number] => {
   const ink = INKS[inkIndex % INKS.length] ?? INKS[0]
@@ -71,22 +86,38 @@ const nextInk = (): [number, number, number] => {
 
 /** 指针划动时同色保持一段，避免每帧换色成彩虹条纹。 */
 const pointerInk = (): [number, number, number] =>
-  performance.now() - lastInkChangeAt > 1400 ? nextInk() : currentInk
+  performance.now() - lastInkChangeAt > 1600 ? nextInk() : currentInk
 
-const seedInk = (): void => {
+/** 沿三条轨迹注入一帧的墨量；速度放大为推墨方向。 */
+const emitInk = (dt: number): void => {
   if (!fluid) return
-  const seeds: Array<[number, number, number, number]> = [
-    [0.14, 0.58, 0.26, 0.05],
-    [0.3, 0.36, -0.14, 0.16],
-    [0.46, 0.62, 0.2, -0.1],
-    [0.62, 0.4, -0.18, 0.12],
-    [0.78, 0.6, 0.16, -0.06],
-    [0.9, 0.42, -0.22, 0.05]
-  ]
-  for (const [u, v, velocityU, velocityV] of seeds) {
-    fluid.splat(u, v, velocityU, velocityV, pointerInk(), 0.55)
+  for (let i = 0; i < EMITTER_RATES.length; i += 1) {
+    const state = inkEmitterState(emitterTime, i)
+    const ink = INKS[i % INKS.length] as [number, number, number]
+    fluid.splat(
+      state.u,
+      state.v,
+      state.velocityU * 3.2,
+      state.velocityV * 3.2,
+      ink,
+      (EMITTER_RATES[i] ?? 3) * dt,
+      EMITTER_RADII[i] ?? 1
+    )
   }
-  for (let i = 0; i < 36; i += 1) fluid.step(1 / 60)
+}
+
+/** 预滚约 2.4 秒轨迹，首帧就是流动中的墨带而非空白或几团种子。
+ *  动画模式下分帧补滚（每帧 6 步），不阻塞滚动进入视口的那一帧；
+ *  reduced-motion 静帧需要完整预滚，同步完成。 */
+const seedStep = (): void => {
+  if (!fluid) return
+  const dt = 1 / 20
+  emitterTime += dt
+  emitInk(dt)
+  fluid.step(dt)
+}
+const seedInkSync = (): void => {
+  for (let i = 0; i < 48; i += 1) seedStep()
 }
 
 const resize = (): void => {
@@ -96,7 +127,7 @@ const resize = (): void => {
   const height = root.clientHeight
   if (width <= 0 || height <= 0) return
   fluid.resize(width, height, pixelRatioFor(width, height))
-  if (reducedMotion) fluid.render()
+  if (reducedMotion) fluid.render(emitterTime)
 }
 
 const tick = (now: number): void => {
@@ -104,29 +135,20 @@ const tick = (now: number): void => {
   rafId = requestAnimationFrame(tick)
   const dt = lastTime === 0 ? 1 / 60 : Math.min(0.033, (now - lastTime) / 1000)
   lastTime = now
-  // 闲置自动落墨：触屏与静止阅读时带子也不是死的。
-  if (now - lastAutoDropAt > 1800) {
-    lastAutoDropAt = now
-    const u = 0.12 + Math.random() * 0.76
-    const v = 0.25 + Math.random() * 0.5
-    fluid.splat(
-      u,
-      v,
-      (Math.random() - 0.5) * 0.24,
-      (Math.random() - 0.5) * 0.16,
-      nextInk(),
-      0.6
-    )
+  for (let i = 0; i < 6 && seedRemaining > 0; i += 1) {
+    seedRemaining -= 1
+    seedStep()
   }
+  emitterTime += dt
+  emitInk(dt)
   fluid.step(dt)
-  fluid.render()
+  fluid.render(emitterTime)
 }
 
 const startLoop = (): void => {
   if (cancelled || !fluid || reducedMotion || !visible) return
   cancelAnimationFrame(rafId)
   lastTime = 0
-  lastAutoDropAt = performance.now()
   rafId = requestAnimationFrame(tick)
 }
 
@@ -148,12 +170,26 @@ const onPointerMove = (event: PointerEvent): void => {
   const now = performance.now()
   if (lastPointer) {
     const dt = Math.max(8, now - lastPointer.time) / 1000
-    const velocityU = ((u - lastPointer.u) / dt) * 0.32
-    const velocityV = ((v - lastPointer.v) / dt) * 0.32
+    const velocityU = ((u - lastPointer.u) / dt) * 0.6
+    const velocityV = ((v - lastPointer.v) / dt) * 0.6
     const speed = Math.hypot(velocityU, velocityV)
     if (speed > 0.02) {
-      fluid.splat(u, v, velocityU, velocityV, pointerInk(), Math.min(0.75, 0.3 + speed * 0.25))
-      lastAutoDropAt = now
+      // 沿指针路段插值注入，快速划动也是连续一笔而非点阵。
+      const distance = Math.hypot(u - lastPointer.u, v - lastPointer.v)
+      const steps = Math.min(6, Math.max(1, Math.ceil(distance / 0.02)))
+      const strength = Math.min(0.42, 0.14 + speed * 0.3) / steps
+      for (let i = 1; i <= steps; i += 1) {
+        const t = i / steps
+        fluid.splat(
+          lastPointer.u + (u - lastPointer.u) * t,
+          lastPointer.v + (v - lastPointer.v) * t,
+          velocityU,
+          velocityV,
+          pointerInk(),
+          strength,
+          0.85
+        )
+      }
     }
   }
   lastPointer = { u, v, time: now }
@@ -181,14 +217,22 @@ onMounted(() => {
     return
   }
   resize()
-  seedInk()
-  fluid.render()
+  // 预滚推迟到首次进入视口：离屏实例不阻塞首屏加载。
 
   resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(root)
   intersectionObserver = new IntersectionObserver(
     (entries) => {
       visible = entries.some((entry) => entry.isIntersecting)
+      if (visible && !seeded) {
+        seeded = true
+        if (reducedMotion) {
+          seedInkSync()
+          fluid?.render(emitterTime)
+        } else {
+          seedRemaining = 48
+        }
+      }
       if (visible) startLoop()
       else cancelAnimationFrame(rafId)
     },
