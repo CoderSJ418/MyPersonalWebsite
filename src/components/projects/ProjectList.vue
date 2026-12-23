@@ -6,7 +6,6 @@
  * 新增: useScrollReveal composable 集成
  */
 import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { Search, X } from 'lucide-vue-next'
 import { useProjectStore } from '@/stores/useProjectStore'
 import { useProjectPrefetch } from '@/composables/useProjectPrefetch'
 import { useCardZoom } from '@/composables/useCardZoom'
@@ -22,12 +21,9 @@ const { zoomTo } = useCardZoom()
 const filteredProjects = computed(() => projectStore.filteredProjects)
 const loading = computed(() => projectStore.loading)
 const error = computed(() => projectStore.error)
-const searchQuery = computed({
-  get: () => projectStore.searchQuery,
-  set: (val: string) => projectStore.searchProjects(val)
-})
-
-const clearSearch = () => {
+const clearAllFilters = () => {
+  projectStore.filterByCategory(null)
+  projectStore.filterByTechStack([])
   projectStore.searchProjects('')
 }
 
@@ -82,17 +78,6 @@ onUnmounted(() => {
 
 <template>
   <div class="project-list">
-    <!-- 搜索框 -->
-    <div class="project-list__search">
-      <div class="project-list__search-wrapper">
-        <Search class="project-list__search-icon" />
-        <input v-model="searchQuery" type="text" class="project-list__search-input" placeholder="搜索项目名称、描述或技术栈..." />
-        <button v-if="searchQuery" class="project-list__search-clear" aria-label="清除搜索" @click="clearSearch">
-          <X class="project-list__search-clear-icon" />
-        </button>
-      </div>
-    </div>
-
     <!-- 加载状态 -->
     <div v-if="loading" class="project-list__loading">
       <div v-for="i in 6" :key="i" class="project-list__skeleton">
@@ -112,7 +97,12 @@ onUnmounted(() => {
 
     <!-- 空状态 -->
     <div v-else-if="filteredProjects.length === 0" class="project-list__empty">
-      <p>暂无项目</p>
+      <p class="project-list__empty-title">没找到这样的项目。</p>
+      <p class="project-list__empty-text">换个关键词，或者把筛选清掉，看全部六个。</p>
+      <button type="button" class="project-list__empty-btn" @click="clearAllFilters">
+        <span class="project-list__empty-dot" aria-hidden="true"></span>
+        清除筛选
+      </button>
     </div>
 
     <!-- 项目列表 -->
@@ -129,10 +119,10 @@ onUnmounted(() => {
         <ContentCard
           variant="project"
           :cover-image="project.coverImage" :cover-alt="project.title" :title="project.title"
-          :description="project.description" :tags="project.techStack.map(t => t.name)" :max-tags="4"
+          :description="project.description" :tags="project.techStack.map(t => t.name)" :max-tags="3"
            :category="project.category"
           :featured="project.featured" :year="project.createdAt ? String(new Date(project.createdAt).getFullYear()) : ''"
-          :link-url="project.demoUrl || project.liveUrl || ''" link-label="查看详情" :href="`/projects/${project.id}`"
+          :link-url="project.demoUrl || project.liveUrl || ''" link-label="打开站点" :href="`/projects/${project.id}`"
           :data-card-zoom-id="`project-${project.id}`"
           class="vs-reveal vs-reveal--stagger" @click="handleProjectClick(project)"
           @mouseenter="handleProjectMouseEnter(project)"
@@ -150,73 +140,6 @@ onUnmounted(() => {
 
 .project-list {
   width: 100%;
-}
-
-/* 搜索框 */
-.project-list__search {
-  margin-bottom: var(--us-space-6);
-}
-
-.project-list__search-wrapper {
-  position: relative;
-  max-width: 34rem;
-}
-
-.project-list__search-icon {
-  position: absolute;
-  left: 1.4em;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 18px;
-  height: 18px;
-  color: var(--us-text-tertiary);
-  pointer-events: none;
-}
-
-.project-list__search-input {
-  width: 100%;
-  padding: 1.1em 3.2em 1.1em 3.4em;
-  background-color: var(--color-white);
-  border: 0;
-  border-radius: 6.25em;
-  font-size: clamp(.9375rem, 1vw, 1.25rem);
-  font-weight: 400;
-  color: var(--color-black);
-  outline: none;
-  transition: border-color var(--us-duration-fast) var(--us-easing);
-}
-
-.project-list__search-input:focus-visible {
-  border-color: var(--us-accent);
-  box-shadow: 0 0 0 2px var(--us-accent-border);
-}
-
-.project-list__search-input::placeholder {
-  color: var(--us-text-tertiary);
-}
-
-.project-list__search-clear {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: var(--us-space-2);
-  min-height: 28px;
-  min-width: 28px;
-  background: none;
-  border: none;
-  color: var(--us-text-tertiary);
-  border-radius: var(--radius-sm);
-  transition: color var(--us-duration-fast) var(--us-easing);
-}
-
-.project-list__search-clear:hover {
-  color: var(--us-text-primary);
-}
-
-.project-list__search-clear-icon {
-  width: 16px;
-  height: 16px;
 }
 
 /* 加载骨架屏 */
@@ -278,12 +201,60 @@ onUnmounted(() => {
 }
 
 /* 错误/空状态 */
-.project-list__error,
+.project-list__error {
+  padding: var(--us-space-12) 0;
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 1rem;
+}
+
 .project-list__empty {
-  padding: var(--us-space-12);
-  text-align: center;
-  color: var(--us-text-secondary);
-  font-size: var(--text-base);
+  padding: 4em 0 6em;
+}
+
+.project-list__empty-title {
+  margin: 0 0 0.3em;
+  font-size: clamp(1.75rem, 3vw, 3rem);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--color-black);
+}
+
+.project-list__empty-text {
+  margin: 0 0 1.6em;
+  font-size: clamp(1rem, 1.1vw, 1.25rem);
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.project-list__empty-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.9em 1.6em;
+  background: var(--color-white);
+  border: 0;
+  border-radius: 6.25em;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-black);
+  cursor: pointer;
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
+}
+
+.project-list__empty-dot {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--color-black);
+  transition: background 0.3s var(--ease-ui);
+}
+
+.project-list__empty-btn:hover {
+  background: var(--color-blue);
+  color: var(--color-white);
+}
+
+.project-list__empty-btn:hover .project-list__empty-dot {
+  background: var(--color-white);
 }
 
 /* 项目网格 */
@@ -345,10 +316,6 @@ onUnmounted(() => {
   }
 
   /* Touch target enhancement — 44px for primary interactive elements */
-  .project-list__search-clear {
-    min-height: 44px;
-    min-width: 44px;
-  }
 }
 
 @media (min-width: 768px) and (max-width: 1024px) {
@@ -364,8 +331,6 @@ onUnmounted(() => {
 /* 减少动画 */
 @media (prefers-reduced-motion: reduce) {
 
-  .project-list__search-input,
-  .project-list__search-clear,
   .project-list .vs-reveal {
     transition-duration: 0.01ms !important;
   }

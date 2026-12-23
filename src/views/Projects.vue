@@ -1,17 +1,17 @@
 <template>
   <main class="page-container">
     <SEOHead
-      title="项目作品"
-      description="真实商业项目中的跨端开发、状态建模、性能优化与组件化实践，明确区分个人贡献和团队成果。"
+      title="项目"
+      description="六个做过的项目：企业官网、后台、跨端商城和农业机械 App。每个都写了难在哪、我负责什么。"
     />
     <!-- v4 体系扩展（图八）：PROJECTS display + 项目作品声明句，
          12 列贴边；筛选/搜索/卡片全部按体系形态（胶囊、无盒卡）。 -->
     <section class="projects-hero">
       <div class="projects-hero__grid">
         <h1 class="projects-hero__display">Projects</h1>
-        <p class="projects-hero__title">项目作品</p>
+        <p class="projects-hero__title">项目</p>
         <p class="projects-hero__subtitle">
-          从真实业务挑战出发，记录我的职责、工程取舍和可验证成果
+          六个做过的项目。每个都写了难在哪、我负责什么，数字只写核对过的。
         </p>
       </div>
     </section>
@@ -84,9 +84,10 @@ onMounted(() => {
 }
 
 .projects-hero__subtitle {
-  grid-column: 1 / span 6;
+  grid-column: 8 / span 5;
+  align-self: end;
   margin: 1em 0 0;
-  max-width: 36em;
+  max-width: 30em;
   font-size: clamp(1rem, 1.25vw, 1.5rem);
   line-height: 1.5;
   color: rgba(0, 0, 0, .7);

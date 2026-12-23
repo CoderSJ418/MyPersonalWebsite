@@ -2,7 +2,7 @@
   {
     "id": "1",
     "title": "澳斯康生物官网重构项目",
-    "description": "Vue 3 + TypeScript 重构的生物制药企业官网，首屏加载从 3.5s 降至 1.5s，Lighthouse Performance 96 分。",
+    "description": "生物制药企业官网重构：用 Vue 3 + TypeScript 重做产品展示、新闻资讯和联系表单，重点处理首屏体积和搜索引擎收录。",
     "coverImage": "/images/projects/auskang.svg",
     "techStack": [
       {
@@ -28,12 +28,11 @@
     "githubUrl": "",
     "createdAt": "2023-12-01",
     "updatedAt": "2024-03-31",
-    "background": "原官网技术栈老旧，首屏加载超过 3.5 秒，SEO 效果差，影响品牌形象和获客。需要搭建一个现代化的企业官网，提升用户体验和搜索引擎排名。",
+    "background": "原官网技术栈老旧，首屏要加载的东西太多，搜索引擎也收录得不好。重构的目标很明确：页面打开快一点，产品和新闻能被搜到，手机上也能正常看。",
     "goals": [
-      "提升网站加载速度，优化首屏性能",
-      "改善 SEO 效果，提高搜索引擎排名",
-      "提升用户体验，增加用户停留时间",
-      "提升品牌形象，增强企业竞争力"
+      "把首屏要加载的资源压下来，页面先能看、再慢慢补齐",
+      "不用 SSR 也让搜索引擎能收录产品和新闻页",
+      "产品、新闻、联系表单在手机和电脑上都好用"
     ],
     "features": [
       "响应式设计，支持多终端访问",
@@ -43,57 +42,38 @@
       "联系我们模块，支持表单验证"
     ],
     "techHighlights": {
-      "architecture": "基于 Vue 3 Composition API + TypeScript + Vite 的现代化架构",
+      "architecture": "Vue 3 Composition API + TypeScript + Vite，页面按路由拆分加载",
       "keyImplementations": [
-        "路由级代码分割，按需加载页面",
-        "图片 WebP 转换和懒加载，减少首屏资源大小",
-        "CDN 加速，提升资源加载速度",
-        "动态 Meta 管理，优化 SEO",
-        "组件库封装，提高开发效率"
+        "路由级代码分割，进哪个页面才加载哪个页面的代码",
+        "图片转 WebP 并懒加载，首屏不背全部图片",
+        "动态 Meta 管理，每个页面有自己的标题和描述",
+        "产品轮播、新闻分页筛选、联系表单校验等常用模块组件化"
       ],
       "performanceOptimizations": [
         "路由级代码分割，减少首屏加载体积",
-        "图片 WebP 转换和懒加载，优化图片加载",
-        "CDN 加速，提升资源加载速度",
-        "资源预加载，优化关键渲染路径"
+        "图片 WebP 转换和懒加载",
+        "关键资源预加载，缩短首屏空白时间"
       ],
-      "solution": "在不使用 SSR 的情况下，通过路由级代码分割、图片优化、CDN 加速、动态 Meta 管理等技术手段，实现优秀的 SEO 效果和性能表现。"
+      "solution": "没有上 SSR。靠路由级代码分割、图片优化和动态 Meta，把首屏体积和收录问题一起处理掉。"
     },
     "results": {
-      "performance": "首屏加载从 3.5 秒优化到 1.5 秒",
-      "lighthouse": "Lighthouse 性能评分 95+（Performance 96, SEO 98）",
-      "business": "搜索引擎收录量和自然流量都有明显增长",
-      "feedback": "用户反馈良好，品牌形象得到提升"
-    },
-    "screenshots": [
-      "/images/projects/auskang-1.svg",
-      "/images/projects/auskang-2.svg",
-      "/images/projects/auskang-3.svg"
-    ],
-    "narrative": {
-      "challenge": "原官网技术栈老旧，首屏加载超过 3.5 秒，SEO 收录差，影响品牌获客",
-      "approach": "Vue 3 Composition API + TypeScript + Vite 全量重构，路由级代码分割 + 图片 WebP 转换 + CDN 加速，无 SSR 实现 SEO 优化",
-      "impact": "首屏从3.5s降至1.5s，Performance 96、SEO 98，收录量大幅增长",
-      "metrics": [
-        {
-          "label": "首屏加载",
-          "value": "1.5s"
-        },
-        {
-          "label": "Performance",
-          "value": "96"
-        },
-        {
-          "label": "SEO",
-          "value": "98"
-        }
+      "highlights": [
+        "产品展示、新闻资讯、联系表单三个模块完成重构并上线",
+        "每个页面有独立的标题和描述，搜索引擎可以正常收录",
+        "响应式布局，手机和电脑共用一套页面"
       ]
+    },
+    "screenshots": [],
+    "narrative": {
+      "challenge": "原官网技术栈老旧，首屏加载慢，搜索引擎收录差，客户搜不到产品。",
+      "approach": "用 Vue 3 + TypeScript + Vite 全量重构：路由级代码分割、图片 WebP + 懒加载、动态 Meta 管理，不上 SSR。",
+      "impact": "官网完成重构上线，产品和新闻页能被搜索引擎收录，手机和电脑共用一套响应式页面。"
     }
   },
   {
     "id": "2",
     "title": "企业后台管理系统",
-    "description": "基于 Vue 3 + Element Plus 的企业级后台管理系统，支持 20+ 个业务模块，权限系统被多个项目复用。",
+    "description": "企业内部后台：把分散的业务模块收进一个入口，核心是 RBAC 权限——谁能看什么、能点什么，都由角色配置决定。",
     "coverImage": "/images/projects/admin-system.svg",
     "techStack": [
       {
@@ -123,73 +103,56 @@
     "githubUrl": "",
     "createdAt": "2023-10-01",
     "updatedAt": "2024-02-28",
-    "background": "公司原有管理系统功能分散、权限控制混乱，需要开发一个统一的后台管理系统，整合所有业务模块，提供统一的权限管理和数据可视化功能。",
+    "background": "公司原来的管理系统功能分散在几处，权限控制也各写各的，改一个角色要到处找。需要一个统一后台：一个入口进所有业务模块，权限集中管。",
     "goals": [
-      "整合所有业务模块，提供统一的管理入口",
-      "设计灵活的权限系统，支持角色继承和权限组合",
-      "提供数据可视化看板，支持实时数据更新",
-      "优化大数据列表性能，确保万级数据流畅滚动",
-      "提供表单配置化方案，提高开发效率"
+      "业务模块收进同一个后台，一个入口统一管理",
+      "权限按角色配置，菜单和按钮都跟着权限走",
+      "数据看板能下钻，长列表滚动不卡",
+      "表单尽量配置化，少写重复的增删改查页面"
     ],
     "features": [
-      "基于 RBAC 的权限管理系统",
+      "基于 RBAC 的权限管理，支持角色继承和权限组合",
       "动态路由和按钮级权限控制",
       "数据可视化看板，支持数据下钻",
-      "大数据列表虚拟滚动",
+      "长列表虚拟滚动，只渲染看得见的行",
       "表单配置化方案",
       "实时数据更新"
     ],
     "techHighlights": {
-      "architecture": "基于 Vue 3 + Pinia + Element Plus 的现代化后台管理系统架构",
+      "architecture": "Vue 3 + Pinia + Element Plus，权限在路由层和按钮层各拦一道",
       "keyImplementations": [
-        "基于 RBAC 的权限系统，支持角色继承和权限组合",
-        "动态路由和按钮级权限控制",
-        "ECharts 数据可视化看板，支持数据下钻和实时更新",
-        "大数据列表虚拟滚动，确保万级数据流畅滚动",
-        "表单配置化方案，支持动态表单和表单验证"
+        "RBAC 权限系统，支持角色继承和权限组合",
+        "动态路由：没有权限的页面连菜单里都不出现",
+        "按钮级权限控制，同一页面不同角色看到的操作不同",
+        "ECharts 数据看板，支持下钻和实时更新",
+        "长列表虚拟滚动，只渲染可视区域的行",
+        "表单配置化，字段和校验用配置描述"
       ],
       "performanceOptimizations": [
-        "虚拟滚动优化，确保万级数据流畅滚动",
-        "按需加载图表数据，减少首屏加载体积",
-        "缓存优化，减少重复请求"
+        "虚拟滚动，长列表不一次性渲染全部行",
+        "图表数据按需加载，不拖慢首屏",
+        "接口缓存，减少重复请求"
       ],
-      "solution": "设计了一个基于角色的权限系统（RBAC），支持动态路由和按钮级权限控制，解决了权限缓存、权限更新同步等技术难点，后来被其他项目复用。"
+      "solution": "权限做成 RBAC 模型：角色决定菜单、路由和按钮，权限变更后缓存同步刷新，不用改代码重新发版。"
     },
     "results": {
-      "performance": "系统首屏加载 1.2 秒左右",
-      "modules": "支持 20+ 个业务模块",
-      "reuse": "权限系统被多个项目复用",
-      "satisfaction": "运营效率有明显提升，用户满意度高"
-    },
-    "screenshots": [
-      "/images/projects/admin-1.svg",
-      "/images/projects/admin-2.svg",
-      "/images/projects/admin-3.svg"
-    ],
-    "narrative": {
-      "challenge": "公司原有管理系统功能分散、权限控制混乱，需要统一后台整合所有业务模块",
-      "approach": "设计RBAC权限系统支持角色继承和权限组合，动态路由+按钮级权限控制，虚拟滚动解决万级数据列表性能",
-      "impact": "权限系统被3个项目复用，20+业务模块统一管理，覆盖100+角色权限",
-      "metrics": [
-        {
-          "label": "业务模块",
-          "value": "20+"
-        },
-        {
-          "label": "首屏加载",
-          "value": "1.2s"
-        },
-        {
-          "label": "权限复用",
-          "value": "3个项目"
-        }
+      "highlights": [
+        "分散的业务模块收进一个后台入口",
+        "菜单、路由、按钮三层都由同一套权限配置控制",
+        "长列表用虚拟滚动，滚动时只渲染可视区域"
       ]
+    },
+    "screenshots": [],
+    "narrative": {
+      "challenge": "功能分散在几处，权限各写各的，改一个角色的权限要到处找代码。",
+      "approach": "设计 RBAC 权限系统：角色继承 + 权限组合，动态路由管页面、按钮级控制管操作；长列表用虚拟滚动。",
+      "impact": "业务模块收进一个入口，权限改配置就能生效，不再散落在各个页面里。"
     }
   },
   {
     "id": "3",
     "title": "Rixoptics 光学品牌官网",
-    "description": "基于 WordPress 主题定制的精密光学产品官网，首屏加载从 4 秒优化到 2 秒以内，产品询盘量有明显增长。",
+    "description": "精密光学产品官网：在 WordPress 上深度定制主题，自己写产品对比、放大镜和 360° 展示，让客户能在线把参数看清楚。",
     "coverImage": "/images/projects/rixoptics.svg",
     "techStack": [
       {
@@ -215,13 +178,12 @@
     "githubUrl": "",
     "createdAt": "2023-06-01",
     "updatedAt": "2023-08-31",
-    "background": "精密光学产品制造商的官网重构，原站加载慢、产品展示效果差，影响品牌形象和客户转化。需要基于 WordPress 进行主题深度定制，实现响应式布局和复杂交互功能。",
+    "background": "精密光学产品参数多，原站加载慢、产品展示也看不清，客户没法在线对比，只能发邮件来回问。需要在 WordPress 上把主题改深一点，把产品展示做扎实。",
     "goals": [
-      "优化网站加载速度，提升用户体验",
-      "实现响应式布局，支持多终端访问",
-      "开发产品对比功能，帮助客户快速决策",
-      "优化产品展示效果，提升品牌形象",
-      "提升询盘转化率"
+      "产品参数能在线对比，不用下载资料来回翻",
+      "图片能放大看细节，支持 360° 展示",
+      "页面加载别太慢，图片该压缩的压缩",
+      "询盘表单少填一点，客户愿意留联系方式"
     ],
     "features": [
       "WordPress 主题深度定制",
@@ -233,27 +195,27 @@
       "询盘表单优化"
     ],
     "techHighlights": {
-      "architecture": "基于 WordPress 主题定制的现代化官网架构",
+      "architecture": "WordPress 主题深度定制，复杂交互用原生 JavaScript 写，不堆插件",
       "keyImplementations": [
-        "WordPress 主题深度定制，实现响应式布局",
-        "原生 JavaScript 开发产品对比和参数筛选功能",
-        "产品图片放大镜和 360° 展示效果",
-        "全局搜索功能，支持产品快速检索",
-        "询盘表单优化，提升转化率"
+        "WordPress 主题深度定制，响应式布局适配电脑、平板、手机",
+        "原生 JavaScript 实现多产品参数对比",
+        "产品图片放大镜和 360° 展示",
+        "全局搜索，按产品快速检索",
+        "询盘表单精简字段"
       ],
       "performanceOptimizations": [
         "WebP 图片转换和懒加载",
-        "CDN 加速，提升资源加载速度",
-        "图片压缩，减少文件大小",
+        "图片压缩，减少单图体积",
         "代码压缩和缓存优化"
       ],
-      "solution": "在 WordPress 环境下实现了复杂的交互功能，没有依赖第三方插件。通过多种优化手段显著提升加载速度，产品对比功能帮助客户快速决策，提升了转化率。"
+      "solution": "复杂交互没有依赖第三方插件，产品对比、放大镜、360° 展示都用原生 JavaScript 实现，主题保持可控。"
     },
     "results": {
-      "performance": "首屏加载时间从 4 秒多降到 2 秒以内",
-      "business": "产品询盘量有明显增长",
-      "feedback": "客户反馈网站\"专业、清晰、易用\"，品牌形象得到提升",
-      "conversion": "转化率有明显提升"
+      "highlights": [
+        "产品对比、放大镜、360° 展示上线，客户能在线看清参数",
+        "响应式布局，电脑、平板、手机共用一套主题",
+        "询盘表单精简，留联系方式的步骤变少"
+      ]
     },
     "screenshots": [],
     "gallery": [
@@ -261,45 +223,17 @@
         "type": "text",
         "title": "WordPress 定制 · 产品对比与 360° 展示",
         "body": [
-          "WordPress 主题深度定制，原生 JavaScript 实现产品对比、放大镜与 360° 展示",
-          "WebP 图片转换和懒加载 + CDN 加速 + 代码压缩，首屏从 4 秒以上降至 1.8 秒",
-          "询盘表单优化后，产品询盘量增长 35%，客户评价“专业清晰易用”"
-        ],
-        "metrics": [
-          {
-            "label": "首屏加载",
-            "value": "1.8s"
-          },
-          {
-            "label": "询盘增长",
-            "value": "+35%"
-          },
-          {
-            "label": "原站→优化",
-            "value": "4s→1.8s"
-          }
+          "WordPress 主题深度定制，产品对比、放大镜与 360° 展示用原生 JavaScript 实现",
+          "图片转 WebP 并懒加载，代码压缩加缓存，页面打开不用等全部图片",
+          "询盘表单精简字段，客户留联系方式的步骤变少"
         ],
         "label": "文字版"
       }
     ],
     "narrative": {
-      "challenge": "原站加载超 4 秒、产品展示交互差，精密光学客户无法在线对比参数，询盘转化低",
-      "approach": "WordPress 主题深度定制 + 原生 JS 实现产品对比/放大镜/360° 展示，WebP 转换 + CDN 加速 + 代码压缩",
-      "impact": "首屏从 4s+ 降至 1.8s，产品对比功能上线后询盘量增长 35%，客户评价\"专业清晰易用\"",
-      "metrics": [
-        {
-          "label": "首屏加载",
-          "value": "1.8s"
-        },
-        {
-          "label": "询盘增长",
-          "value": "+35%"
-        },
-        {
-          "label": "原站→优化",
-          "value": "4s→1.8s"
-        }
-      ]
+      "challenge": "原站加载慢，精密光学产品参数又多，客户没法在线对比，只能发邮件来回问。",
+      "approach": "WordPress 主题深度定制，产品对比、放大镜、360° 展示用原生 JavaScript 写；图片转 WebP 并懒加载。",
+      "impact": "客户能在线把产品参数对比清楚再发询盘，电脑、平板、手机共用一套响应式主题。"
     }
   },
   {
@@ -334,7 +268,11 @@
     "updatedAt": "2026-04-30",
     "role": "核心前端开发，负责用户端与商家端关键业务架构和交互落地",
     "teamContext": "在多人协作项目中持续维护两个前端仓库，个人贡献以 Git 历史和源码实现交叉核验。",
-    "platforms": ["微信小程序", "H5", "App"],
+    "platforms": [
+      "微信小程序",
+      "H5",
+      "App"
+    ],
     "responsibilities": [
       "设计竞拍有限状态机，约束待机、竞价、确认、成功与失败之间的合法转换",
       "建立服务器时间偏移与全局时间戳同步机制，统一倒计时类业务的时间基准",
@@ -459,10 +397,22 @@
     "description": "将既有 H5 商城迁移到微信小程序，负责授权登录、扫码参数、分享链路、平台差异处理与发布收尾。",
     "coverImage": "/images/projects/fengniao-migration.svg",
     "techStack": [
-      { "name": "uni-app", "version": "Vue 2" },
-      { "name": "uView", "version": "1.8.4" },
-      { "name": "Vuex", "version": "3.x" },
-      { "name": "SCSS", "version": "3" }
+      {
+        "name": "uni-app",
+        "version": "Vue 2"
+      },
+      {
+        "name": "uView",
+        "version": "1.8.4"
+      },
+      {
+        "name": "Vuex",
+        "version": "3.x"
+      },
+      {
+        "name": "SCSS",
+        "version": "3"
+      }
     ],
     "category": "跨端应用",
     "featured": true,
@@ -473,7 +423,10 @@
     "updatedAt": "2026-04-16",
     "role": "跨端迁移与发布收尾前端开发",
     "teamContext": "在既有项目基础上与团队及 AI 工具协作，个人负责关键跨端问题的人工调试、修复与交付收口。",
-    "platforms": ["微信小程序", "H5"],
+    "platforms": [
+      "微信小程序",
+      "H5"
+    ],
     "responsibilities": [
       "完成小程序授权登录流程收尾，并修复登录态与 H5 兼容分支",
       "修复小程序码 scene 中商品 id、邀请 pid 等参数的解析与传递",
@@ -575,9 +528,18 @@
       "approach": "先建立平台差异清单，再逐项收敛授权、scene 参数、pid 分享链路和页面跳转，并通过分包与样式裁剪完成交付。",
       "impact": "项目形成可用的 H5 与微信小程序双端版本；协作优化将主包从 4.06MB 降至 1.75MB。",
       "metrics": [
-        { "label": "覆盖平台", "value": "2" },
-        { "label": "业务分包", "value": "8" },
-        { "label": "协作减包", "value": "56.9%" }
+        {
+          "label": "覆盖平台",
+          "value": "2"
+        },
+        {
+          "label": "业务分包",
+          "value": "8"
+        },
+        {
+          "label": "协作减包",
+          "value": "56.9%"
+        }
       ]
     }
   },
@@ -587,10 +549,22 @@
     "description": "面向农业机械作业场景的跨端应用二期开发，负责农场与地块配置、设备地图、实时监控、整田规划及统计分析等关键模块的前端落地与联调。",
     "coverImage": "/images/projects/agricultural-machinery.webp",
     "techStack": [
-      { "name": "uni-app", "version": "Vue 2" },
-      { "name": "Vuex", "version": "3.x" },
-      { "name": "OpenLayers", "version": "7.5.2" },
-      { "name": "GSAP", "version": "3.x" }
+      {
+        "name": "uni-app",
+        "version": "Vue 2"
+      },
+      {
+        "name": "Vuex",
+        "version": "3.x"
+      },
+      {
+        "name": "OpenLayers",
+        "version": "7.5.2"
+      },
+      {
+        "name": "GSAP",
+        "version": "3.x"
+      }
     ],
     "category": "企业级 GIS / 跨端应用",
     "featured": true,
@@ -601,7 +575,10 @@
     "updatedAt": "2026-09-22",
     "role": "前端开发，负责二期业务功能、设计还原、接口联调与运行验收",
     "teamContext": "在既有 uni-app + Vue 2 架构中按需求增量交付，与后端、GIS 前端、UI 和测试协作完成复杂业务链路。",
-    "platforms": ["H5", "App"],
+    "platforms": [
+      "H5",
+      "App"
+    ],
     "responsibilities": [
       "完成首页农场切换、配置聚合、农场/地块/设备等二期核心页面",
       "实现地图设备展示、底图/全屏/定位工具与作业轨迹相关交互",
@@ -653,7 +630,9 @@
         "公开作品集只保留脱敏产品视觉和可说明的工程实践"
       ]
     },
-    "screenshots": ["/images/projects/agricultural-machinery.webp"],
+    "screenshots": [
+      "/images/projects/agricultural-machinery.webp"
+    ],
     "gallery": [
       {
         "type": "image",

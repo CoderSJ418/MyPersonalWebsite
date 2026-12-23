@@ -1,91 +1,66 @@
 <template>
-  <div ref="listRef" class="blog-list">
+  <div class="blog-list">
     <!-- 加载状态 -->
     <div v-if="loading" class="blog-list__loading">
       <SkeletonLoader variant="card" :count="itemsPerPage" />
     </div>
 
     <!-- 错误状态 -->
-    <div v-else-if="error" class="blog-list__error">
-      <div class="blog-list__error-content">
-        <AlertCircle :size="40" class="blog-list__error-icon" />
-        <h3 class="blog-list__error-title">加载失败</h3>
-        <p class="blog-list__error-message">{{ error }}</p>
-        <button type="button" class="blog-list__retry-btn" @click="handleRetry">重新加载</button>
-      </div>
+    <div v-else-if="error" class="blog-list__state">
+      <p class="blog-list__state-title">文章没加载出来。</p>
+      <p class="blog-list__state-text">{{ error }}</p>
+      <button type="button" class="blog-list__state-btn" @click="emit('retry')">
+        <span class="blog-list__state-dot" aria-hidden="true"></span>
+        再试一次
+      </button>
     </div>
 
     <!-- 空状态 -->
-    <div v-else-if="posts.length === 0" class="blog-list__empty">
-      <div class="blog-list__empty-content">
-        <FileText :size="40" class="blog-list__empty-icon" />
-        <h3 class="blog-list__empty-title">暂无文章</h3>
-        <p class="blog-list__empty-message">还没有发布任何文章，敬请期待</p>
-      </div>
+    <div v-else-if="posts.length === 0" class="blog-list__state">
+      <p class="blog-list__state-title">没找到这样的文章。</p>
+      <p class="blog-list__state-text">换个关键词，或者把筛选清掉，看全部文章。</p>
+      <button type="button" class="blog-list__state-btn" @click="emit('clear-filters')">
+        <span class="blog-list__state-dot" aria-hidden="true"></span>
+        清除筛选
+      </button>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════════════
-         Timeline — Scroll-Driven Interaction System
-         ═══════════════════════════════════════════════════════════
-         NOT a visual decoration — this is an interaction system:
-         - Progressive line draw: timeline line height driven by scroll
-         - Active node glow: current section's dot pulses
-         - Choreographed entrance: opacity + translateY + blur cascade
-         ═══════════════════════════════════════════════════════════ -->
-    <div v-else class="blog-timeline">
-      <!-- Featured Section -->
-      <section v-if="featuredPosts.length > 0" class="blog-timeline__featured vs-reveal" aria-label="精选文章">
-        <div class="blog-timeline__section-header">
-          <span class="blog-timeline__section-label">Featured</span>
-        </div>
-        <div class="blog-timeline__featured-grid">
-          <ContentCard
-v-for="(post, index) in featuredPosts" :key="'featured-' + post.id" variant="blog"
-            :cover-image="post.coverImage" :cover-alt="post.title" :title="post.title" :description="post.excerpt"
-            :tags="post.tags" :featured="true" :category="post.category" :date="post.publishedAt"
-            :read-time="post.readTime" :href="`/blog/${post.id}`" role="listitem" class="vs-reveal vs-reveal--stagger"
-            :style="{ '--stagger-delay': `${index * 80}ms` }" @click="handlePostClick(post)" @tag-click="handleTagClick"
-            @category-click="handleCategoryClick" />
-        </div>
+    <!-- 编辑式列表：年份大字 + 分隔线行，无时间线 -->
+    <div v-else class="blog-index">
+      <section
+        v-for="group in groupedPosts"
+        :key="group.year"
+        class="blog-index__group"
+        :aria-label="`${group.year} 年的文章`"
+      >
+        <header class="blog-index__year">
+          <h2 class="blog-index__year-num">{{ group.year }}</h2>
+          <span class="blog-index__year-count">{{ group.posts.length }} 篇</span>
+        </header>
+
+        <a
+          v-for="post in group.posts"
+          :key="post.id"
+          class="blog-row"
+          :href="`/blog/${post.id}`"
+          @click.prevent="emit('post-click', post)"
+        >
+          <time class="blog-row__date" :datetime="post.publishedAt">
+            {{ formatDate(post.publishedAt) }}
+          </time>
+          <span class="blog-row__main">
+            <span class="blog-row__title">{{ post.title }}</span>
+            <span class="blog-row__excerpt">{{ post.excerpt }}</span>
+          </span>
+          <span class="blog-row__meta">
+            <span class="blog-row__category">{{ post.category }}</span>
+            <span class="blog-row__read">{{ post.readTime }} 分钟</span>
+            <span class="blog-row__arrow" aria-hidden="true">→</span>
+          </span>
+        </a>
       </section>
 
-      <!-- Timeline — Progressive Scroll System -->
-      <div ref="timelineRef" class="timeline">
-        <!-- The line — height driven by scroll progress -->
-        <div ref="timelineLineRef" class="timeline__line">
-          <div class="timeline__line-fill" :style="{ height: lineProgress + '%' }"></div>
-        </div>
-
-        <!-- Year Groups -->
-        <div
-v-for="(group, gIdx) in groupedPosts" :key="group.year" :ref="el => { if (el) yearRefs[group.year] = el as HTMLElement }"
-          class="timeline__group"
-          :class="{ 'is-active': activeYear === group.year }">
-          <!-- Year Node + Sticky Header -->
-          <div class="timeline__year-header vs-sticky-header">
-            <div class="timeline__node" :class="{ 'is-active': activeYear === group.year }">
-              <span class="timeline__node-dot"></span>
-            </div>
-            <span class="vs-sticky-header__title">{{ group.year }}</span>
-            <span class="timeline__year-count">{{ group.posts.length }} 篇</span>
-          </div>
-
-          <!-- Posts in this year -->
-          <div
-v-for="(post, pIdx) in group.posts" :key="post.id" class="timeline__item vs-reveal vs-reveal--stagger"
-            :style="{ '--stagger-delay': `${Math.min((gIdx * 3 + pIdx) * 60, 400)}ms` }">
-            <div class="timeline__date">{{ formatDate(post.publishedAt) }}</div>
-            <ContentCard
-variant="blog" layout="feed" :title="post.title" :description="post.excerpt"
-              :category="post.category" :date="post.publishedAt" :read-time="post.readTime" :tags="post.tags"
-              :href="`/blog/${post.id}`" role="listitem" @click="handlePostClick(post)"
-              @category-click="handleCategoryClick" @tag-click="handleTagClick" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Pagination -->
-      <div v-if="totalPages > 1" class="blog-timeline__pagination">
+      <div v-if="totalPages > 1" class="blog-index__pagination">
         <Pagination :current-page="currentPage" :total-pages="totalPages" @page-change="handlePageChange" />
       </div>
     </div>
@@ -94,30 +69,14 @@ variant="blog" layout="feed" :title="post.title" :description="post.excerpt"
 
 <script setup lang="ts">
 /**
- * BlogList — Scroll-Driven Timeline Interaction System
- *
- * NOT "applying vs-timeline CSS class" — this is an interaction system:
- *
- * 1. Progressive Line Draw:
- *    - IntersectionObserver watches each year group
- *    - Line fill height = percentage of observed groups
- *    - Creates "drawing in" effect as user scrolls
- *
- * 2. Active Node Glow:
- *    - Current year's dot gets enhanced glow + scale
- *    - Signals "you are here" in the timeline
- *
- * 3. Choreographed Entrance:
- *    - vs-reveal: opacity 0→1 + translateY(20px→0) + blur(10px→0)
- *    - Stagger delay creates cascade rhythm
+ * BlogList — 编辑式索引列表
+ * 年份分组 + 分隔线行：日期 | 标题/摘要 | 分类/阅读时长。
+ * 不用时间线、不用卡片盒。
  */
 import type { BlogPost } from '@/types/blog'
-import { computed, ref, onMounted, onUnmounted, reactive, watch, nextTick } from 'vue'
-import { AlertCircle, FileText } from 'lucide-vue-next'
-import ContentCard from '@/components/common/ContentCard.vue'
+import { computed } from 'vue'
 import Pagination from '@/components/common/Pagination.vue'
 import SkeletonLoader from '@/components/common/SkeletonLoader.vue'
-import { useScrollReveal } from '@/composables/useScrollReveal'
 
 interface Props {
   posts: BlogPost[]
@@ -126,7 +85,6 @@ interface Props {
   loading?: boolean
   error?: string | null
   itemsPerPage?: number
-  featuredIds?: string[]
 }
 
 interface Emits {
@@ -135,108 +93,22 @@ interface Emits {
   (e: 'category-click', category: string): void
   (e: 'page-change', page: number): void
   (e: 'retry'): void
+  (e: 'clear-filters'): void
 }
 
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
   error: null,
-  itemsPerPage: 10,
-  featuredIds: () => []
+  itemsPerPage: 10
 })
 
 const emit = defineEmits<Emits>()
 
-const listRef = ref<HTMLElement | null>(null)
-const timelineRef = ref<HTMLElement | null>(null)
-const timelineLineRef = ref<HTMLElement | null>(null)
-const yearRefs = reactive<Record<string, HTMLElement>>({})
-
-// ── Scroll-Driven Timeline Progress ──
-const lineProgress = ref(0)
-const activeYear = ref('')
-
-let yearObserver: IntersectionObserver | null = null
-
-const setupTimelineObserver = () => {
-  if (!timelineRef.value) return
-
-  yearObserver = new IntersectionObserver(
-    (entries) => {
-      const visibleYears: string[] = []
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const year = (entry.target as HTMLElement).dataset.year
-          if (year) visibleYears.push(year)
-        }
-      })
-
-      // Update active year — bottom-most visible year
-      if (visibleYears.length > 0) {
-        activeYear.value = visibleYears[visibleYears.length - 1]
-      }
-
-      // Calculate line progress based on active year position
-      updateLineProgress()
-    },
-    {
-      threshold: 0.2,
-      rootMargin: '-80px 0px -40% 0px',
-    }
-  )
-
-  // Observe each year group
-  Object.entries(yearRefs).forEach(([year, el]) => {
-    if (el) {
-      el.dataset.year = year
-      yearObserver!.observe(el)
-    }
-  })
-}
-
-const updateLineProgress = () => {
-  if (!timelineRef.value || !activeYear.value) return
-
-  const years = Object.keys(yearRefs).sort()
-  const activeIdx = years.indexOf(activeYear.value)
-  if (activeIdx === -1) return
-
-  // Progress = how far through the timeline we are
-  const progress = ((activeIdx + 1) / years.length) * 100
-  lineProgress.value = Math.min(progress, 100)
-}
-
-// ── Scroll Reveal ──
-const { observeChildren, disconnect: disconnectReveal } = useScrollReveal({
-  threshold: 0.1,
-  rootMargin: '0px 0px -40px 0px',
-  once: true,
-  staggerDelay: 60,
-  maxStaggerDelay: 400,
-})
-
-// ── Date Formatting ──
 const formatDate = (dateStr: string): string => {
   const date = new Date(dateStr)
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return `${months[date.getMonth()]} ${date.getDate()}`
+  return `${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`
 }
 
-const getYear = (dateStr: string): string => {
-  return String(new Date(dateStr).getFullYear())
-}
-
-// ── Featured / Normal Split ──
-const featuredPosts = computed(() => {
-  if (props.featuredIds.length === 0) return []
-  return props.posts.filter(p => props.featuredIds.includes(p.id))
-})
-
-const normalPosts = computed(() => {
-  if (props.featuredIds.length === 0) return props.posts
-  return props.posts.filter(p => !props.featuredIds.includes(p.id))
-})
-
-// ── Group by Year (descending) ──
 interface YearGroup {
   year: string
   posts: BlogPost[]
@@ -244,8 +116,8 @@ interface YearGroup {
 
 const groupedPosts = computed<YearGroup[]>(() => {
   const map = new Map<string, BlogPost[]>()
-  for (const post of normalPosts.value) {
-    const year = getYear(post.publishedAt)
+  for (const post of props.posts) {
+    const year = String(new Date(post.publishedAt).getFullYear())
     if (!map.has(year)) map.set(year, [])
     map.get(year)!.push(post)
   }
@@ -254,330 +126,210 @@ const groupedPosts = computed<YearGroup[]>(() => {
     .map(([year, posts]) => ({ year, posts }))
 })
 
-// ── Event Handlers ──
-const handlePostClick = (post: BlogPost) => emit('post-click', post)
-const handleTagClick = (tag: string) => emit('tag-click', tag)
-const handleCategoryClick = (category: string) => emit('category-click', category)
 const handlePageChange = (page: number) => {
   emit('page-change', page)
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
-const handleRetry = () => emit('retry')
-
-// ── Lifecycle ──
-onMounted(() => {
-  if (listRef.value) observeChildren(listRef.value)
-
-  // Delay timeline observer setup to allow DOM rendering
-  requestAnimationFrame(() => {
-    setupTimelineObserver()
-  })
-})
-
-// ── Watch posts prop — re-observe vs-reveal elements after data changes ──
-// Root cause fix: posts load asynchronously AFTER onMounted, so the initial
-// observeChildren() finds no .vs-reveal elements. Also, pagination changes
-// the posts array, so new elements need re-observation.
-watch(
-  () => props.posts,
-  (newPosts, oldPosts) => {
-    // Re-observe when posts change (initial load, pagination, filter change)
-    const postCountChanged = !oldPosts || newPosts.length !== oldPosts.length
-    const postIdsChanged = newPosts.length > 0 && oldPosts && oldPosts.length > 0 &&
-      (newPosts[0]?.id !== oldPosts[0]?.id || newPosts[newPosts.length - 1]?.id !== oldPosts[oldPosts.length - 1]?.id)
-    if (postCountChanged || postIdsChanged || (newPosts.length > 0 && (!oldPosts || oldPosts.length === 0))) {
-      nextTick(() => {
-        if (listRef.value) {
-          observeChildren(listRef.value)
-        }
-        // Re-setup timeline observer for year groups
-        requestAnimationFrame(() => {
-          setupTimelineObserver()
-        })
-      })
-    }
-  }
-)
-
-onUnmounted(() => {
-  disconnectReveal()
-  if (yearObserver) {
-    yearObserver.disconnect()
-    yearObserver = null
-  }
-})
 </script>
 
 <style scoped>
-/* ═══════════════════════════════════════════════════════════════
-   BlogList — Scroll-Driven Timeline Interaction System
-   ═══════════════════════════════════════════════════════════════
-   Every visual element serves an interaction purpose:
-   - Line fill: scroll progress indicator
-   - Node glow: "you are here" signal
-   - Stagger entrance: content discovery rhythm
-   ═══════════════════════════════════════════════════════════════ */
+.blog-index__group {
+  margin-bottom: 4.5em;
+}
 
-.blog-list {
+.blog-index__year {
   display: flex;
-  flex-direction: column;
-  gap: var(--us-space-12);
+  align-items: baseline;
+  gap: 1.25em;
+  margin-bottom: 0.5em;
 }
 
-.blog-timeline {
-  display: flex;
-  flex-direction: column;
-  gap: var(--us-space-6);
+.blog-index__year-num {
+  margin: 0;
+  margin-left: -0.04em;
+  font-size: clamp(2.5rem, 4.5vw, 4.5rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--color-black);
 }
 
-/* ── Featured Section ── */
-.blog-timeline__featured {
-  padding-bottom: var(--us-space-12);
-  border-bottom: 1px solid var(--us-border);
-  margin-bottom: var(--us-space-6);
+.blog-index__year-count {
+  font-size: max(0.9vw, 0.8125rem);
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
+  font-variant-numeric: tabular-nums;
 }
 
-.blog-timeline__section-header {
-  margin-bottom: var(--us-space-8);
-}
-
-.blog-timeline__section-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--us-accent);
-}
-
-.blog-timeline__featured-grid {
+/* ── 文章行 ── */
+.blog-row {
   display: grid;
-  gap: var(--us-space-6);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  align-items: baseline;
+  padding: 1.9em 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.14);
+  color: var(--color-black);
+  text-decoration: none;
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   TIMELINE — The Interaction System
-   ═══════════════════════════════════════════════════════════════ */
-
-.timeline {
-  position: relative;
-  padding-left: var(--us-space-8);
+.blog-row:last-child {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.14);
 }
 
-/* ── The Line — scroll-driven fill ── */
-.timeline__line {
-  position: absolute;
-  left: 5px;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: rgba(26, 47, 251, 0.1);
-  border-radius: 1px;
+.blog-row__date {
+  grid-column: 1 / span 1;
+  font-size: max(0.95vw, 0.875rem);
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+.blog-row__main {
+  grid-column: 2 / span 7;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  min-width: 0;
+}
+
+.blog-row__title {
+  font-size: clamp(1.375rem, 2vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  transition: color 0.3s var(--ease-ui);
+}
+
+.blog-row:hover .blog-row__title,
+.blog-row:focus-visible .blog-row__title {
+  color: var(--color-blue);
+}
+
+.blog-row__excerpt {
+  max-width: 44em;
+  font-size: clamp(0.9375rem, 1.05vw, 1.125rem);
+  line-height: 1.6;
+  color: rgba(0, 0, 0, 0.65);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.timeline__line-fill {
-  width: 100%;
-  background: var(--us-accent);
-  border-radius: 1px;
-  transition: height var(--us-duration-slow) var(--us-easing);
-}
-
-/* ── Year Group ── */
-.timeline__group {
-  position: relative;
-  padding-bottom: var(--us-space-12);
-}
-
-/* ── Year Header — Sticky with node ── */
-.timeline__year-header {
+.blog-row__meta {
+  grid-column: 10 / span 3;
   display: flex;
-  align-items: center;
-  gap: var(--us-space-4);
-  margin-bottom: var(--us-space-8);
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 1.25em;
+  font-size: max(0.9vw, 0.8125rem);
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
 }
 
-/* ── Timeline Node — "you are here" signal ── */
-.timeline__node {
-  position: relative;
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-  /* Align dot center with line center (line at left:5px, center=6px) */
-  margin-left: -32px;
+.blog-row__arrow {
+  font-size: 1.15em;
+  color: var(--color-black);
+  opacity: 0;
+  transform: translateX(-0.3em);
+  transition: opacity 0.3s var(--ease-ui), transform 0.3s var(--ease-ui);
 }
 
-.timeline__node-dot {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--us-surface);
-  border: 2px solid rgba(26, 47, 251, 0.3);
-  transition: transform, box-shadow, background-color, border-color, opacity var(--us-duration-normal) var(--us-easing);
+.blog-row:hover .blog-row__arrow,
+.blog-row:focus-visible .blog-row__arrow {
+  opacity: 1;
+  transform: translateX(0);
 }
 
-/* ── enhanced glow + scale */
-.timeline__node.is-active .timeline__node-dot {
-  border-color: var(--us-accent);
-  background: var(--us-accent);
-  box-shadow: 0 0 0 3px var(--us-accent-border);
-  transform: scale(1.1);
+.blog-index__pagination {
+  display: flex;
+  justify-content: flex-start;
 }
 
-.timeline__node-dot:active {
-  transform: scale(0.95);
-}
-
-/* ── Year Count ── */
-.timeline__year-count {
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--us-text-tertiary);
-  margin-left: auto;
-}
-
-/* ── Timeline Item ── */
-.timeline__item {
-  position: relative;
-  padding-bottom: var(--us-space-6);
-}
-
-/* ── Date Label ── */
-.timeline__date {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--us-text-tertiary);
-  font-variant-numeric: tabular-nums;
-  margin-bottom: var(--us-space-2);
-  letter-spacing: 0.02em;
-}
-
-/* ── Pagination ── */
-.blog-timeline__pagination {
-  margin-top: var(--us-space-6);
-  padding-top: var(--us-space-12);
-  border-top: 1px solid var(--us-border);
-  padding-left: 0;
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   STATES — Loading / Error / Empty
-   ═══════════════════════════════════════════════════════════════ */
+/* ── 状态 ── */
 .blog-list__loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 600px;
+  min-height: 40vh;
 }
 
-.blog-list__error {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 300px;
+.blog-list__state {
+  padding: 4em 0 6em;
 }
 
-.blog-list__error-content {
-  text-align: center;
-  max-width: 360px;
+.blog-list__state-title {
+  margin: 0 0 0.3em;
+  font-size: clamp(1.75rem, 3vw, 3rem);
+  font-weight: 500;
+  line-height: 1.15;
 }
 
-.blog-list__error-icon {
-  color: var(--us-accent);
-  margin: 0 auto var(--us-space-6);
+.blog-list__state-text {
+  margin: 0 0 1.6em;
+  font-size: clamp(1rem, 1.1vw, 1.25rem);
+  color: rgba(0, 0, 0, 0.65);
 }
 
-.blog-list__error-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--us-text-primary);
-  margin: 0 0 var(--us-space-2);
-}
-
-.blog-list__error-message {
-  font-size: 0.875rem;
-  color: var(--us-text-secondary);
-  margin: 0 0 var(--us-space-8);
-}
-
-.blog-list__retry-btn {
+.blog-list__state-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--us-space-2);
-  padding: var(--us-space-2) var(--us-space-5);
-  font-size: var(--text-sm);
+  gap: 0.55em;
+  padding: 0.9em 1.6em;
+  background: var(--color-white);
+  border: 0;
+  border-radius: 6.25em;
+  font-size: 0.9375rem;
   font-weight: 500;
-  color: var(--text-on-accent);
-  background: var(--us-accent);
-  border: none;
-  border-radius: var(--radius-md);
-  transition: opacity var(--us-duration-fast) var(--us-easing);
+  color: var(--color-black);
+  cursor: pointer;
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
 }
 
-.blog-list__retry-btn:hover {
-  opacity: 0.9;
+.blog-list__state-dot {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--color-black);
+  transition: background 0.3s var(--ease-ui);
 }
 
-.blog-list__empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 300px;
+.blog-list__state-btn:hover {
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
-.blog-list__empty-content {
-  text-align: center;
+.blog-list__state-btn:hover .blog-list__state-dot {
+  background: var(--color-white);
 }
 
-.blog-list__empty-icon {
-  color: var(--us-text-tertiary);
-  margin: 0 auto var(--us-space-6);
+@media (max-width: 812px) {
+  .blog-row {
+    grid-template-columns: 1fr;
+    row-gap: 0.5em;
+    padding: 1.5em 0;
+  }
+
+  .blog-row__date,
+  .blog-row__main,
+  .blog-row__meta {
+    grid-column: 1 / -1;
+  }
+
+  .blog-row__meta {
+    justify-content: flex-start;
+  }
+
+  .blog-row__arrow {
+    display: none;
+  }
 }
 
-.blog-list__empty-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--us-text-primary);
-  margin: 0 0 var(--us-space-2);
-}
-
-.blog-list__empty-message {
-  font-size: 0.875rem;
-  color: var(--us-text-secondary);
-  margin: 0;
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   REDUCED MOTION
-   ═══════════════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
-  .timeline__line-fill {
+  .blog-row__title,
+  .blog-row__arrow,
+  .blog-list__state-btn,
+  .blog-list__state-dot {
     transition: none;
-  }
-
-  .timeline__node-dot {
-    transition: none;
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   MOBILE
-   ═══════════════════════════════════════════════════════════════ */
-@media (max-width: 768px) {
-  .blog-timeline__featured-grid {
-    gap: var(--us-space-6);
-  }
-
-  .timeline {
-    padding-left: var(--us-space-6);
-  }
-
-  .timeline__line {
-    left: 3px;
-  }
-
-  .timeline__node {
-    margin-left: -25px;
-    width: 10px;
-    height: 10px;
   }
 }
 </style>

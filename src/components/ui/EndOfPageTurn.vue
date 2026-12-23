@@ -1,87 +1,52 @@
 <!--
-  EndOfPageTurn — 8.8 滚到底转页（DOM 降级版），全局挂载在 App.vue，
-  位置在 </main> 与 <Footer/> 之间（提示条在页脚上方），哨兵用
-  Teleport 移到 App.vue 末尾的专用空容器 #page-turn-sentinel-target
-  （页面最底部、全部内容之后），不碰宇航员段与任何视图文件。
-  注意：不要把哨兵直接 Teleport 到 #app——2026-11-30 统一验收实测，
-  Vue 会把它插到 #app 第一个子节点（落在页顶、offsetTop 0），哨兵永
-  不可见、转页永不武装；专用容器内只有哨兵一个子节点，插前插后都在
-  页底（见 page-turn LOG §8）。
+  EndOfPageTurn — 滚到底转页（DOM 降级版，不接管滚动），全局挂载在
+  App.vue 的 </main> 与 <Footer/> 之间；哨兵 Teleport 到 App.vue
+  末尾专用容器 #page-turn-sentinel-target（页面最底部）。
 
-  提示条平时收起（max-h-0 / opacity-0，不占位）；武装后 500ms
-  ease.lusion 淡入展开。淡出类比原版 flipAnimation 的 hideRatio
-  0→0.3 透明度 1→0（交接单 §3.4），但用 DOM 的 opacity + max-h
-  收起实现，不做翻转——这是 DOM 降级版有意的简化。
+  v6 重做（2026-12-22 页尾误触 + 死空白）：提示不再是武装后才
+  展开的细条（footer 未及可读就跳页、展开还顶布局），而是常驻的
+  整幅“下一页”大块——纯蓝平涂、8vw 路由名、整块可点，与页脚
+  一起填满末屏。武装只改变箭头与提示文案，不改变高度。
+  自动转页须先静置 900ms，再累计 360px 故意 overscroll
+  （useEndOfPageTurn 状态机），连续滚动惯性永远攒不满。
 
-  武装是“闩锁式”的：IntersectionObserver 只负责武装，解除武装只靠
-  向上滚动（noteScrollUp）/ 路由变化 / 触发转页。提示条出现时会把
-  页脚向下顶约 3.5rem、哨兵随之移出视口，若用“哨兵不可见即解除武装”
-  会来回震荡，所以不那样做；代价是一次约 3.5rem 的平滑位移（500ms
-  过渡，不是跳变），见 LOG。
-
-  触摸说明：触摸上滑（touch-up）是向下滚动意图；键盘（ArrowDown /
-  PageDown / End / Space）绝不触发转页，键盘用户用 Tab 到链接自己点。
-  减少动态：不监听 wheel / touch，自动转页永不触发，只留静态链接。
-
-  DEFECT-1 回归（2026-12-01 最小修复）：手机 390×844 滚到底时提示条
-  在文档流中落在视口上方（rect y=-27.4~17.6），被 73px 固定顶栏盖住，
-  用户看不到警告、再上滑就直接跳页；375×812 下更严重（y=-46~-26，
-  完全出视口）。修法两层：① 窄屏（<768px）提示条改 fixed 贴底，
-  武装即在视口内可见，桌面仍走文档流、行为不变；② 结构守卫——
-  tryTurn 前实测提示条纵向中点是否在视口内，不可见时绝不触发。
+  可见性守卫（DEFECT-1 加强）：tryTurn 前实测大块至少 55% 在
+  视口内、中心点在视口内且未被宇航员舞台/顶栏盖住，否则
+  绝不自动转页；点击链接不受影响。键盘绝不触发；减少动态时
+  不监听 wheel/touch，只留静态链接。
 -->
 <template>
-  <div
+  <section
     v-if="nextRoute !== null"
     ref="promptBarRef"
     data-testid="page-turn-prompt"
-    class="page-turn overflow-hidden transition-[max-height,opacity,transform] duration-500 ease-[cubic-bezier(0.35,0,0,1)] motion-reduce:transition-none max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40"
-    :class="
-      armed
-        ? 'max-h-24 translate-y-0 opacity-100'
-        : 'pointer-events-none max-h-0 translate-y-2 opacity-0'
-    "
-    :aria-hidden="!armed"
+    class="page-turn"
+    :class="{ 'page-turn--armed': armed }"
+    aria-label="下一页"
   >
-    <div
-      class="flex items-center justify-between gap-4 bg-blue-600 px-4 py-3 text-white sm:px-6"
-    >
-      <RouterLink
-        :to="nextRoute.path"
-        :tabindex="armed ? 0 : -1"
-        class="text-sm font-medium text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        下一页：{{ nextRoute.name }}
-        <span aria-hidden="true">→</span>
-      </RouterLink>
-      <span class="hidden text-xs text-white/80 sm:inline">
-        {{ prefersReducedMotion ? '点击前往' : '再向下滚动一次，或点击前往' }}
+    <RouterLink :to="nextRoute.path" class="page-turn__link">
+      <span class="page-turn__label">下一页 · Next</span>
+      <span class="page-turn__name">
+        {{ nextRoute.name }}
+        <span class="page-turn__arrow" aria-hidden="true">→</span>
       </span>
-    </div>
-  </div>
+      <span class="page-turn__hint">
+        {{
+          prefersReducedMotion
+            ? '点这里前往'
+            : armed
+              ? '停一停，再继续向下滚动，或点这里前往'
+              : '滚到底后继续向下滚动，或点这里前往'
+        }}
+      </span>
+    </RouterLink>
+  </section>
   <!--
-    末段哨兵：必须在页面最底部（全部内容之后）。组件本身挂在 Footer 之前，
-    所以用 Teleport 把哨兵移到 App.vue 末尾的专用空容器
-    #page-turn-sentinel-target；容器不存在时（如单测挂载）就地渲染，
-    降级为“页脚上方哨兵 + 接近底部判定”的组合，功能不变。
-
-    defer 是必需的：容器由 App.vue 同一棵树渲染，挂载时整棵子树还是
-    脱离文档的（Vue 先建好子树再一次性插入），挂载瞬间
-    querySelector 找不到容器，target 会被记成 null，之后切 enabled
-    时 moveTeleport 拿 null 当容器抛错（vitest 全量曾报 1 个未处理错）。
-    defer 把目标解析推迟到整树挂载后，容器已入文档，能正确解析。
-    （另：不要直接 Teleport 到 #app——Vue 会把锚点先插进当时还是空的
-    #app，哨兵最终落在 #app 第一个子节点、页顶，永不武装。）
+    末段哨兵：必须在页面最底部（全部内容之后）。defer 让 Teleport
+    在整树挂载后解析容器；不要直接 Teleport 到 #app（会插到页顶）。
+    高 16px 防亚像素布局让可见比跌破 0.9 阈值。
   -->
   <Teleport defer to="#page-turn-sentinel-target" :disabled="!canTeleport">
-    <!--
-      哨兵高 16px（h-4），不是 1px：1px 哨兵在文档底缘会受亚像素布局影响，
-      实测滚到底时可见比只有 0.859（< 0.9 阈值），永不武装——末段内容高度
-      之和是带小数的，哨兵顶边落在 9701.14 之类的位置，1px 盒子只有
-      0.86px 露在视口内。16px 时最坏可见比 (16-1)/16 = 0.9375 ≥ 0.9，
-      0.9 阈值本身（交接单确证值）不用动。哨兵无背景、aria-hidden，
-      只在页底多占 16px 空白。
-    -->
     <div
       ref="sentinelRef"
       data-testid="page-turn-sentinel"
@@ -120,19 +85,27 @@ const router = useRouter()
 const pages: readonly PageTurnEntry[] = pageTurnData
 
 /**
- * DEFECT-1 回归：提示条是否真的在用户视野内。用提示条纵向中点判定——
- * 手机武装时它曾落在视口上方（rect y=-27.4~17.6，中点 -4.9），被
- * 73px 固定顶栏盖住；中点在视口内即算可见。量不到（无布局 / 未挂载 /
- * 高度为 0）时返回 true，不拦截。
+ * 提示大块是否真的可读：至少 55% 落在视口内（与页脚同屏时
+ * 大块顶边可略出屏），且中心点最上层元素是
+ * 大块自身或其子元素（未被宇航员 fixed 舞台、顶栏或横幅盖住）。
+ * 量不到一律返回 false（fail-closed，v6 起不再 fail-open）。
  */
-const promptBarRef = ref<HTMLDivElement | null>(null)
+const promptBarRef = ref<HTMLElement | null>(null)
 const isPromptVisible = (): boolean => {
   const el = promptBarRef.value
-  if (!el || typeof el.getBoundingClientRect !== 'function') return true
+  if (!el || typeof el.getBoundingClientRect !== 'function') return false
   const rect = el.getBoundingClientRect()
-  if (rect.height === 0) return true
+  if (rect.height === 0 || rect.width === 0) return false
+  const visibleHeight =
+    Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)
+  if (visibleHeight / rect.height < 0.55) return false
   const centerY = rect.top + rect.height / 2
-  return centerY >= 0 && centerY <= window.innerHeight
+  if (centerY < 0 || centerY > window.innerHeight) return false
+  const topElement = document.elementFromPoint(
+    rect.left + rect.width / 2,
+    centerY
+  )
+  return topElement !== null && (topElement === el || el.contains(topElement))
 }
 
 const { armed, nextRoute, prefersReducedMotion, armFromObserver, noteScrollUp, tryTurn } =
@@ -148,6 +121,7 @@ const canTeleport = ref(false)
 
 let observer: IntersectionObserver | null = null
 let touchStartY: number | null = null
+let touchStartedAtMs = 0
 
 const checkNearBottom = (): boolean =>
   isNearBottom(window.scrollY, window.innerHeight, document.documentElement.scrollHeight)
@@ -161,9 +135,16 @@ const onScroll = (): void => {
   }
 }
 
+/** WheelEvent.deltaY 归一化到 px（line=16px，page=一屏）。 */
+const wheelMagnitudePx = (event: WheelEvent): number => {
+  if (event.deltaMode === 1) return event.deltaY * 16
+  if (event.deltaMode === 2) return event.deltaY * window.innerHeight
+  return event.deltaY
+}
+
 const onWheel = (event: WheelEvent): void => {
   if (event.deltaY > 0) {
-    tryTurn('wheel-down')
+    tryTurn('wheel-down', wheelMagnitudePx(event))
   } else if (event.deltaY < 0) {
     noteScrollUp(window.scrollY)
   }
@@ -172,6 +153,7 @@ const onWheel = (event: WheelEvent): void => {
 const onTouchStart = (event: TouchEvent): void => {
   const touch = event.touches[0]
   touchStartY = touch === undefined ? null : touch.clientY
+  touchStartedAtMs = Date.now()
 }
 
 const onTouchEnd = (event: TouchEvent): void => {
@@ -182,8 +164,9 @@ const onTouchEnd = (event: TouchEvent): void => {
   if (touch === undefined) return
   const deltaY = startY - touch.clientY
   if (deltaY > PAGE_TURN_TOUCH_SWIPE_PX) {
-    // 上滑 = 向下滚动意图。
-    tryTurn('touch-up')
+    // 上滑 = 向下滚动意图；位移即 overscroll 量，手势起点时刻
+    // 用于排除“把页面滚到底的那一滑”本身。
+    tryTurn('touch-up', deltaY, touchStartedAtMs)
   } else if (deltaY < -PAGE_TURN_TOUCH_SWIPE_PX) {
     noteScrollUp(window.scrollY)
   }
@@ -200,8 +183,6 @@ onMounted(async () => {
         if (entry === undefined) return
         armFromObserver(entry.intersectionRatio, checkNearBottom(), window.scrollY)
       },
-      // 阈值 0.9 对应 endSectionActiveThreshold 默认值（交接单 §3.4）；
-      // projectPage 的 2.5 是原版项目页特殊值，本站统一用 0.9，见 LOG。
       { threshold: [0, END_SECTION_ACTIVE_THRESHOLD] }
     )
     observer.observe(sentinelRef.value)
@@ -224,3 +205,85 @@ onUnmounted(() => {
   window.removeEventListener('touchend', onTouchEnd)
 })
 </script>
+
+<style scoped>
+/* 整幅纯蓝平涂（体系内章节色），12 列贴边、vw 量级，不做卡片。 */
+.page-turn {
+  background: var(--color-blue, #1a2ffb);
+  color: #fff;
+}
+
+.page-turn__link {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gap, 2vw);
+  align-content: space-between;
+  min-height: clamp(18rem, 36vh, 26rem);
+  padding: var(--base-padding-y, 4vw) var(--base-padding-x, 5vw);
+  color: inherit;
+  text-decoration: none;
+}
+
+.page-turn__label {
+  grid-column: 1 / span 6;
+  font-size: max(0.9vw, 0.8125rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page-turn__name {
+  grid-column: 1 / span 12;
+  margin-left: -0.06em;
+  font-size: max(8vw, 3rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.page-turn__arrow {
+  display: inline-block;
+  transition: transform 0.5s cubic-bezier(0.35, 0, 0, 1);
+}
+
+.page-turn__link:hover .page-turn__arrow,
+.page-turn__link:focus-visible .page-turn__arrow,
+.page-turn--armed .page-turn__arrow {
+  transform: translateX(0.18em);
+}
+
+.page-turn__hint {
+  grid-column: 7 / span 6;
+  justify-self: end;
+  font-size: max(0.9vw, 0.8125rem);
+  font-weight: 400;
+  line-height: 1.4;
+  color: rgb(255 255 255 / 78%);
+  text-align: right;
+}
+
+.page-turn__link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -6px;
+}
+
+@media (max-width: 812px) {
+  .page-turn__link {
+    min-height: 18rem;
+    padding-left: 25px;
+    padding-right: 25px;
+  }
+
+  .page-turn__hint {
+    grid-column: 1 / span 12;
+    justify-self: start;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-turn__arrow {
+    transition: none;
+  }
+}
+</style>

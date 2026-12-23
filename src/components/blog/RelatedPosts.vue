@@ -8,7 +8,7 @@ interface Props {
 }
 
 withDefaults(defineProps<Props>(), {
-  title: '相关文章'
+  title: '接着看'
 })
 
 const emit = defineEmits<{
@@ -30,20 +30,15 @@ v-for="post in posts" :key="post.id" variant="blog" :title="post.title" :descrip
 
 <style scoped>
 .related-posts {
-  margin-top: var(--us-space-12);
-  padding: var(--us-space-8);
-  background-color: var(--us-surface-hover);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
+  margin-top: 5em;
 }
 
 .related-posts__title {
-  margin: 0 0 var(--us-space-6) 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--us-text-primary);
-  padding-bottom: var(--us-space-4);
-  border-bottom: 1px solid var(--us-border);
+  margin: 0 0 1.2em;
+  font-size: clamp(1.5rem, 2.2vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--color-black);
 }
 
 .related-posts__grid {
@@ -55,12 +50,7 @@ v-for="post in posts" :key="post.id" variant="blog" :title="post.title" :descrip
 /* ===== 响应式 ===== */
 @media (max-width: 768px) {
   .related-posts {
-    padding: var(--us-space-6);
-    margin-top: var(--us-space-8);
-  }
-
-  .related-posts__title {
-    font-size: 1.125rem;
+    margin-top: 3em;
   }
 
   .related-posts__grid {

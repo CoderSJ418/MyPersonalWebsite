@@ -1,5 +1,5 @@
 ---
-title: Structured Outputs：让 AI 返回值从“像 JSON”变成可验证接口
+title: AI 返回的 JSON，我从来不直接信
 date: '2024-08-06'
 updatedAt: '2026-07-15'
 author: 佘杰
@@ -10,7 +10,7 @@ tags:
 category: AI 工程
 readTime: 10
 coverImage: /images/projects/blog-system.svg
-excerpt: 从 2024 年 Structured Outputs 的发布理解 AI 功能的接口设计：模型负责生成候选结果，Schema 负责约束结构，业务代码仍负责权限、事实和副作用验证。
+excerpt: Structured Outputs 能保证格式对，但保证不了内容对。Schema 管结构，业务代码管权限和事实——这篇写前端接 AI 返回值时我守的三层边界。
 ---
 
 > 本文是 2026 年回看 2024 年 AI 工程变化的笔记。真正重要的转折不是模型“更会聊天”，而是输出开始能够进入传统软件的类型、校验和测试体系。

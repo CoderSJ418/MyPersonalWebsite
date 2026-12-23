@@ -27,7 +27,7 @@ describe('project case context', () => {
     const reader = mount(ProjectCaseContext, { props: { data: context, density: 'reader' } })
     expect(reader.text()).toContain('团队成果')
     expect(reader.text()).toContain('双端交付')
-    expect(reader.text()).toContain('案例边界')
+    expect(reader.text()).toContain('能公开到哪一步')
     expect(
       mount(ProjectCaseContext, { props: { data: {}, density: 'reader' } })
         .find('section')

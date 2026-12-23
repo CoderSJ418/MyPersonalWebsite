@@ -7,9 +7,9 @@
   >
     <canvas ref="canvasRef" class="shader-canvas" aria-hidden="true"></canvas>
     <div v-if="!decorative" class="shader-copy">
-      <span>REAL WEBGL</span>
-      <strong>Motion / Shader / Responsive</strong>
-      <p>原生 WebGL fragment shader · 无图片素材</p>
+      <span>真 WebGL</span>
+      <strong>把鼠标放上来试试</strong>
+      <p>纯 shader 画的，没有图片。</p>
     </div>
   </div>
 </template>
@@ -192,8 +192,8 @@ onUnmounted(() => {
   height: 100%;
   min-height: 20rem;
   overflow: hidden;
-  border-radius: 1rem;
-  background: #f8fbff;
+  border-radius: 20px;
+  background: #f0f1fa;
 }
 .shader-canvas {
   position: absolute;
@@ -210,18 +210,18 @@ onUnmounted(() => {
   pointer-events: none;
 }
 .shader-copy span {
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: #2563eb;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #1a2ffb;
 }
 .shader-copy strong {
   font-size: 1.25rem;
-  color: #0f172a;
+  font-weight: 500;
+  color: #000;
 }
 .shader-copy p {
   margin: 0;
   font-size: 0.8rem;
-  color: #64748b;
+  color: rgb(0 0 0 / 60%);
 }
 </style>

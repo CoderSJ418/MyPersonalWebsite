@@ -181,7 +181,7 @@ v-if="relatedPosts.length > 0" :posts="relatedPosts"
     <transition name="toast">
       <div v-if="showShareToast" class="blog-detail__toast">
         <LinkIcon :size="14" />
-        链接已复制到剪贴板
+        链接复制好了
       </div>
     </transition>
   </div>
@@ -190,9 +190,14 @@ v-if="relatedPosts.length > 0" :posts="relatedPosts"
 <style scoped>
 /* ===== 根容器 ===== */
 .blog-detail {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: var(--us-space-8) var(--us-space-6);
+  padding: var(--base-padding-y) var(--base-padding-x) calc(var(--base-padding-y) * 2);
+}
+
+@media (max-width: 812px) {
+  .blog-detail {
+    padding-left: 25px;
+    padding-right: 25px;
+  }
 }
 
 /* ===== 分享按钮 ===== */
@@ -200,18 +205,19 @@ v-if="relatedPosts.length > 0" :posts="relatedPosts"
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  color: var(--us-text-tertiary);
-  background: var(--us-surface-hover);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
-  transition: color, background-color, border-color, opacity var(--us-duration-fast) var(--us-easing);
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-black);
+  background: var(--color-white);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
 }
 
 .blog-detail__share:hover {
-  color: var(--us-accent);
-  border-color: var(--us-accent);
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
 .blog-detail__share:focus-visible {
@@ -220,20 +226,25 @@ v-if="relatedPosts.length > 0" :posts="relatedPosts"
 }
 
 /* ===== 内容区域 — 双栏 ===== */
+/* 正文落在栅格列上：正文 2–8 列（65ch 阅读宽），目录 10–12 列 */
 .blog-detail__content-wrapper {
   display: grid;
-  grid-template-columns: 1fr 240px;
-  gap: var(--us-space-8);
-  margin-bottom: var(--us-space-12);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  margin-bottom: 2em;
+}
+
+.blog-detail__content-wrapper > :not(.blog-detail__sidebar) {
+  grid-column: 2 / span 7;
+  min-width: 0;
 }
 
 .blog-detail__sidebar {
+  grid-column: 10 / span 3;
   position: sticky;
-  top: 5rem;
-  width: 240px;
-  min-width: 240px;
+  top: calc(var(--us-header-height) + 2rem);
   height: fit-content;
-  max-height: calc(100vh - 7rem);
+  max-height: calc(100vh - 9rem);
   overflow-y: auto;
   order: 2;
 }
@@ -249,10 +260,10 @@ v-if="relatedPosts.length > 0" :posts="relatedPosts"
   gap: var(--us-space-2);
   padding: var(--us-space-3) var(--us-space-5);
   font-size: 0.875rem;
-  color: var(--us-text-primary);
-  background: var(--us-surface-hover);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--us-depth-2);
+  color: var(--color-white);
+  background: var(--color-black);
+  border-radius: 6.25em;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
   z-index: var(--z-notification);
 }
 
@@ -268,14 +279,25 @@ v-if="relatedPosts.length > 0" :posts="relatedPosts"
 }
 
 /* ===== 响应式 ===== */
-@media (max-width: 768px) {
-  .blog-detail {
-    padding: var(--us-space-6) var(--us-space-4);
+@media (max-width: 1024px) {
+  .blog-detail__content-wrapper > :not(.blog-detail__sidebar) {
+    grid-column: 1 / span 8;
   }
 
+  .blog-detail__sidebar {
+    grid-column: 10 / span 3;
+  }
+}
+
+@media (max-width: 812px) {
   .blog-detail__content-wrapper {
     grid-template-columns: 1fr;
-    gap: var(--us-space-8);
+    row-gap: 2em;
+  }
+
+  .blog-detail__content-wrapper > :not(.blog-detail__sidebar),
+  .blog-detail__sidebar {
+    grid-column: 1 / -1;
   }
 
   .blog-detail__sidebar {

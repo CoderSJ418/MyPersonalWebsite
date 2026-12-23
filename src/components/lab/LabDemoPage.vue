@@ -1,54 +1,56 @@
 <template>
-  <article
-    class="mx-auto max-w-6xl space-y-6 px-6 pb-10 pt-[calc(var(--us-header-height)+2.5rem)] lg:px-8"
-  >
-    <nav aria-label="面包屑" class="flex items-center gap-2 text-sm text-white/60">
+  <article class="px-5 pb-20 pt-[calc(var(--us-header-height)+1.5rem)] md:px-[2.5vw]">
+    <nav aria-label="面包屑" class="flex items-center gap-2 text-sm text-white/50">
       <RouterLink
         to="/lab"
-        class="inline-flex min-h-11 items-center hover:text-[#c1ff00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c1ff00]"
+        class="inline-flex min-h-11 items-center hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb]"
       >
         交互实验室
       </RouterLink>
       <span aria-hidden="true">/</span>
       <span aria-current="page" class="text-white">{{ effect.name }}</span>
     </nav>
-    <header>
-      <p class="mb-2 text-sm font-semibold text-[#c1ff00]">{{ effect.tags.join(' · ') }}</p>
-      <h1 class="text-3xl font-bold text-white">{{ effect.name }}</h1>
-      <p class="mt-3 max-w-3xl leading-7 text-white/70">{{ effect.description }}</p>
+    <header class="mt-2">
+      <p class="text-sm font-medium text-[#c1ff00]">{{ effect.tags.join(' · ') }}</p>
+      <h1 class="mt-2 text-[11vw] font-medium leading-[1.02] tracking-tight text-white sm:text-[5.5vw]">
+        {{ effect.name }}
+      </h1>
+      <p class="mt-4 max-w-3xl text-lg leading-8 text-white/70">{{ effect.description }}</p>
     </header>
-    <LabDemoStage :effect-id="effect.id" :component="effect.component" :params="params" />
-    <LabParamPanel
-      :params="effect.params"
-      :model-value="params"
-      :has-changes="hasChanges"
-      @update="updateParam"
-      @reset="resetParams"
-    />
-    <LabDemoGuidance :effect="effect" />
-    <LabCodePanel
-      :key="effect.id"
-      :effect-id="effect.id"
-      :usage="usage"
-      :source-loader="effect.loadSource"
-      @interaction="handleInteraction"
-    />
-    <aside
-      class="grid gap-4 rounded-xl border border-black/10 bg-white p-5 text-sm text-black/70 sm:grid-cols-2"
-    >
+    <div class="mt-10">
+      <LabDemoStage :effect-id="effect.id" :component="effect.component" :params="params" />
+    </div>
+    <div class="mt-6">
+      <LabParamPanel
+        :params="effect.params"
+        :model-value="params"
+        :has-changes="hasChanges"
+        @update="updateParam"
+        @reset="resetParams"
+      />
+    </div>
+    <div class="mt-6">
+      <LabDemoGuidance :effect="effect" />
+    </div>
+    <div class="mt-6">
+      <LabCodePanel
+        :key="effect.id"
+        :effect-id="effect.id"
+        :usage="usage"
+        :source-loader="effect.loadSource"
+        @interaction="handleInteraction"
+      />
+    </div>
+    <aside class="mt-6 grid gap-6 rounded-[20px] bg-white p-6 text-sm leading-6 text-black/60 sm:grid-cols-2">
       <div>
-        <h2 class="mb-2 font-semibold text-black">兼容与降级</h2>
+        <h2 class="mb-2 font-medium text-black">兼容性</h2>
         <p>{{ effect.compatibility.browsers }}</p>
         <p class="mt-1">{{ effect.compatibility.fallback }}</p>
       </div>
       <div>
-        <h2 class="mb-2 font-semibold text-black">源码授权</h2>
+        <h2 class="mb-2 font-medium text-black">源码</h2>
         <p>{{ effect.license }} · {{ originLabel }}</p>
-        <p class="mt-1">运行时依赖：{{ effect.dependencies.join('、') }}</p>
-        <p class="mt-1">
-          已验证宿主工具链：Vue 3.4、Vite 5、@vitejs/plugin-vue 5、TypeScript
-          5；构建工具由宿主项目提供。
-        </p>
+        <p class="mt-1">依赖：{{ effect.dependencies.join('、') }}</p>
       </div>
     </aside>
   </article>
@@ -103,8 +105,8 @@ const usage = computed(() => props.effect.createUsage(params.value))
 const originLabel = computed(
   () =>
     ({
-      original: '原创实现',
-      'clean-room': '净室实现',
+      original: '自己写的',
+      'clean-room': '照着效果自己重写的',
       'mit-adaptation': 'MIT 改编'
     })[props.effect.implementationOrigin]
 )

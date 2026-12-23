@@ -1,67 +1,67 @@
 <template>
-  <article class="mx-auto max-w-[1680px] px-4 pb-16 pt-[calc(var(--us-header-height)+1.5rem)] sm:px-6 lg:px-8">
-    <nav aria-label="面包屑" class="flex flex-wrap items-center gap-2 text-sm text-white/60">
-      <RouterLink to="/lab" class="inline-flex min-h-11 items-center hover:text-[#c1ff00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">交互实验室</RouterLink>
+  <article class="px-5 pb-20 pt-[calc(var(--us-header-height)+1.5rem)] md:px-[2.5vw]">
+    <nav aria-label="面包屑" class="flex flex-wrap items-center gap-2 text-sm text-white/50">
+      <RouterLink to="/lab" class="inline-flex min-h-11 items-center hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb]">交互实验室</RouterLink>
       <span aria-hidden="true">/</span>
-      <span class="hidden sm:inline">MotionSites 效果复刻 /</span>
       <span aria-current="page" class="text-white">{{ scene.title }}</span>
     </nav>
 
-    <header class="mt-3 max-w-5xl">
-      <p class="text-sm font-semibold text-[#c1ff00]">
-        {{ scene.referenceCategory }} · {{ scene.renderer.toUpperCase() }}
-      </p>
-      <h1 class="mt-2 text-4xl font-bold tracking-tight text-white sm:text-5xl">
+    <header class="mt-2">
+      <p class="text-sm font-medium text-[#c1ff00]">{{ scene.referenceCategory }}</p>
+      <h1 class="mt-2 text-[11vw] font-medium leading-[1.02] tracking-tight text-white sm:text-[5.5vw]">
         {{ scene.title }}
       </h1>
-      <p class="mt-3 max-w-3xl text-base leading-7 text-white/70 sm:text-lg sm:leading-8">
-        {{ scene.subtitle }}
-      </p>
+      <p class="mt-4 max-w-3xl text-lg leading-8 text-white/70">{{ scene.subtitle }}</p>
     </header>
 
-    <section class="mt-4 grid gap-5 sm:mt-6 xl:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <section class="mt-10 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div class="min-w-0">
-        <div class="mb-2 flex items-center justify-between gap-3 sm:mb-3 sm:items-end">
-          <div class="min-w-0">
-            <p class="text-[10px] font-semibold tracking-widest text-[#c1ff00] sm:text-xs">LIVE RECREATION</p>
-            <h2 class="mt-0.5 text-base font-semibold text-white sm:mt-1 sm:text-lg">实时效果预览</h2>
-          </div>
-          <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-            <span class="hidden text-xs text-white/60 sm:inline">{{ scene.renderer.toUpperCase() }} · {{ scene.variant }}</span>
-            <button type="button" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:min-h-11 sm:px-4 sm:text-sm" @click="enterImmersive">
-              放大预览
-            </button>
-          </div>
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h2 class="text-lg font-medium text-white">预览</h2>
+          <button
+            type="button"
+            class="inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-medium text-black transition hover:bg-[#1a2ffb] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb]"
+            @click="enterImmersive"
+          >
+            放大看
+          </button>
         </div>
         <div ref="stageRef" :class="stageClass" tabindex="-1" @keydown.esc="exitImmersive" @fullscreenchange="handleFullscreenChange">
           <MotionScenePreview :scene="scene" :params="params" />
-          <span class="pointer-events-none absolute bottom-4 left-4 z-10 rounded-full border border-white/20 bg-slate-950/55 px-3 py-1.5 text-[10px] font-semibold text-white backdrop-blur sm:text-xs">{{ presentation.interactionHint }}</span>
-          <button v-if="isImmersive" type="button" class="absolute right-4 top-4 z-20 inline-flex min-h-11 items-center rounded-xl border border-white/30 bg-slate-950/70 px-4 text-sm font-semibold text-white backdrop-blur hover:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" @click="exitImmersive">
-            退出沉浸
+          <span class="pointer-events-none absolute bottom-4 left-4 z-10 rounded-full bg-black/45 px-3 py-1.5 text-xs font-medium text-white backdrop-blur">{{ presentation.interactionHint }}</span>
+          <button
+            v-if="isImmersive"
+            type="button"
+            class="absolute right-4 top-4 z-20 inline-flex min-h-11 items-center rounded-full bg-black/60 px-5 text-sm font-medium text-white backdrop-blur transition hover:bg-[#1a2ffb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            @click="exitImmersive"
+          >
+            退出全屏
           </button>
         </div>
+        <p class="mt-4 text-xs leading-5 text-white/50">
+          参考：MotionSites 公开预览里的 {{ scene.referenceName }}，代码自己写的。
+          <a :href="scene.referenceUrl" target="_blank" rel="noopener noreferrer" class="text-white underline underline-offset-4 hover:text-[#c1ff00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb]">去看看原作 ↗</a>
+        </p>
       </div>
+
       <aside class="xl:sticky xl:top-[calc(var(--us-header-height)+1.5rem)] xl:self-start">
-        <div class="mb-3">
-          <p class="text-xs font-semibold tracking-widest text-[#c1ff00]">TUNING</p>
-          <h2 class="mt-1 text-lg font-semibold text-white">场景参数</h2>
-        </div>
         <LabParamPanel :params="scene.params" :model-value="params" :has-changes="hasChanges" @update="updateParam" @reset="resetParams" />
-        <div class="mt-4 rounded-2xl border border-black/10 bg-white p-4">
-          <p class="text-xs font-semibold text-slate-900">参考识别</p>
-          <dl class="mt-3 space-y-2 text-sm text-slate-600">
-            <div class="flex justify-between gap-4"><dt>MotionSites</dt><dd class="font-medium text-slate-900">{{ scene.referenceName }}</dd></div>
-            <div class="flex justify-between gap-4"><dt>分类</dt><dd>{{ scene.referenceCategory }}</dd></div>
-            <div class="flex justify-between gap-4"><dt>实现</dt><dd>{{ scene.renderer.toUpperCase() }}</dd></div>
-          </dl>
-          <a :href="scene.referenceUrl" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-blue-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">查看 MotionSites 公开参考 ↗</a>
-          <p class="mt-3 border-t border-slate-200 pt-3 text-xs leading-5 text-slate-500">依据公开预览与教程中的视觉/交互特征原创实现，不复制付费 Prompt 或站点源码。</p>
-        </div>
-        <details v-if="recipes.length" class="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
-          <summary class="cursor-pointer text-sm font-semibold text-slate-900">Prompt 配件 · {{ recipes.length }}</summary>
-          <p class="mt-2 text-xs leading-5 text-slate-500">配方只改变创作目标与可调预设，不再冒充新的视觉作品。</p>
+        <details v-if="recipes.length" class="group mt-4 rounded-[20px] bg-white p-5">
+          <summary class="cursor-pointer list-none font-medium text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb] [&::-webkit-details-marker]:hidden">
+            配套提示词 · {{ recipes.length }}
+            <span class="float-right text-black/40 group-open:hidden">展开 ↓</span>
+            <span class="float-right hidden text-black/40 group-open:inline">收起 ↑</span>
+          </summary>
+          <p class="mt-2 text-xs leading-5 text-black/50">想换个方向做？这些提示词可以直接拿去用。</p>
           <div class="mt-3 flex flex-wrap gap-2">
-            <RouterLink v-for="recipe in recipes" :key="recipe.id" :to="`/lab/prompts/${recipe.id}`" class="rounded-full bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">{{ recipe.title }}</RouterLink>
+            <RouterLink
+              v-for="recipe in recipes"
+              :key="recipe.id"
+              :to="`/lab/prompts/${recipe.id}`"
+              class="rounded-full bg-off-white px-3 py-1.5 text-xs font-medium text-black transition hover:bg-[#1a2ffb] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb]"
+            >
+              {{ recipe.title }}
+            </RouterLink>
           </div>
         </details>
       </aside>
@@ -107,8 +107,8 @@ const analyticsEffectId = computed<LabEffectId>(
 )
 const stageClass = computed(() =>
   isImmersive.value
-    ? 'fixed inset-0 z-[100] h-[100dvh] w-[100dvw] overflow-hidden bg-slate-950'
-    : 'relative h-[clamp(22rem,52vh,30rem)] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm md:h-[clamp(32rem,68vh,44rem)] xl:h-[clamp(37.5rem,68vh,46rem)]'
+    ? 'fixed inset-0 z-[100] h-[100dvh] w-[100dvw] overflow-hidden bg-black'
+    : 'relative h-[clamp(22rem,52vh,30rem)] overflow-hidden rounded-[20px] bg-white md:h-[clamp(32rem,68vh,44rem)] xl:h-[clamp(37.5rem,68vh,46rem)]'
 )
 
 const enterImmersive = async () => {

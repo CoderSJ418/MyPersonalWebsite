@@ -7,7 +7,9 @@ import {
   PAGE_TURN_ARM_SETTLE_MS,
   PAGE_TURN_COOLDOWN_MS,
   PAGE_TURN_EASE,
+  PAGE_TURN_INTENT_GAP_MS,
   PAGE_TURN_NEAR_BOTTOM_PX,
+  PAGE_TURN_OVERSHOOT_PX,
   computeNextRoute,
   createPageTurnMachine,
   isNearBottom,
@@ -124,25 +126,57 @@ describe('createPageTurnMachine — 状态机', () => {
     expect(machine.shouldTurn('touch-up', clearCtx())).toBe(false)
   })
 
-  it('武装后向下滚动意图触发，向上与键盘意图不触发', () => {
+  it('武装后须静置并累计三格滚轮才触发，向上与键盘意图不触发', () => {
     const machine = createPageTurnMachine(PAGES)
     expect(armAt(machine, 2000)).toBe(true)
     expect(machine.state.armed).toBe(true)
-    // 静置期 400ms 未过。
+    // 静置期 900ms 未过；这一格还把静置计时推到 2200。
     expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 2200 }))).toBe(false)
-    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 2400 }))).toBe(true)
-    expect(machine.shouldTurn('touch-up', clearCtx({ nowMs: 2400 }))).toBe(true)
-    expect(machine.shouldTurn('wheel-up', clearCtx({ nowMs: 2400 }))).toBe(false)
-    expect(machine.shouldTurn('touch-down', clearCtx({ nowMs: 2400 }))).toBe(false)
-    expect(machine.shouldTurn('keyboard', clearCtx({ nowMs: 2400 }))).toBe(false)
+    // 静置满后逐格累计 120px，第三格才满 360px。
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3100 }))).toBe(false)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3200 }))).toBe(false)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3300 }))).toBe(true)
+    expect(machine.shouldTurn('wheel-up', clearCtx({ nowMs: 3300 }))).toBe(false)
+    expect(machine.shouldTurn('touch-down', clearCtx({ nowMs: 3300 }))).toBe(false)
+    expect(machine.shouldTurn('keyboard', clearCtx({ nowMs: 3300 }))).toBe(false)
   })
 
-  it('武装后静置期边界：恰好 400ms 可触发', () => {
-    expect(PAGE_TURN_ARM_SETTLE_MS).toBe(400)
+  it('连续滚动惯性永远攒不满：每格重置静置计时', () => {
+    expect(PAGE_TURN_ARM_SETTLE_MS).toBe(900)
+    expect(PAGE_TURN_OVERSHOOT_PX).toBe(360)
+    expect(PAGE_TURN_INTENT_GAP_MS).toBe(700)
     const machine = createPageTurnMachine(PAGES)
     armAt(machine, 2000)
-    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 2399 }))).toBe(false)
-    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 2400 }))).toBe(true)
+    for (let nowMs = 2200; nowMs <= 5000; nowMs += 200) {
+      expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs }))).toBe(false)
+    }
+    expect(machine.state.overshootPx).toBe(0)
+    // 停满 900ms 后，故意三格才触发。
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 5900 }))).toBe(false)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 6000 }))).toBe(false)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 6100 }))).toBe(true)
+  })
+
+  it('把页面滚到底的那一滑本身不计数，静置后的明确上滑才计数', () => {
+    const machine = createPageTurnMachine(PAGES)
+    armAt(machine, 2000)
+    // 手势 2500 开始（静置未满）、3500 结束，即使位移 500px 也不触发。
+    expect(machine.shouldTurn('touch-up', clearCtx({ nowMs: 3500 }), 500, 2500)).toBe(false)
+    // 停满静置后新的一滑，位移满 360px 触发。
+    expect(machine.shouldTurn('touch-up', clearCtx({ nowMs: 4500 }), 360, 4400)).toBe(true)
+  })
+
+  it('累计间隔超时清零，零星误触不跨时累加', () => {
+    const machine = createPageTurnMachine(PAGES)
+    armAt(machine, 2000)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3000 }))).toBe(false)
+    expect(machine.state.overshootPx).toBe(120)
+    // 间隔 800ms（>700 且 <900）：清零且这一格不计数。
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3800 }))).toBe(false)
+    expect(machine.state.overshootPx).toBe(0)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 4700 }))).toBe(false)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 4800 }))).toBe(false)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 4900 }))).toBe(true)
   })
 
   it('冷却期内不触发：刚 resetForRoute 时 1500ms 内全拦', () => {
@@ -153,7 +187,7 @@ describe('createPageTurnMachine — 状态机', () => {
     expect(machine.state.armed).toBe(false)
     machine.arm(1, true, 5100, 5000)
     expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 6400 }))).toBe(false)
-    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 6500 }))).toBe(true)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 7300 }), 360)).toBe(true)
   })
 
   it('转场进行中 / 预加载器显示中 / 减少动态时不触发', () => {
@@ -167,13 +201,13 @@ describe('createPageTurnMachine — 状态机', () => {
     expect(
       machine.shouldTurn('wheel-down', clearCtx({ nowMs, prefersReducedMotion: true }))
     ).toBe(false)
-    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs }))).toBe(true)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3900 }), 360)).toBe(true)
   })
 
   it('同一页内触发一次后锁住，向上滚动解除后才能再次武装', () => {
     const machine = createPageTurnMachine(PAGES)
     armAt(machine, 2000)
-    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3000 }))).toBe(true)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3000 }), 360)).toBe(true)
     machine.markTurned(3000)
     expect(machine.state.armed).toBe(false)
     expect(machine.state.turnedOnce).toBe(true)
@@ -207,7 +241,9 @@ describe('createPageTurnMachine — 状态机', () => {
       turnedOnce: false,
       cooldownUntilMs: 7500,
       armedAtMs: 0,
-      armedScrollY: 0
+      armedScrollY: 0,
+      overshootPx: 0,
+      lastDownIntentAtMs: 0
     })
   })
 
@@ -230,9 +266,9 @@ describe('createPageTurnMachine — 状态机', () => {
     const machine = createPageTurnMachine(PAGES)
     armAt(machine, 2000)
     expect(
-      machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3000, promptVisible: true }))
+      machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3000, promptVisible: true }), 360)
     ).toBe(true)
-    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3000 }))).toBe(true)
+    expect(machine.shouldTurn('wheel-down', clearCtx({ nowMs: 3000 }), 360)).toBe(true)
   })
 })
 
@@ -297,12 +333,16 @@ describe('useEndOfPageTurn — Vue 包装', () => {
     expect(api.nextRoute.value).toEqual({ path: '/projects', name: '项目展示' })
     expect(api.armed.value).toBe(false)
 
-    // 冷却 1500ms 过后武装，再静置 400ms。
+    // 冷却过后武装；静置 900ms 后累计三格滚轮才转页。
     vi.advanceTimersByTime(2000)
     expect(api.armFromObserver(1, true, 5000)).toBe(true)
     expect(api.armed.value).toBe(true)
     expect(api.tryTurn('wheel-down')).toBe(false)
-    vi.advanceTimersByTime(500)
+    vi.advanceTimersByTime(900)
+    expect(api.tryTurn('wheel-down')).toBe(false)
+    vi.advanceTimersByTime(100)
+    expect(api.tryTurn('wheel-down')).toBe(false)
+    vi.advanceTimersByTime(100)
     expect(api.tryTurn('wheel-down')).toBe(true)
     await vi.advanceTimersByTimeAsync(0)
     await nextTick()
@@ -366,8 +406,8 @@ describe('useEndOfPageTurn — Vue 包装', () => {
     const { wrapper, api } = mountHost(router, { promptVisible: () => true })
     vi.advanceTimersByTime(2000)
     expect(api.armFromObserver(1, true, 5000)).toBe(true)
-    vi.advanceTimersByTime(500)
-    expect(api.tryTurn('wheel-down')).toBe(true)
+    vi.advanceTimersByTime(1000)
+    expect(api.tryTurn('wheel-down', 360)).toBe(true)
     await vi.advanceTimersByTimeAsync(0)
     await nextTick()
     expect(router.currentRoute.value.path).toBe('/projects')

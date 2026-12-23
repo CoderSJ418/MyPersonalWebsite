@@ -1,16 +1,16 @@
 <template>
   <div
     data-lab-preview
-    class="relative min-h-64 overflow-hidden rounded-xl border border-slate-200 bg-off-white p-4 sm:p-6"
+    class="relative min-h-64 overflow-hidden rounded-[20px] bg-white p-4 sm:p-6"
   >
     <div
       v-if="runtimeError"
       class="flex min-h-64 flex-col items-center justify-center gap-3 text-center"
       role="alert"
     >
-      <p class="font-medium text-slate-900">演示运行时出现问题</p>
-      <button type="button" class="rounded-lg bg-blue-600 px-4 py-2 text-white" @click="retry">
-        重新加载演示
+      <p class="font-medium text-black">这个效果刚才出错了</p>
+      <button type="button" class="min-h-11 rounded-full bg-[#1a2ffb] px-5 py-2 font-medium text-white transition hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb]" @click="retry">
+        重新加载
       </button>
     </div>
     <component :is="component" v-else :key="renderKey" v-bind="params" />

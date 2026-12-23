@@ -1,5 +1,5 @@
 ---
-title: Responses API 与 Agents SDK：先画清边界，再让 Agent 调工具
+title: 让 Agent 调工具之前，先把状态画出来
 date: '2025-03-11'
 updatedAt: '2026-07-15'
 author: 佘杰
@@ -10,7 +10,7 @@ tags:
 category: AI 工程
 readTime: 11
 coverImage: /images/projects/blog-system.svg
-excerpt: 用状态、工具权限、确认点和追踪信息拆解 Agent 工程，说明 Responses API 与 Agents SDK 解决了什么，以及哪些安全与业务责任仍属于应用。
+excerpt: Responses API 和 Agents SDK 解决了调用和编排，但状态放哪、工具能动什么、出错谁兜底，还是应用自己的事。这篇是我拆这类系统时的顺序。
 ---
 
 > 本文是 2026 年回看 2025 年 Agent 工程变化的笔记。Agent 的核心不是“自动做更多事”，而是让模型在受控状态机里选择下一步，并让每一步都能验证、拒绝和追踪。

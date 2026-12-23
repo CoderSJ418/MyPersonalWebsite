@@ -14,7 +14,7 @@ ref="dialogRef" role="dialog" aria-modal="true" aria-labelledby="search-modal-ti
             <Search class="sm__search-icon" />
             <input
 id="search-modal-title" ref="searchInput" v-model="searchStore.query" type="text"
-              placeholder="搜索博客文章..." aria-label="搜索博客文章" class="sm__input" @keydown="handleKeydown" />
+              placeholder="搜文章，比如 INP、Vue、光效" aria-label="搜索文章" class="sm__input" @keydown="handleKeydown" />
             <div class="sm__hints">
               <kbd class="sm__kbd">
                 <span class="sm__kbd-key">↑↓</span>
@@ -41,14 +41,14 @@ id="search-modal-title" ref="searchInput" v-model="searchStore.query" type="text
             <!-- 无结果 -->
             <div v-else-if="hasNoResults" class="sm__empty">
               <SearchX class="sm__empty-icon" />
-              <p class="sm__empty-title">未找到相关博客文章</p>
-              <p class="sm__empty-subtitle">尝试其他关键词</p>
+              <p class="sm__empty-title">没搜到这样的文章。</p>
+              <p class="sm__empty-subtitle">换个词试试，比如 Vue、性能、光效。</p>
             </div>
 
             <!-- 显示搜索历史 -->
             <div v-else-if="!searchStore.query && searchStore.history.length > 0" class="sm__history">
               <div class="sm__history-header">
-                <h3 class="sm__history-title">搜索历史</h3>
+                <h3 class="sm__history-title">最近搜过</h3>
                 <button class="sm__history-clear" @click="searchStore.clearHistory">
                   清除
                 </button>
@@ -85,8 +85,8 @@ v-for="(item, index) in searchStore.results.items" :key="item.id" :class="[
             <!-- 空状态提示 -->
             <div v-else-if="!searchStore.query" class="sm__empty">
               <Search class="sm__empty-icon" />
-              <p class="sm__empty-title">输入关键词开始搜索</p>
-              <p class="sm__empty-subtitle">搜索技术博客文章</p>
+              <p class="sm__empty-title">想找哪篇？</p>
+              <p class="sm__empty-subtitle">输入关键词，只搜博客文章。</p>
             </div>
           </div>
 
@@ -103,7 +103,7 @@ v-for="(item, index) in searchStore.results.items" :key="item.id" :class="[
                 跳转
               </span>
             </div>
-            <span class="sm__footer-count">共 {{ searchStore.results.total }} 篇博客</span>
+            <span class="sm__footer-count">找到 {{ searchStore.results.total }} 篇</span>
           </div>
         </div>
       </div>
@@ -227,12 +227,12 @@ watch(
 .sm__dialog {
   position: relative;
   width: 100%;
-  max-width: 42rem;
+  max-width: 44rem;
   background: var(--color-white);
   /* 白面板内条目面下沉一档 offWhite */
   --us-surface: var(--color-off-white);
-  border-radius: var(--radius-xl, 1rem);
-  box-shadow: var(--us-depth-3);
+  border-radius: 1.5rem;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
   overflow: hidden;
 }
 
@@ -291,7 +291,7 @@ watch(
   font-weight: 500;
   color: var(--us-text-tertiary);
   background: var(--us-surface);
-  border-radius: var(--radius-md, 0.375rem);
+  border-radius: 6.25em;
 }
 
 .sm__kbd-key {
@@ -314,8 +314,8 @@ watch(
 .sm__spinner {
   width: 2rem;
   height: 2rem;
-  border: 2px solid var(--us-accent-border);
-  border-top-color: transparent;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+  border-top-color: var(--color-black);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }
@@ -384,17 +384,20 @@ watch(
 }
 
 .sm__history-tag {
-  padding: var(--us-space-2) var(--us-space-3);
+  padding: 0.55em 1.15em;
   font-size: 0.875rem;
-  background: var(--us-surface);
-  color: var(--us-text-secondary);
+  font-weight: 500;
+  background: var(--color-off-white);
+  color: var(--color-black);
   border: none;
-  border-radius: var(--radius-md, 0.375rem);
-  transition: background var(--us-duration-fast) var(--us-easing);
+  border-radius: 6.25em;
+  cursor: pointer;
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
 }
 
 .sm__history-tag:hover {
-  background: var(--us-surface-hover);
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
 /* ===== 结果列表 ===== */
@@ -407,21 +410,18 @@ watch(
 
 .sm__result {
   padding: var(--us-space-4);
-  border-radius: var(--radius-lg, 0.75rem);
+  border-radius: 1rem;
   cursor: pointer;
-  border: 1px solid transparent;
-  transition:
-    background var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing);
+  transition: background var(--us-duration-fast) var(--us-easing);
 }
 
 .sm__result:hover {
-  background: var(--us-surface-hover);
+  background: var(--color-off-white);
 }
 
 .sm__result--selected {
-  background: var(--us-accent-subtle);
-  border-color: var(--us-accent-border);
+  background: var(--color-off-white);
+  box-shadow: inset 0 0 0 2px var(--color-black);
 }
 
 .sm__result-body {
@@ -437,8 +437,10 @@ watch(
 
 .sm__result-title {
   margin: 0 0 0.25rem;
+  font-size: 1.0625rem;
   font-weight: 500;
-  color: var(--us-text-primary);
+  line-height: 1.35;
+  color: var(--color-black);
 }
 
 .sm__result-desc {
@@ -494,8 +496,8 @@ watch(
 
 .sm__footer-kbd {
   padding: var(--us-space-1) var(--us-space-2);
-  background: var(--us-surface-hover);
-  border-radius: var(--radius-md, 0.375rem);
+  background: var(--color-off-white);
+  border-radius: 6.25em;
   font-size: 0.75rem;
 }
 

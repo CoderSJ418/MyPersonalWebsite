@@ -64,40 +64,27 @@ const emit = defineEmits<{
 .dn__back {
   display: inline-flex;
   align-items: center;
-  gap: var(--us-space-2);
-  padding: var(--us-space-2) var(--us-space-3);
-  font-size: 0.8125rem;
+  gap: 0.5em;
+  min-height: 44px;
+  padding: 0.7em 1.4em;
+  font-size: 0.9375rem;
   font-weight: 500;
-  color: var(--us-text-secondary);
-  background: var(--us-surface-hover);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg, 0.75rem);
-  box-shadow: var(--us-depth-1);
-  transition: transform, box-shadow, color, background-color, border-color, opacity var(--us-duration-fast) var(--us-easing);
-}
-
-@media (min-width: 640px) {
-  .dn__back {
-    padding: var(--us-space-2) var(--us-space-4);
-    font-size: 0.875rem;
-  }
+  color: var(--color-black);
+  background: var(--color-white);
+  border: 0;
+  border-radius: 6.25em;
+  cursor: pointer;
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
 }
 
 .dn__back:hover {
-  color: var(--us-text-primary);
-  border-color: var(--us-accent);
-  transform: translateX(-2px) translateY(-1px);
-  box-shadow: var(--us-depth-2-hover);
-}
-
-.dn__back:active {
-  transform: scale(0.95);
-  box-shadow: var(--us-depth-1);
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
 .dn__back:focus-visible {
-  outline: 2px solid var(--us-accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-blue);
+  outline-offset: 3px;
 }
 
 /* ===== 右侧操作区 ===== */

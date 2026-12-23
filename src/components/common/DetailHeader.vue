@@ -112,7 +112,7 @@ v-for="tag in tags" :key="tag" class="dh__tag" role="button" tabindex="0"
 }
 
 .dh--centered {
-  text-align: center;
+  text-align: left;
 }
 
 .dh--side-by-side {
@@ -156,12 +156,10 @@ v-for="tag in tags" :key="tag" class="dh__tag" role="button" tabindex="0"
   right: 1rem;
   padding: var(--us-space-2) var(--us-space-4);
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--project-details-btn-text, #ffffff);
-  background: var(--us-accent);
-  border-radius: var(--radius-md, 0.375rem);
-  box-shadow: var(--us-depth-1);
+  font-weight: 500;
+  color: var(--color-white);
+  background: var(--color-black);
+  border-radius: 6.25em;
 }
 
 /* ===== 主体区 ===== */
@@ -178,31 +176,28 @@ v-for="tag in tags" :key="tag" class="dh__tag" role="button" tabindex="0"
 }
 
 .dh__inner--centered {
-  max-width: var(--measure-normal);
-  margin: 0 auto;
-  align-items: center;
+  max-width: none;
+  margin: 0;
+  align-items: flex-start;
 }
 
 /* ===== 分类pill ===== */
 .dh__category {
   display: inline-block;
-  padding: var(--us-space-1) var(--us-space-3);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--us-accent);
-  background: var(--us-accent-subtle);
-  border: 1px solid var(--us-accent-border);
-  border-radius: var(--radius-md, 0.375rem);
+  padding: 0.55em 1.2em;
+  font-size: max(0.85vw, 0.8125rem);
+  font-weight: 500;
+  color: var(--color-black);
+  background: var(--color-dark-white);
+  border: 0;
+  border-radius: 6.25em;
   cursor: pointer;
-  transition: color, background-color, border-color, opacity var(--us-duration-fast) var(--us-easing);
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
 }
 
 .dh__category:hover {
-  background: var(--us-accent-border);
-  border-color: var(--us-accent-border);
-  transform: translateY(-1px);
-  box-shadow: var(--us-depth-2-hover);
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
 .dh__category:active {
@@ -213,11 +208,13 @@ v-for="tag in tags" :key="tag" class="dh__tag" role="button" tabindex="0"
 /* ===== 标题 ===== */
 .dh__title {
   margin: 0;
-  font-size: 2.75rem;
-  font-weight: 600;
-  line-height: var(--leading-tight);
+  margin-left: -0.03em;
+  max-width: 19em;
+  font-size: clamp(2rem, 4.2vw, 4.25rem);
+  font-weight: 500;
+  line-height: 1.12;
   color: var(--us-text-primary);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
 }
 
 /* ===== 描述 ===== */
@@ -229,7 +226,7 @@ v-for="tag in tags" :key="tag" class="dh__tag" role="button" tabindex="0"
 }
 
 .dh--centered .dh__description {
-  max-width: 600px;
+  max-width: 38em;
 }
 
 /* ===== 标签区 ===== */
@@ -241,25 +238,23 @@ v-for="tag in tags" :key="tag" class="dh__tag" role="button" tabindex="0"
 }
 
 .dh--centered .dh__tags {
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .dh__tag {
-  padding: var(--us-space-1) var(--us-space-2);
-  font-size: 0.75rem;
+  padding: 0.5em 1.1em;
+  font-size: max(0.85vw, 0.8125rem);
   font-weight: 500;
-  color: var(--us-text-tertiary);
-  background: var(--us-surface-hover);
-  border-radius: var(--radius-md, 0.375rem);
+  color: rgba(0, 0, 0, 0.65);
+  background: var(--color-dark-white);
+  border-radius: 6.25em;
   cursor: pointer;
-  transition: color var(--us-duration-fast) var(--us-easing), background var(--us-duration-fast) var(--us-easing), transform var(--us-duration-fast) var(--us-easing);
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
 }
 
 .dh__tag:hover {
-  color: var(--us-accent);
-  background: var(--us-accent-subtle);
-  transform: translateY(-1px);
-  box-shadow: var(--us-depth-2-hover);
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
 .dh__tag:active {

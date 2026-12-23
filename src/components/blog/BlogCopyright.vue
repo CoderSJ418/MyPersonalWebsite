@@ -18,25 +18,21 @@
 <style scoped>
 /* ===== 版权声明 ===== */
 .bc {
-  margin: var(--us-space-8) 0;
-  padding: var(--us-space-5) var(--us-space-6);
-  font-size: 0.8125rem;
-  color: var(--us-text-tertiary);
-  background: var(--us-surface-hover);
-  border-left: none;
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
-  text-align: center;
-  line-height: var(--leading-relaxed);
+  margin: 3em 0 0;
+  padding-top: 1.5em;
+  border-top: 1px solid rgba(0, 0, 0, 0.14);
+  font-size: 0.875rem;
+  color: rgba(0, 0, 0, 0.55);
+  line-height: 1.7;
 }
 
 .bc a {
-  color: var(--us-accent);
+  color: var(--color-black);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .bc a:hover {
-  color: var(--us-accent);
+  color: var(--color-black);
 }
 </style>

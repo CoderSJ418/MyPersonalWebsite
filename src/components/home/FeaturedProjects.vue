@@ -6,13 +6,7 @@ import { useCardZoom } from '@/composables/useCardZoom'
 import { useFeaturedCardMotion } from '@/composables/useFeaturedCardMotion'
 import CardWallParallax from '@/components/projects/CardWallParallax.vue'
 import { ChevronDown } from 'lucide-vue-next'
-import NumberTickerDemo from '@/views/Lab/demos/NumberTickerDemo.vue'
 import CTA from '@/components/ui/CTA.vue'
-
-interface FeaturedMetric {
-  label: string
-  value: string
-}
 
 interface FeaturedProject {
   id: string
@@ -27,8 +21,7 @@ interface FeaturedProject {
   narrative?: {
     challenge: string
     approach: string
-    impact: string
-    metrics?: FeaturedMetric[]
+    impact?: string
   } | null
 }
 
@@ -44,77 +37,14 @@ const cardMotion = useFeaturedCardMotion()
 
 const expandedId = ref<string | null>(null)
 
-// Static fallback data (used when store is unavailable)
-const fallbackProjects = [
-  {
-    id: '1',
-    title: '澳斯康生物官网重构项目',
-    category: '企业官网',
-    description:
-      'Vue 3 + TypeScript 重构的生物制药企业官网，首屏加载从 3.5s 降至 1.5s，Lighthouse Performance 96 分。',
-    techStack: ['Vue', 'TypeScript', 'Vite', 'Element Plus'],
-    narrative: {
-      challenge: '原官网技术栈老旧，首屏加载超过 3.5 秒',
-      approach: 'Vue 3 Composition API + TypeScript + Vite 全量重构',
-      impact: '首屏从3.5s降至1.5s，Performance 96、SEO 98',
-      metrics: [
-        { label: '首屏加载', value: '1.5s' },
-        { label: 'Lighthouse', value: '96分' }
-      ]
-    }
-  },
-  {
-    id: '2',
-    title: '企业后台管理系统',
-    category: 'SaaS',
-    description:
-      '基于 Vue 3 + Element Plus 的企业级后台管理系统，支持 20+ 业务模块，权限系统被多个项目复用。',
-    techStack: ['Vue', 'TypeScript', 'Pinia', 'Element Plus'],
-    narrative: {
-      challenge: '多业务线管理混乱，权限系统零散',
-      approach: '模块化架构 + RBAC 权限系统',
-      impact: '开发效率提升 40%，维护成本降低 60%',
-      metrics: [
-        { label: '业务模块', value: '20+' },
-        { label: '效率提升', value: '40%' }
-      ]
-    }
-  },
-  {
-    id: '3',
-    title: 'Rixoptics 光学品牌官网',
-    category: '品牌官网',
-    description: '基于 WordPress 主题定制的精密光学产品官网，首屏加载从 4 秒优化到 2 秒以内。',
-    techStack: ['WordPress', 'JavaScript', 'jQuery'],
-    narrative: null
-  }
-]
-
-const featuredProjects = computed<FeaturedProject[]>(() => {
-  const raw = projectStore.featuredProjects
-  if (raw.length > 0) return raw.slice(0, 5)
-  return fallbackProjects
-})
+// 首页精选固定 4 个成 2×2；store 已按 order 排序并截取，这里再截一次防数据变更撑破版式。
+// 无 fallback 假数据：store 数据来自 projects.json 静态导入，取不到就不展示卡片，不编。
+const featuredProjects = computed<FeaturedProject[]>(() =>
+  projectStore.featuredProjects.slice(0, 4)
+)
 
 const getTechName = (tech: string | { name: string }) =>
   typeof tech === 'string' ? tech : tech.name
-const getMetrics = (project: FeaturedProject) => project.narrative?.metrics ?? []
-const parseMetric = (value: string) => {
-  const match = value.match(/^([+-]?)(\d+(?:\.\d+)?)(.*)$/)
-  if (!match || /\d/.test(match[3] ?? '')) return null
-  return {
-    prefix: match[1] ?? '',
-    value: Number(match[2]),
-    suffix: match[3] ?? '',
-    precision: (match[2]?.split('.')[1] ?? '').length
-  }
-}
-const canAnimateMetric = (value: string) => parseMetric(value) !== null
-const getMetricNumber = (value: string) => parseMetric(value)?.value ?? 0
-const getMetricPrefix = (value: string) => parseMetric(value)?.prefix ?? ''
-const getMetricSuffix = (value: string) => parseMetric(value)?.suffix ?? ''
-const getMetricPrecision = (value: string) => parseMetric(value)?.precision ?? 0
-
 const toggleExpand = (id: string) => {
   expandedId.value = expandedId.value === id ? null : id
 }
@@ -149,9 +79,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <!-- v4 体系扩展：FEATURED WORK display + 精选项目声明句（同第二屏
-       Systems in Motion 的层级机器），两列无盒卡，封面演示面在上、
-       标签/标题在图下。 -->
+  <!-- v6：FEATURED WORK display + 一句真话声明，2×2 无盒卡，
+       封面演示面在上、标签/标题在图下；展开只留描述、挑战、做法，
+       不展示无据指标（指标与封面演示面字样也重复）。 -->
   <section class="fp">
     <div class="fp__container">
       <div class="fp__header">
@@ -159,7 +89,7 @@ onMounted(async () => {
           <span class="fp__display-line"><span>Featured</span></span>
           <span class="fp__display-line"><span>Work</span></span>
         </h2>
-        <p class="fp__title">精选项目</p>
+        <p class="fp__title">点开任意一个，能看到我负责的部分和当时的取舍。</p>
       </div>
 
       <div class="fp__field">
@@ -179,8 +109,7 @@ onMounted(async () => {
           <CardWallParallax
             mode="cover"
             :project-id="project.id"
-            :title="project.title"
-            :category="project.category"
+            :title="String(index + 1).padStart(2, '0')"
             :cover-image="project.coverImage"
             :cover-alt="project.title"
             :band-style="cardMotion.bandClipStyle(index)"
@@ -228,43 +157,14 @@ onMounted(async () => {
                   <p>{{ project.narrative.challenge }}</p>
                 </div>
                 <div v-if="project.narrative.approach" class="fp__narrative-item">
-                  <span class="fp__narrative-label">方案</span>
+                  <span class="fp__narrative-label">做法</span>
                   <p>{{ project.narrative.approach }}</p>
-                </div>
-                <div v-if="project.narrative.impact" class="fp__narrative-item">
-                  <span class="fp__narrative-label">影响</span>
-                  <p>{{ project.narrative.impact }}</p>
-                </div>
-              </div>
-
-              <div
-                v-if="getMetrics(project).length > 0"
-                class="fp__metrics"
-                data-effect-consumer="number-ticker"
-              >
-                <div v-for="metric in getMetrics(project)" :key="metric.label" class="fp__metric">
-                  <NumberTickerDemo
-                    v-if="canAnimateMetric(metric.value)"
-                    :target-value="getMetricNumber(metric.value)"
-                    :prefix="getMetricPrefix(metric.value)"
-                    :suffix="getMetricSuffix(metric.value)"
-                    :precision="getMetricPrecision(metric.value)"
-                    :label="metric.label"
-                    :duration="900"
-                    supporting-text=""
-                    compact
-                    animate-on-visible
-                  />
-                  <template v-else>
-                    <span class="fp__metric-value">{{ metric.value }}</span>
-                    <span class="fp__metric-label">{{ metric.label }}</span>
-                  </template>
                 </div>
               </div>
 
               <div class="fp__card-tags">
                 <span
-                  v-for="tag in project.techStack.slice(0, 6)"
+                  v-for="tag in project.techStack.slice(0, 4)"
                   :key="getTechName(tag)"
                   class="fp__card-tag"
                 >
@@ -363,12 +263,13 @@ onMounted(async () => {
   margin-left: -.07em;
 }
 
-/* 精选项目：声明句量级，标题区右下与 display 底对齐 */
+/* 声明句：真句子，标题区右下与 display 底对齐，限宽成两行 */
 .fp__title {
   margin: 1em 0 0;
+  max-width: 14em;
   font-size: clamp(1.25rem, 2.5vw, 3rem);
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1.18;
 }
 
 @media (min-width: 1024px) {
@@ -377,6 +278,7 @@ onMounted(async () => {
     right: 0;
     bottom: 0;
     margin: 0;
+    text-align: right;
   }
 }
 
@@ -385,6 +287,7 @@ onMounted(async () => {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--grid-gap);
+  row-gap: 5em;
   margin-top: 8vh;
   font-size: clamp(.875rem, 1vw, 2rem);
 }
@@ -394,14 +297,6 @@ onMounted(async () => {
   min-width: 0;
   align-self: start;
   cursor: pointer;
-}
-
-.fp__card:nth-child(n+3) {
-  margin-top: 5em;
-}
-
-.fp__card:nth-child(3) {
-  grid-column: 4 / span 6;
 }
 
 /* 入场/悬停变换由 useFeaturedCardMotion 逐帧驱动（遮罩扩张、横移
@@ -492,7 +387,7 @@ onMounted(async () => {
 }
 
 .fp__expandable--open {
-  max-height: 800px;
+  max-height: 560px;
   opacity: 1;
 }
 
@@ -508,25 +403,26 @@ onMounted(async () => {
   color: rgba(0, 0, 0, .7);
 }
 
+/* 挑战/做法：发丝线行，不再套三只白盒子 */
 .fp__narrative {
   margin-top: 1.5em;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1em;
+  border-top: 1px solid rgba(0, 0, 0, .14);
 }
 
 .fp__narrative-item {
-  padding: 1.25em;
-  border-radius: var(--global-border-radius);
-  background: var(--color-white);
+  display: grid;
+  grid-template-columns: 4.5em 1fr;
+  gap: 1em;
+  padding: 1em 0;
+  border-bottom: 1px solid rgba(0, 0, 0, .14);
 }
 
 .fp__narrative-label {
   display: block;
   font-size: max(.8vw, .75rem);
   font-weight: 500;
-  text-transform: uppercase;
-  margin-bottom: .6em;
+  letter-spacing: .06em;
+  padding-top: .15em;
 }
 
 .fp__narrative-item p {
@@ -534,28 +430,6 @@ onMounted(async () => {
   font-size: clamp(.875rem, .95vw, 1.125rem);
   line-height: 1.45;
   color: rgba(0, 0, 0, .7);
-}
-
-.fp__metrics {
-  margin-top: 1.5em;
-  display: flex;
-  gap: 2.5em;
-}
-
-.fp__metric {
-  display: flex;
-  flex-direction: column;
-}
-
-.fp__metric-value {
-  font-size: clamp(1.5rem, 2vw, 2.5rem);
-  font-weight: 500;
-}
-
-.fp__metric-label {
-  font-size: max(.8vw, .75rem);
-  color: rgba(0, 0, 0, .55);
-  margin-top: .3em;
 }
 
 .fp__card-tags {
@@ -600,17 +474,12 @@ onMounted(async () => {
 }
 
 @media (max-width: 1023px) {
-  .fp__card,
-  .fp__card:nth-child(3) {
+  .fp__card {
     grid-column: 1 / span 12;
   }
 
-  .fp__card + .fp__card {
-    margin-top: 3.5em;
-  }
-
-  .fp__narrative {
-    grid-template-columns: 1fr;
+  .fp__field {
+    row-gap: 3.5em;
   }
 }
 

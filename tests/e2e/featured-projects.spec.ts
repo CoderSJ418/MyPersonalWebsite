@@ -16,21 +16,22 @@ test.describe('FeaturedProjects 展开卡片', () => {
     await page.waitForTimeout(2000) // 等待 GSAP 动画和 store 加载完成
   })
 
-  test('页面加载后应显示 3 张精选项目卡片', async ({ page }) => {
+  test('页面加载后应显示 4 张精选项目卡片（2×2）', async ({ page }) => {
     // 滚动到 Projects 区域
     const cards = page.locator('.fp__card')
-    await expect(cards).toHaveCount(3)
+    await expect(cards).toHaveCount(4)
 
-    // 验证第一张卡片标题
-    await expect(cards.nth(0).locator('.fp__card-title')).toHaveText('黑桃奢多角色奢侈品交易平台')
-    await expect(cards.nth(1).locator('.fp__card-title')).toHaveText('蜂鸟生活跨端商城迁移')
-    await expect(cards.nth(2).locator('.fp__card-title')).toHaveText('澳斯康生物官网重构项目')
+    // 顺序由 projects.json 的 order 决定：农机二期 → 黑桃奢 → 蜂鸟 → 澳斯康
+    await expect(cards.nth(0).locator('.fp__card-title')).toHaveText('农业机械 App · 二期')
+    await expect(cards.nth(1).locator('.fp__card-title')).toHaveText('黑桃奢多角色奢侈品交易平台')
+    await expect(cards.nth(2).locator('.fp__card-title')).toHaveText('蜂鸟生活跨端商城迁移')
+    await expect(cards.nth(3).locator('.fp__card-title')).toHaveText('澳斯康生物官网重构项目')
   })
 
   test('正式发布入口保留 Projects 主 CTA 并公开 Lab 次入口', async ({ page }) => {
     await expect(page.getByRole('navigation').getByRole('link', { name: '实验室' })).toBeVisible()
-    await expect(page.getByRole('link', { name: '查看作品集' })).toBeVisible()
-    const labCta = page.getByRole('link', { name: '探索交互实验室' })
+    await expect(page.getByRole('link', { name: '看项目' })).toBeVisible()
+    const labCta = page.getByRole('link', { name: '逛实验室' })
     await expect(labCta).toBeVisible()
     await labCta.click()
     await expect(page).toHaveURL(/\/lab\?source=home_cta$/)
@@ -52,9 +53,10 @@ test.describe('FeaturedProjects 展开卡片', () => {
     await expect(expandable).toHaveCSS('max-height', /[1-9]\d+px/)
 
     // 验证展开内容包含关键信息
-    await expect(firstCard.locator('.fp__card-desc')).toContainText('竞拍状态建模')
+    await expect(firstCard.locator('.fp__card-desc')).toContainText('农场与地块配置')
     await expect(firstCard.locator('.fp__narrative')).toBeVisible()
-    await expect(firstCard.locator('.fp__metrics')).toBeVisible()
+    // 首页卡片不展示指标行（无据指标不放，封面演示面也不再重复）
+    await expect(firstCard.locator('.fp__metrics')).toHaveCount(0)
   })
 
   test('展开后再次点击应折叠', async ({ page }) => {
@@ -126,9 +128,8 @@ test.describe('FeaturedProjects 展开卡片', () => {
     await expect(page.getByRole('heading', { name: '我的贡献' })).toBeVisible()
     await expect(page.getByRole('link', { name: '查看演示' })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Reader' }).click()
     await expect(page.getByRole('heading', { name: '团队成果' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: '案例边界' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '能公开到哪一步' })).toBeVisible()
 
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/projects/5')
@@ -149,37 +150,29 @@ test.describe('FeaturedProjects 展开卡片', () => {
     expect(backgroundImage).not.toContain('radial-gradient')
   })
 
-  test('首页真实复用四个 Lab 旗舰效果并保持可操作', async ({ page }) => {
-    await expect(page.locator('[data-effect-consumer="aurora"]')).toBeVisible()
-    await expect(page.getByRole('link', { name: '查看作品集' })).toBeVisible()
-    await expect(page.locator('.fp__card')).toHaveCount(3)
-
-    const firstCard = page.locator('.fp__card').first()
-    await firstCard.getByRole('button', { name: /黑桃奢多角色奢侈品交易平台/ }).click()
-    const metrics = firstCard.locator('[data-effect-consumer="number-ticker"]')
-    await expect(metrics).toBeVisible()
-    await expect(metrics.getByText('业务端')).toBeVisible()
+  test('首页不谎报 Lab 效果复用，联系段只有一个主要动作', async ({ page }) => {
+    // Hero 是雕塑首屏，不再挂 aurora / shader-ribbon 的 consumer 标记
+    await expect(page.locator('[data-effect-consumer="aurora"]')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: '看项目' })).toBeVisible()
+    await expect(page.locator('.fp__card')).toHaveCount(4)
+    await expect(page.locator('[data-effect-consumer="number-ticker"]')).toHaveCount(0)
 
     const contact = page.locator('.cta-section')
     await expect(contact).toHaveCount(0)
     await page.locator('[data-home-deferred]').scrollIntoViewIfNeeded()
     await expect(contact).toHaveCount(1)
-    await expect(contact.getByRole('link', { name: '联系我' })).toHaveAttribute('href', /^mailto:/)
+    await expect(contact.getByRole('link', { name: '写封邮件给我' })).toHaveAttribute('href', /^mailto:/)
+    await expect(contact.getByRole('link')).toHaveCount(1)
   })
 
-  test('旗舰效果尊重 reduced-motion', async ({ page }) => {
+  test('联系段胶囊按钮尊重 reduced-motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.reload()
-    const auroraAnimation = await page
-      .locator('.aurora__band')
-      .first()
-      .evaluate((element) => getComputedStyle(element).animationName)
     await page.locator('[data-home-deferred]').scrollIntoViewIfNeeded()
     const ctaTransition = await page
       .locator('.cta-section .cta--lusion-base')
       .first()
       .evaluate((element) => getComputedStyle(element).transitionDuration)
-    expect(auroraAnimation).toBe('none')
     expect(ctaTransition).toBe('0s')
   })
 
@@ -205,7 +198,7 @@ test.describe('FeaturedProjects 展开卡片', () => {
     await page.waitForTimeout(2000)
 
     const cards = page.locator('.fp__card')
-    await expect(cards).toHaveCount(3)
+    await expect(cards).toHaveCount(4)
 
     // 移动端卡片应占满宽度
     const firstCard = cards.first()

@@ -41,11 +41,12 @@ export const useProjectStore = defineStore('project', () => {
     return filtered
   })
 
+  // 首页精选取 4 个成 2×2（v6）；顺序由 projects.json 的 order 决定。
   const featuredProjects = computed(() => {
     return projects.value
       .filter((project) => project.featured)
       .sort(byDisplayOrder)
-      .slice(0, 3)
+      .slice(0, 4)
   })
 
   const categories = computed(() => {

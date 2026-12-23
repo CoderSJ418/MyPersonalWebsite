@@ -22,7 +22,7 @@ describe('BlogArticleContent', () => {
     expect(wrapper.text()).not.toContain('深入内容')
 
     const toggle = wrapper.get('button[aria-expanded="false"]')
-    expect(toggle.text()).toContain('展开完整文章')
+    expect(toggle.text()).toContain('展开全文')
     await toggle.trigger('click')
     await flushPromises()
     await vi.waitFor(() => expect(wrapper.text()).toContain('深入内容'))

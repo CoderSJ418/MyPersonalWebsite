@@ -1,5 +1,5 @@
 <template>
-  <div class="mode-bar" aria-label="项目阅读模式">
+  <div class="mode-bar" aria-label="项目详情详略">
     <button
       type="button"
       class="mode-bar__btn"
@@ -7,7 +7,7 @@
       :aria-pressed="isRecruit"
       @click="emit('select-recruit')"
     >
-      Recruit
+      简版
     </button>
     <button
       type="button"
@@ -16,7 +16,7 @@
       :aria-pressed="isReader"
       @click="emit('select-reader')"
     >
-      Reader
+      详细
     </button>
   </div>
 </template>
@@ -38,27 +38,23 @@ const emit = defineEmits<Emits>()
 
 <style scoped>
 .mode-bar {
-  display: flex;
+  display: inline-flex;
+  gap: 0.5em;
   width: fit-content;
-  align-self: center;
   margin-bottom: var(--us-space-4);
-  overflow: hidden;
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-md);
 }
 
 .mode-bar__btn {
   min-height: 44px;
-  padding: var(--us-space-2) var(--us-space-5);
-  color: var(--us-text-secondary);
-  background: var(--us-surface);
+  padding: 0.7em 1.5em;
+  color: var(--color-black);
+  background: var(--color-dark-white);
   border: 0;
-  font-size: var(--text-xs);
+  border-radius: 6.25em;
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  transition:
-    color var(--us-duration-fast) var(--us-easing),
-    background var(--us-duration-fast) var(--us-easing);
+  cursor: pointer;
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
 }
 
 .mode-bar__btn:focus-visible {
@@ -67,13 +63,16 @@ const emit = defineEmits<Emits>()
 }
 
 .mode-bar__btn--active {
-  color: var(--project-details-btn-text, #ffffff);
-  background: var(--us-accent);
+  color: var(--color-white);
+  background: var(--color-black);
 }
 
 .mode-bar__btn:not(.mode-bar__btn--active):hover {
-  color: var(--us-text-primary);
-  background: var(--us-surface-hover);
+  background: var(--color-white);
+}
+
+.mode-bar__btn--active:hover {
+  background: var(--color-blue);
 }
 
 @media (min-width: 768px) {

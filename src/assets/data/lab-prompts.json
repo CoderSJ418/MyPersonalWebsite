@@ -43,7 +43,7 @@
   },
   {
     "id": "ms-recipe-04",
-    "title": "AI Native Hero",
+    "title": "AI 协作首屏",
     "category": "Hero",
     "summary": "把 AI 工程流程直接变成首屏视觉证据。",
     "tags": [
@@ -53,7 +53,7 @@
     ],
     "sourcePattern": "Codeveil",
     "sourceUrl": "https://motionsites.ai/",
-    "prompt": "Build a premium AI Native Hero for an AI-native front-end engineer portfolio.\n\nVisual direction: an input card flowing through inspect, code and verify nodes. Keep the composition editorial, spacious and recruiter-friendly.\n\nMotion direction: scroll advances the workflow while each node becomes active and emits verified output. Use explicit scene states instead of unrelated looping decoration.\n\nUse Vue 3 + TypeScript + Tailwind CSS. Use GSAP only for timeline or scroll coordination that CSS cannot express cleanly.\n\nKeep all headline, navigation and body copy as real editable DOM text. Do not bake text into video, canvas or images.\n\nRespect prefers-reduced-motion. On touch or low-end devices, reduce pointer tracking and continuous effects.\n\nUse one light presentation mode with #2563EB as the primary accent. Avoid generic purple-gradient AI styling.\n\nPreserve keyboard focus, semantic HTML, readable contrast and stable layout. Motion may enhance hierarchy but must not block content.\n\nDo not add decorative effects that lack product meaning. Every moving element must communicate state, depth, workflow or interaction."
+    "prompt": "Build a premium AI 协作首屏 for an AI-native front-end engineer portfolio.\n\nVisual direction: an input card flowing through inspect, code and verify nodes. Keep the composition editorial, spacious and recruiter-friendly.\n\nMotion direction: scroll advances the workflow while each node becomes active and emits verified output. Use explicit scene states instead of unrelated looping decoration.\n\nUse Vue 3 + TypeScript + Tailwind CSS. Use GSAP only for timeline or scroll coordination that CSS cannot express cleanly.\n\nKeep all headline, navigation and body copy as real editable DOM text. Do not bake text into video, canvas or images.\n\nRespect prefers-reduced-motion. On touch or low-end devices, reduce pointer tracking and continuous effects.\n\nUse one light presentation mode with #2563EB as the primary accent. Avoid generic purple-gradient AI styling.\n\nPreserve keyboard focus, semantic HTML, readable contrast and stable layout. Motion may enhance hierarchy but must not block content.\n\nDo not add decorative effects that lack product meaning. Every moving element must communicate state, depth, workflow or interaction."
   },
   {
     "id": "ms-recipe-05",

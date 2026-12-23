@@ -95,19 +95,16 @@ const toggleExpanded = async (event: MouseEvent) => {
     >
       <button
         type="button"
-        class="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--us-border)] bg-[var(--us-surface)] px-5 py-3 text-sm font-semibold text-[var(--us-accent)] transition hover:border-[var(--us-accent-border)] hover:bg-[var(--us-accent-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--us-accent)]"
+        class="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-colors hover:bg-[#1a2ffb] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1a2ffb]"
         :aria-expanded="isExpanded"
         @click="toggleExpanded"
       >
         <ChevronUp v-if="isExpanded" :size="18" />
         <ChevronDown v-else :size="18" />
         {{
-          isExpanded ? '收起到文章摘要' : `展开完整文章${readTime ? `（约 ${readTime} 分钟）` : ''}`
+          isExpanded ? '收起' : `展开全文${readTime ? `（约 ${readTime} 分钟）` : ''}`
         }}
       </button>
-      <p v-if="!isExpanded" class="mt-3 text-center text-xs text-[var(--us-text-tertiary)]">
-        完整正文将在展开后解析，减少首次渲染负担。
-      </p>
     </div>
   </div>
 </template>

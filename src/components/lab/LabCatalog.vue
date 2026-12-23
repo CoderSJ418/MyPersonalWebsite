@@ -1,94 +1,98 @@
 <template>
   <section
-    class="mx-auto max-w-7xl px-6 pb-12 pt-[calc(var(--us-header-height)+3rem)] lg:px-8"
+    class="px-5 pb-24 pt-[calc(var(--us-header-height)+2rem)] md:px-[2.5vw]"
     aria-labelledby="lab-title"
   >
-    <header class="mb-8 max-w-3xl">
-      <p class="mb-3 text-sm font-semibold uppercase tracking-widest text-[#c1ff00]">
-        Interaction Lab
-      </p>
-      <h1 id="lab-title" class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+    <header>
+      <p class="text-sm font-medium text-[#c1ff00]">24 个动效场景 · 14 个底层组件</p>
+      <h1
+        id="lab-title"
+        class="mt-2 text-[12vw] font-medium leading-[0.95] tracking-tight text-white"
+      >
         交互实验室
       </h1>
-      <p class="mt-4 leading-7 text-white/70">
-        面向招聘经理与 Vue 开发者：通过实时调参、可运行源码和真实页面应用，展示交互设计、性能与工程质量。
+      <p class="mt-6 max-w-2xl text-lg leading-8 text-white/70">
+        我做的交互实验。每个都能调参数，源码可以直接复制走。
       </p>
-      <ul class="mt-4 flex flex-wrap gap-2 text-sm font-medium text-white" aria-label="能力证据">
-        <li class="rounded-full bg-white/10 px-3 py-1.5">实时参数联动</li>
-        <li class="rounded-full bg-white/10 px-3 py-1.5">完整 Vue SFC</li>
-        <li class="rounded-full bg-white/10 px-3 py-1.5">场景与性能边界</li>
-      </ul>
     </header>
 
     <MotionSceneGallery />
 
-    <details class="group mt-24 border-t border-white/20 pt-10">
-      <summary class="flex cursor-pointer list-none items-center justify-between gap-6 rounded-2xl bg-white p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
-        <div class="max-w-2xl">
-          <p class="text-sm font-semibold tracking-widest text-blue-600">ENGINEERING ACCESSORY</p>
-          <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-950">14 个底层 Demo · 默认收起</h2>
-          <p class="mt-2 text-sm leading-6 text-slate-600">用于拆解实现与源码证据，不再和 24 个主场景争夺视觉注意力。</p>
-        </div>
-        <span class="shrink-0 text-sm font-semibold text-blue-600 group-open:hidden">展开工程细节 ↓</span>
-        <span class="hidden shrink-0 text-sm font-semibold text-blue-600 group-open:inline">收起工程细节 ↑</span>
-      </summary>
-      <div class="pt-6">
-    <div class="mb-8 space-y-4 rounded-xl border border-black/10 bg-white p-4">
-      <label class="block max-w-xl">
-        <span class="sr-only">搜索交互效果</span>
-        <input
-          v-model.trim="query"
-          type="search"
-          placeholder="搜索名称、说明或技术标签"
-          class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-        />
-      </label>
-      <div class="flex flex-wrap gap-2" aria-label="效果分类">
-        <button
-          v-for="category in categories"
-          :key="category.value"
-          type="button"
-          :aria-pressed="selectedCategory === category.value"
-          class="rounded-full border px-3 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-          :class="
-            selectedCategory === category.value
-              ? 'border-blue-600 bg-blue-600 text-white'
-              : 'border-slate-300 bg-white text-slate-700 hover:border-blue-600 hover:text-blue-600'
-          "
-          @click="selectedCategory = category.value"
-        >
-          {{ category.label }}
-        </button>
-      </div>
-      <label class="flex max-w-sm items-center gap-3 text-sm font-medium text-slate-700">
-        <span class="shrink-0">技术标签</span>
-        <select
-          v-model="selectedTag"
-          class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-        >
-          <option value="all">全部标签</option>
-          <option v-for="tag in tags" :key="tag" :value="tag">{{ tag }}</option>
-        </select>
-      </label>
-    </div>
-    <p class="sr-only" aria-live="polite">找到 {{ filteredEffects.length }} 个效果</p>
-    <div v-if="filteredEffects.length" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <LabEffectCard v-for="effect in filteredEffects" :key="effect.id" :effect="effect" />
-    </div>
-    <div v-else class="rounded-xl border border-dashed border-white/30 py-16 text-center">
-      <p class="font-medium text-white">没有找到匹配的效果</p>
-      <button
-        type="button"
-        class="mt-3 text-sm font-medium text-[#c1ff00] hover:underline"
-        @click="clearFilters"
+    <details class="group mt-24 border-t border-white/15">
+      <summary
+        class="flex cursor-pointer list-none items-center justify-between gap-6 py-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb] [&::-webkit-details-marker]:hidden"
       >
-        清空搜索与筛选
-      </button>
-    </div>
+        <div>
+          <h2 class="text-3xl font-medium tracking-tight text-white">14 个底层组件</h2>
+          <p class="mt-2 text-white/60">背景、卡片、按钮这些小件，拆开看是怎么做出来的。</p>
+        </div>
+        <span
+          class="shrink-0 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black transition group-hover:bg-[#1a2ffb] group-hover:text-white"
+        >
+          <span class="group-open:hidden">展开 ↓</span>
+          <span class="hidden group-open:inline">收起 ↑</span>
+        </span>
+      </summary>
+
+      <div class="pb-4 pt-2">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="min-w-64 flex-1 sm:max-w-sm">
+            <span class="sr-only">搜索交互效果</span>
+            <input
+              v-model.trim="query"
+              type="search"
+              placeholder="搜名称、说明或标签"
+              class="w-full rounded-full bg-white/10 px-5 py-3 text-white outline-none placeholder:text-white/40 focus-visible:ring-2 focus-visible:ring-[#1a2ffb]"
+            />
+          </label>
+          <div class="flex flex-wrap gap-2" aria-label="效果分类">
+            <button
+              v-for="category in categories"
+              :key="category.value"
+              type="button"
+              :aria-pressed="selectedCategory === category.value"
+              class="rounded-full px-4 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb]"
+              :class="
+                selectedCategory === category.value
+                  ? 'bg-[#1a2ffb] text-white'
+                  : 'bg-white/10 text-white hover:bg-white/20'
+              "
+              @click="selectedCategory = category.value"
+            >
+              {{ category.label }}
+            </button>
+          </div>
+          <label class="flex items-center gap-3 text-sm text-white/60">
+            <span class="shrink-0">技术标签</span>
+            <select
+              v-model="selectedTag"
+              class="min-h-11 rounded-full bg-white/10 px-4 py-2.5 text-white outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb] [&>option]:text-black"
+            >
+              <option value="all">全部标签</option>
+              <option v-for="tag in tags" :key="tag" :value="tag">{{ tag }}</option>
+            </select>
+          </label>
+        </div>
+
+        <p class="sr-only" aria-live="polite">找到 {{ filteredEffects.length }} 个效果</p>
+        <div
+          v-if="filteredEffects.length"
+          class="mt-10 grid gap-x-5 gap-y-12 sm:grid-cols-2 xl:grid-cols-3"
+        >
+          <LabEffectCard v-for="effect in filteredEffects" :key="effect.id" :effect="effect" />
+        </div>
+        <div v-else class="py-20 text-center">
+          <p class="text-lg font-medium text-white">没找到这样的效果</p>
+          <button
+            type="button"
+            class="mt-5 rounded-full bg-[#1a2ffb] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-white hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb]"
+            @click="clearFilters"
+          >
+            清空搜索和筛选
+          </button>
+        </div>
       </div>
     </details>
-
-    <PromptScenePresetIndex />
   </section>
 </template>
 
@@ -98,7 +102,6 @@ import { useRoute } from 'vue-router'
 
 import LabEffectCard from '@/components/lab/LabEffectCard.vue'
 import MotionSceneGallery from '@/components/lab/MotionSceneGallery.vue'
-import PromptScenePresetIndex from '@/components/lab/PromptScenePresetIndex.vue'
 import { labRegistry } from '@/config/labRegistry'
 import { analyticsConsent, trackLabAnalytics } from '@/services/privacyAnalytics'
 import type { LabCategory } from '@/types/lab'

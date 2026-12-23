@@ -103,14 +103,14 @@ describe('Lab code copy feedback', () => {
       }
     })
 
-    const usageButton = wrapper.findAll('button').find((button) => button.text() === '复制使用方式')
+    const usageButton = wrapper.findAll('button').find((button) => button.text() === '复制用法')
     if (!usageButton) throw new Error('Missing usage copy button')
     await usageButton.trigger('click')
     await Promise.resolve()
     await nextTick()
     expect(usageButton.text()).toBe('✓ 已复制')
     expect(usageButton.classes()).toContain('min-w-32')
-    expect(wrapper.get('[role="status"]').text()).toBe('使用方式已复制')
+    expect(wrapper.get('[role="status"]').text()).toBe('用法已复制')
 
     writeText.mockRejectedValueOnce(new Error('blocked'))
     await usageButton.trigger('click')
@@ -121,7 +121,7 @@ describe('Lab code copy feedback', () => {
 
     await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('完整 Vue SFC'))
+      .find((button) => button.text().includes('完整源码'))
       ?.trigger('click')
     await Promise.resolve()
     await nextTick()
@@ -168,7 +168,7 @@ describe('Lab asynchronous load recovery', () => {
   it('offers full reload and catalog recovery actions', () => {
     const wrapper = mount(LabDemoLoadError)
     const links = wrapper.findAll('a')
-    expect(links.map((link) => link.text())).toEqual(['重新加载演示', '返回交互实验室'])
+    expect(links.map((link) => link.text())).toEqual(['重新加载', '返回交互实验室'])
     expect(links[0]?.attributes('href')).toBe('')
     expect(links[1]?.attributes('href')).toBe('/lab')
   })
@@ -243,7 +243,7 @@ describe('contact shortcut', () => {
 
     await toggle.trigger('click')
     expect(wrapper.find('.contact-cta__panel').exists()).toBe(true)
-    expect(wrapper.findAll('.contact-cta__link')).toHaveLength(3)
+    expect(wrapper.findAll('.contact-cta__link')).toHaveLength(2)
     wrapper.get('.contact-cta').element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     expect(wrapper.find('.contact-cta__panel').exists()).toBe(true)
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))

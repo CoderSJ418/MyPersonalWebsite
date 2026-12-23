@@ -14,6 +14,10 @@ vi.mock('three', async (importOriginal) => {
     setPixelRatio(): void {}
     setSize(): void {}
     setClearColor(): void {}
+    setRenderTarget(): void {}
+    getRenderTarget(): null { return null }
+    clearDepth(): void {}
+    autoClear = true
     dispose(): void {}
     render(): void {}
   }

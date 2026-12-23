@@ -87,16 +87,15 @@ const progressDarkText = computed(
     </div>
 
     <!-- 入场 context（原版 home-goal-context 构图）：大标题在上，
-         左框（平板窗口）在下左，右侧两段文案与框同高居中；滚动时
-         框放大，整组文字同步 scale/rotate 退场（useAstronautFall
-         applyContextTransform）。文案全部站内已有：标题为 Hero 副题，
-         右段为 bio 与 Hero 描述，不新编、不搬 Lusion 文案。 -->
+         左框（平板窗口）在下左，右侧文案与框同高居中；滚动时框放大，
+         整组文字同步 scale/rotate 退场（useAstronautFall
+         applyContextTransform）。v6 文案只留姓名 + 一句角色，
+         不再复制 Hero / bio 长文。 -->
     <div ref="contextRef" class="goal-context" aria-hidden="true">
       <div class="goal-context__inner">
-        <p class="goal-context__title">Vue Expert · Frontend Architect</p>
+        <p class="goal-context__title">佘杰</p>
         <div class="goal-context__texts">
-          <p>7年前端开发经验，Vue 专家，专注于构建高性能、可维护的前端应用。擅长 Vue 3、TypeScript、Vite 等现代化技术栈，有丰富的企业级项目开发经验。</p>
-          <p>专注高性能前端架构，从 0 到 1 构建可规模化工程体系，并以可验证的产品结果展示技术深度。</p>
+          <p>做了 7 年前端，在长沙。</p>
         </div>
       </div>
     </div>

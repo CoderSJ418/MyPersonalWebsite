@@ -1,41 +1,46 @@
 <template>
-  <section class="hero-cover" data-effect-consumer="shader-ribbon">
+  <section class="hero-cover">
     <HomeHero3D />
-    <!-- v3 版式（Lusion 设计体系 §3.1）：12 列贴边栅格、无 max-width 容器，
-         边距 max(5vw,40px)；display 大字与巨物雕塑同屏对撞。
-         文案全部沿用现有五件，只改层级与形态。 -->
+    <!-- v6：12 列贴边栅格、无 max-width 容器，边距 max(5vw,40px)；
+         display 大字与雕塑同屏。文案只说真事：白天驻场、晚上做自己的东西。 -->
     <div class="hero-cover__grid">
-      <p class="hero-cover__eyebrow">AI Native Developer Portfolio</p>
+      <p class="hero-cover__eyebrow">前端开发工程师</p>
 
       <div class="hero-cover__copy">
         <h1 class="hero-cover__title">
           <span class="hero-cover__title-line">佘杰</span>
         </h1>
 
-        <p class="hero-cover__subtitle">Vue Expert · Frontend Architect</p>
+        <p class="hero-cover__subtitle">白天写业务系统，<br />晚上做自己的东西。</p>
 
         <p class="hero-cover__lede">
-          专注高性能前端架构，从 0 到 1 构建可规模化工程体系，并以可验证的产品结果展示技术深度。
+          这里放我做过的项目、写下的文章，还有一堆能上手玩的交互实验。
         </p>
 
         <div class="hero-cover__ctas">
           <CTA
             href="/projects"
             variant="lusion"
-            label="查看作品集"
+            label="看项目"
             @click="trackHeroCta('projects', $event)"
           >
-            查看作品集
+            看项目
           </CTA>
           <CTA
             href="/lab?source=home_cta"
             variant="lusion-alt"
-            label="探索交互实验室"
+            label="逛实验室"
             @click="trackHeroCta('lab', $event)"
           >
-            探索交互实验室
+            逛实验室
           </CTA>
         </div>
+
+        <ul class="hero-cover__meta" aria-label="基本情况">
+          <li>前端 7 年</li>
+          <li>Vue · uni-app</li>
+          <li>长沙</li>
+        </ul>
       </div>
 
       <!-- 底部滚动指示：黑十字排 ×4 + 居中「向下滚动」（对位 #home-hero-scroll） -->
@@ -116,8 +121,8 @@ const trackHeroCta = (target: 'projects' | 'lab', event: Event) => {
   font-size: max(.9vw, .75rem);
   font-weight: 500;
   line-height: 1.4;
-  text-transform: uppercase;
-  color: var(--color-black);
+  letter-spacing: .08em;
+  color: rgba(0, 0, 0, .55);
 }
 
 .hero-cover__copy {
@@ -157,7 +162,7 @@ const trackHeroCta = (target: 'projects' | 'lab', event: Event) => {
   margin: .6em 0 0;
   font-size: max(2.5vw, 1.375rem);
   font-weight: 400;
-  line-height: 1.1;
+  line-height: 1.18;
   color: var(--color-black);
 }
 
@@ -176,6 +181,22 @@ const trackHeroCta = (target: 'projects' | 'lab', event: Event) => {
   /* 间距 1em 相对按钮字号；上距 2.5em 相对正文字号 */
   gap: clamp(.875rem, 1vw, 1.75rem);
   margin-top: calc(clamp(1rem, 1.25vw, 1.5rem) * 2.5);
+}
+
+/* 发丝线元信息行：事实压首屏，不抢大字 */
+.hero-cover__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6em 2.2em;
+  max-width: 36em;
+  margin: clamp(2rem, 4vh, 3.5rem) 0 0;
+  padding: 1.1em 0 0;
+  border-top: 1px solid rgba(0, 0, 0, .14);
+  list-style: none;
+  font-size: max(.9vw, .8125rem);
+  font-weight: 500;
+  letter-spacing: .04em;
+  color: rgba(0, 0, 0, .7);
 }
 
 /* 底部十字排 + 居中滚动小字（对位 #home-hero-scroll-container） */

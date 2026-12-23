@@ -2,7 +2,7 @@
   <div
     ref="rootRef"
     class="relative h-full min-h-64 overflow-hidden"
-    :aria-label="`实时场景：${scene.title}`"
+    :aria-label="`预览：${scene.title}`"
   >
     <Suspense v-if="shouldRenderLive">
       <component

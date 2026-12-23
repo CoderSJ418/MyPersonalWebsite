@@ -36,8 +36,8 @@ const routes: RouteRecordRaw[] = [
     name: 'Projects',
     component: () => import('@/views/Projects.vue'),
     meta: {
-      title: '项目展示',
-      description: '真实商业项目中的跨端开发、状态建模、性能优化与组件化实践'
+      title: '项目',
+      description: '六个真实项目：企业官网、后台、跨端商城和农业机械 App，写清我负责什么、难在哪。'
     }
   },
   {
@@ -46,7 +46,7 @@ const routes: RouteRecordRaw[] = [
     component: loadProjectDetailView,
     meta: {
       title: '项目详情',
-      description: '项目职责、工程挑战、技术方案与可验证成果',
+      description: '这个项目难在哪、我怎么做的、结果是什么。',
       // 卡片放大进详情（M5）时 wipe 走 1.5s；其余导航仍走默认 1.0s。
       wipeDuration: 1500
     },
@@ -57,8 +57,8 @@ const routes: RouteRecordRaw[] = [
     name: 'Blog',
     component: () => import('@/views/Blog.vue'),
     meta: {
-      title: '技术博客',
-      description: '我的技术文章'
+      title: '博客',
+      description: '做项目时踩过的坑和想清楚的事，写下来备查。'
     }
   },
   {
@@ -66,8 +66,8 @@ const routes: RouteRecordRaw[] = [
     name: 'BlogDetail',
     component: () => import('@/views/BlogDetail.vue'),
     meta: {
-      title: '文章详情',
-      description: '技术文章详情'
+      title: '文章',
+      description: '佘杰的技术笔记。'
     },
     props: true
   },
@@ -76,8 +76,8 @@ const routes: RouteRecordRaw[] = [
     name: 'Lab',
     component: () => import('@/views/Lab/LabIndex.vue'),
     meta: {
-      title: '交互实验室',
-      description: 'Vue 交互实验室：24 个基于 MotionSites 公开案例原创复刻的 Three.js、Canvas、GLSL Shader 与 DOM Motion 场景，以及中文提示词配方'
+      title: '实验室',
+      description: '我做的交互实验。每个都能调参数，源码可以直接复制走。'
     }
   },
   {
@@ -86,8 +86,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/Lab/PromptRecipeLayout.vue'),
     props: true,
     meta: {
-      title: '动效设计提示词配方',
-      description: '中文 Motion Design Prompt、Renderer Scene 实时预览、场景参数调节与 Three.js/Canvas/Shader/DOM 真实实现源码'
+      title: '动效提示词',
+      description: '把想要的动效写成提示词，旁边就是能跑的效果，参数可以自己调。'
     }
   },
   {
@@ -96,8 +96,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/Lab/MotionSceneLayout.vue'),
     props: true,
     meta: {
-      title: 'MotionSites 效果复刻',
-      description: '基于 MotionSites 公开预览原创实现的可运行 Three.js、Canvas、Shader 与 DOM Motion 实验',
+      title: '动效实验',
+      description: '照着公开案例自己重做一遍的动效实验，能调参数，源码能复制。',
       // 卡片放大进工作台（M5）时 wipe 走 1.5s；其余导航仍走默认 1.0s。
       wipeDuration: 1500
     }
@@ -108,8 +108,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/Lab/LabLayout.vue'),
     props: true,
     meta: {
-      title: '交互实验室',
-      description: '可调参数并复制完整 Vue SFC 源码'
+      title: '实验室',
+      description: '一个交互实验。参数能调，源码可以直接复制走。'
     }
   },
   {
@@ -118,7 +118,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/NotFound.vue'),
     meta: {
       title: '404',
-      description: '页面未找到'
+      description: '这个页面不存在，可能已经搬走了。'
     }
   }
 ]

@@ -1,33 +1,27 @@
 <template>
-  <article
-
-    class="group overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-blue-600 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-  >
-    <LabLivePreview :effect="effect" />
-    <div class="space-y-3 p-5">
-      <div class="flex items-start justify-between gap-3">
-        <h2 class="font-semibold text-slate-900 group-hover:text-blue-600">{{ effect.name }}</h2>
-        <span class="rounded bg-blue-50 px-2 py-1 text-xs text-blue-700">
-          {{ categoryLabels[effect.category] }}
+  <article class="group relative flex flex-col">
+    <div class="overflow-hidden rounded-[20px]">
+      <LabLivePreview :effect="effect" />
+    </div>
+    <div class="pt-4">
+      <p class="text-xs text-white/50">{{ categoryLabels[effect.category] }}</p>
+      <div class="mt-1.5 flex items-baseline justify-between gap-4">
+        <h3 class="text-lg font-medium tracking-tight text-white">{{ effect.name }}</h3>
+        <span class="shrink-0 text-sm font-medium text-white">
+          打开
+          <span class="inline-block transition-transform group-hover:translate-x-1">→</span>
         </span>
       </div>
-      <p class="text-sm leading-6 text-slate-600">{{ effect.description }}</p>
-      <ul class="flex flex-wrap gap-2" aria-label="技术标签">
-        <li
-          v-for="tag in effect.tags.slice(0, 3)"
-          :key="tag"
-          class="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600"
-        >
-          {{ tag }}
-        </li>
-      </ul>
-      <RouterLink
-        :to="`/lab/${effect.id}`"
-        class="inline-flex items-center text-sm font-semibold text-blue-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-      >
-        打开实验 →
-      </RouterLink>
+      <p class="mt-1.5 line-clamp-2 text-sm leading-6 text-white/60">{{ effect.description }}</p>
+      <p class="mt-2 truncate text-xs text-white/40">{{ effect.tags.slice(0, 3).join(' · ') }}</p>
     </div>
+    <RouterLink
+      :to="`/lab/${effect.id}`"
+      class="absolute inset-0 z-20 rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+      :aria-label="`打开 ${effect.name}`"
+    >
+      <span class="sr-only">打开</span>
+    </RouterLink>
   </article>
 </template>
 

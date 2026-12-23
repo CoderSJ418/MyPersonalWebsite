@@ -20,7 +20,7 @@ describe('useProjectStore', () => {
     store.filterByTechStack([])
     store.searchProjects(first.title)
     expect(store.filteredProjects[0]?.id).toBe(first.id)
-    expect(store.featuredProjects.length).toBeLessThanOrEqual(3)
+    expect(store.featuredProjects.length).toBeLessThanOrEqual(4)
     expect(store.featuredProjects.map((project) => project.id).slice(0, 2)).toEqual(['6', '4'])
     expect(store.categories.length).toBeGreaterThan(0)
     expect(store.allTechStacks.length).toBeGreaterThan(0)

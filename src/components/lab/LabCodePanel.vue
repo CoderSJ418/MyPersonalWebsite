@@ -1,38 +1,38 @@
 <template>
   <section
-    class="space-y-4 rounded-xl border border-slate-200 bg-white p-5"
+    class="space-y-4 rounded-[20px] bg-white p-6"
     aria-labelledby="lab-code-title"
   >
     <div class="flex items-center justify-between gap-3">
-      <h2 id="lab-code-title" class="font-semibold text-slate-900">使用方式</h2>
+      <h2 id="lab-code-title" class="font-medium text-black">怎么用</h2>
       <button type="button" class="code-action min-w-32" @click="copyText(usage, 'usage')">
-        {{ copyButtonLabel('usage', '复制使用方式') }}
+        {{ copyButtonLabel('usage', '复制用法') }}
       </button>
     </div>
     <pre
-      class="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm text-slate-100"
+      class="overflow-x-auto rounded-[20px] bg-black p-5 text-sm text-white"
     ><code>{{ usage }}</code></pre>
-    <div class="border-t border-slate-200 pt-4">
+    <div>
       <button
         type="button"
-        class="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-left font-medium text-slate-800 hover:bg-off-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        class="flex min-h-11 w-full items-center justify-between rounded-full px-4 text-left font-medium text-black transition hover:bg-off-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb]"
         :aria-expanded="expanded"
         aria-controls="lab-full-source"
         @click="toggleSource"
       >
-        <span>完整 Vue SFC 源码</span>
+        <span>完整源码</span>
         <span aria-hidden="true">{{ expanded ? '收起' : '展开' }}</span>
       </button>
       <div v-if="expanded" id="lab-full-source" class="mt-3 space-y-3">
-        <p v-if="status === 'loading'" role="status" class="text-sm text-slate-500">
+        <p v-if="status === 'loading'" role="status" class="text-sm text-black/50">
           正在加载源码…
         </p>
         <div
           v-else-if="status === 'error'"
           role="alert"
-          class="rounded-lg bg-red-50 p-4 text-sm text-red-700"
+          class="rounded-[20px] bg-off-white p-5 text-sm text-black"
         >
-          源码加载失败。
+          源码没加载出来。
           <button type="button" class="ml-2 underline" @click="loadSource">重试</button>
         </div>
         <template v-else-if="source">
@@ -46,7 +46,7 @@
             </button>
           </div>
           <pre
-            class="max-h-[32rem] overflow-auto rounded-lg bg-slate-950 p-4 text-xs leading-6 text-slate-100"
+            class="max-h-[32rem] overflow-auto rounded-[20px] bg-black p-5 text-xs leading-6 text-white"
           ><code>{{ source }}</code></pre>
         </template>
       </div>
@@ -117,7 +117,7 @@ const copyText = async (text: string, target: 'usage' | 'source') => {
   try {
     await navigator.clipboard.writeText(text)
     feedbackKind.value = 'success'
-    feedback.value = target === 'source' ? '完整源码已复制' : '使用方式已复制'
+    feedback.value = target === 'source' ? '完整源码已复制' : '用法已复制'
     emit('interaction', 'code_copy', target)
     scheduleFeedbackReset()
   } catch {
@@ -132,6 +132,6 @@ onUnmounted(() => window.clearTimeout(feedbackTimer))
 
 <style scoped>
 .code-action {
-  @apply min-h-11 rounded-lg border border-blue-600 px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600;
+  @apply min-h-11 rounded-full bg-[#1a2ffb] px-5 py-2 text-sm font-medium text-white transition hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb];
 }
 </style>

@@ -132,154 +132,32 @@ const onTablistKeydown = (event: KeyboardEvent): void => {
 </template>
 
 <style scoped>
-/* 切换入场：ease.lusion（交接单 §3.2），0.7s */
+/* v6：编号行式切换——黑圆点激活、无描边药丸、标签改纯文字行。 */
 @keyframes ars-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-
-.ars__panel {
-  margin-top: var(--us-space-4);
-  animation: ars-fade-up 0.7s cubic-bezier(0.35, 0, 0, 1);
+.ars { border-top: 1px solid rgba(0,0,0,.14); padding-top: 2rem; }
+.ars__panel { margin-top: 1.5rem; animation: ars-fade-up .7s cubic-bezier(.35,0,0,1); }
+.ars__dot,.ars__arrow {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:2.5rem;height:2.5rem;border-radius:9999px;border:0;
+  background:transparent;color:rgba(0,0,0,.55);
+  font-size:.8rem;font-weight:500;cursor:pointer;
+  transition:background .3s var(--ease-ui),color .3s var(--ease-ui);
 }
-
-.ars__dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 9999px;
-  border: 1px solid var(--us-border);
-  background: transparent;
-  color: var(--us-text-tertiary);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    color 0.7s cubic-bezier(0.35, 0, 0, 1),
-    border-color 0.7s cubic-bezier(0.35, 0, 0, 1),
-    background 0.7s cubic-bezier(0.35, 0, 0, 1);
-}
-
-.ars__dot:hover {
-  border-color: var(--us-accent-border);
-  color: var(--us-accent);
-}
-
-.ars__dot:focus-visible {
-  outline: 2px solid var(--us-accent);
-  outline-offset: 2px;
-}
-
-.ars__dot--active {
-  background: var(--us-accent);
-  border-color: var(--us-accent);
-  color: #fff;
-}
-
-/* P4-I5：.ars__dot:hover 特异度高于 .ars__dot--active（scoped 下均为 0,3,0
-   对 0,2,0），悬停时蓝字压蓝底、编号隐形；同特异度后写胜出，编号全程白字。 */
-.ars__dot--active:hover {
-  color: #fff;
-}
-
-.ars__arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 9999px;
-  border: 1px solid var(--us-border);
-  background: transparent;
-  color: var(--us-text-secondary);
-  font-size: var(--text-base);
-  cursor: pointer;
-  transition:
-    border-color 0.7s cubic-bezier(0.35, 0, 0, 1),
-    color 0.7s cubic-bezier(0.35, 0, 0, 1);
-}
-
-.ars__arrow:hover {
-  border-color: var(--us-accent-border);
-  color: var(--us-accent);
-}
-
-.ars__arrow:focus-visible {
-  outline: 2px solid var(--us-accent);
-  outline-offset: 2px;
-}
-
-.ars__count {
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--us-text-tertiary);
-  letter-spacing: 0.05em;
-}
-
-.ars__name {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  color: var(--us-text-primary);
-}
-
-.ars__role {
-  margin: var(--us-space-1) 0 0 0;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--us-accent);
-}
-
-.ars__desc {
-  margin: var(--us-space-2) 0 0 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
-  color: var(--us-text-secondary);
-  max-width: 640px;
-}
-
-.ars__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--us-space-2);
-  margin-top: var(--us-space-3);
-}
-
-.ars__tag {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--us-space-1) var(--us-space-3);
-  min-height: 28px;
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--us-text-tertiary);
-  background: var(--us-glass-bg);
-  border: 1px solid var(--us-glass-border);
-  border-radius: 9999px;
-}
-
-.ars__tag--project {
-  color: var(--us-accent);
-  border-color: var(--us-accent-border);
-  background: var(--us-accent-subtle);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ars__panel {
-    animation: none;
-  }
-
-  .ars__dot,
-  .ars__arrow {
-    transition: none;
-  }
+.ars__dot:hover,.ars__arrow:hover{color:#000;background:var(--color-off-white)}
+.ars__dot:focus-visible,.ars__arrow:focus-visible{outline:2px solid var(--color-blue);outline-offset:2px}
+.ars__dot--active { background: #000; color: #fff; }
+.ars__dot--active:hover { background: var(--color-blue); color: #fff; }
+.ars__count{font-size:.8rem;color:rgba(0,0,0,.45);letter-spacing:.05em}
+.ars__name{margin:0;font-size:max(2vw,1.5rem);font-weight:400;line-height:1.1}
+.ars__role{margin:.4em 0 0;font-size:clamp(.9rem,1vw,1.1rem);font-weight:500;color:var(--color-blue)}
+.ars__desc{margin:1em 0 0;max-width:42em;font-size:clamp(1rem,1.15vw,1.25rem);line-height:1.65;color:rgba(0,0,0,.72)}
+.ars__tags{display:flex;flex-wrap:wrap;gap:.4em 1.2em;margin-top:1.2em;font-size:.9rem;color:rgba(0,0,0,.55)}
+.ars__tag--project{color:#000;font-weight:500}
+@media (prefers-reduced-motion: reduce){
+  .ars__panel{animation:none}
+  .ars__dot,.ars__arrow{transition:none}
 }
 </style>

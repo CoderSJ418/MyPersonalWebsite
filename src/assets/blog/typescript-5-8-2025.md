@@ -1,5 +1,5 @@
 ---
-title: TypeScript 5.8 模块系统笔记：别再用“能编译”判断 ESM 配置
+title: “能编译”不等于 ESM 配置对了
 date: '2025-02-28'
 updatedAt: '2026-07-15'
 author: 佘杰
@@ -10,7 +10,7 @@ tags:
 category: TypeScript
 readTime: 9
 coverImage: /images/projects/blog-2.svg
-excerpt: 以 NodeNext、条件导出、verbatimModuleSyntax 和 erasableSyntaxOnly 为线索，建立浏览器应用、Node 脚本与库项目各自清晰的 TypeScript 模块边界。
+excerpt: 浏览器应用、Node 脚本、类库三种工程，模块配置根本不是一套。NodeNext、verbatimModuleSyntax、erasableSyntaxOnly 分别管什么，这篇逐个拆。
 ---
 
 > 本文是 2026 年回看 TypeScript 5.8 的工程笔记。ESM 问题难处理，不是因为配置项太多，而是开发环境、构建器、Node 与发布包可能采用不同的模块解释规则。

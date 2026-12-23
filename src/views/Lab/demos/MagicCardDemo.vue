@@ -9,7 +9,7 @@
   >
     <div class="magic-card__content" :class="{ 'magic-card__content--showcase': !embedded }">
       <slot>
-        <span>AI Native</span>
+        <span>uni-app</span>
         <strong>Intent becomes interface.</strong>
         <p>渐变边框与局部高光共享同一个指针坐标。</p>
       </slot>

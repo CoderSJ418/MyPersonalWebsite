@@ -67,22 +67,17 @@ width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" str
       </div>
       <p class="dl__state-text">{{ error }}</p>
       <button class="dl__state-btn" @click="emit('retry')">
-        重试
+        <span class="dl__state-dot" aria-hidden="true"></span>
+        再试一次
       </button>
     </div>
 
-    <!-- 未找到状态 -->
+    <!-- 未找到状态：display 大字 + 胶囊，与全站 404 同一形态 -->
     <div v-else-if="notFound" class="dl__state">
-      <div class="dl__state-icon">
-        <svg
-width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-          <polyline points="13 2 13 9 20 9" />
-        </svg>
-      </div>
+      <p class="dl__state-code" aria-hidden="true">404</p>
       <p class="dl__state-text">{{ notFoundText }}</p>
       <button class="dl__state-btn" @click="emit('back')">
+        <span class="dl__state-dot" aria-hidden="true"></span>
         返回列表
       </button>
     </div>
@@ -97,14 +92,13 @@ width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 <style scoped>
 /* ===== 根容器 ===== */
 .dl {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: var(--us-space-6) var(--us-space-4) var(--us-space-12);
+  padding: var(--base-padding-y) var(--base-padding-x) calc(var(--base-padding-y) * 2);
 }
 
-@media (min-width: 768px) {
+@media (max-width: 812px) {
   .dl {
-    padding: var(--us-space-8) var(--us-space-6) var(--us-space-16);
+    padding-left: 25px;
+    padding-right: 25px;
   }
 }
 
@@ -130,8 +124,7 @@ width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 }
 
 .dl__skeleton-body {
-  max-width: 720px;
-  margin: 0 auto;
+  max-width: 46rem;
 }
 
 .dl__skeleton-title {
@@ -167,55 +160,65 @@ width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 
 /* ===== 空态/错误状态 ===== */
 .dl__state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--us-space-24) var(--us-space-8);
-  text-align: center;
+  padding: 6vh 0 10vh;
 }
 
 .dl__state-icon {
-  color: var(--us-text-tertiary);
-  margin-bottom: var(--us-space-6);
+  display: none;
+}
+
+.dl__state-code {
+  margin: 0 0 0.1em;
+  margin-left: -0.05em;
+  font-size: max(12vw, 4rem);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: var(--us-text-primary);
 }
 
 .dl__state-text {
-  font-size: 1.0625rem;
+  margin: 0 0 1.6em;
+  font-size: clamp(1.25rem, 2vw, 2rem);
+  font-weight: 400;
+  line-height: 1.4;
   color: var(--us-text-secondary);
-  margin: 0 0 var(--us-space-8);
-  line-height: var(--leading-relaxed);
 }
 
 .dl__state-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--us-space-2);
-  padding: var(--us-space-3) var(--us-space-6);
-  font-size: 0.875rem;
+  gap: 0.55em;
+  padding: 0.9em 1.6em;
+  font-size: 0.9375rem;
   font-weight: 500;
-  color: var(--us-accent);
-  background: var(--us-accent-subtle);
-  border: 1px solid var(--us-accent-border);
-  border-radius: var(--radius-lg, 0.75rem);
-  box-shadow: var(--us-depth-1);
-  transition: transform, box-shadow, color, background-color, border-color, opacity var(--us-duration-fast) var(--us-easing);
+  color: var(--color-black);
+  background: var(--color-white);
+  border: 0;
+  border-radius: 6.25em;
+  cursor: pointer;
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
+}
+
+.dl__state-dot {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--color-black);
+  transition: background 0.3s var(--ease-ui);
 }
 
 .dl__state-btn:hover {
-  background: var(--us-accent-border);
-  border-color: var(--us-accent);
-  transform: translateY(-1px);
-  box-shadow: var(--us-depth-2-hover);
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
-.dl__state-btn:active {
-  transform: scale(0.95);
-  box-shadow: var(--us-depth-1);
+.dl__state-btn:hover .dl__state-dot {
+  background: var(--color-white);
 }
 
 .dl__state-btn:focus-visible {
-  outline: 2px solid var(--us-accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-blue);
+  outline-offset: 3px;
 }
 </style>

@@ -5,8 +5,8 @@
  * 滚到末段后由 endSection 接管，继续滚动即切到 pageList 下一页
  * （/ → /about → /projects）。本站不搬 ScrollManager 滚动劫持（交接单
  * §8.2 同样不建议搬：移动端、键盘导航、无障碍都是坑），降级为：
- * 页脚上方出现“下一页”提示 + 点击切换；武装后多一次向下滚动意图
- * （滚轮下滚 / 触摸上滑）才自动转页。路由跳转一律走 router.push，
+ * 页脚上方常驻“下一页”大块 + 点击切换；武装后先停顿、再累计
+ * 足够的故意 overscroll（滚轮下滚 / 触摸上滑）才自动转页。路由跳转一律走 router.push，
  * 已有的 M6 对角 wipe 转场（useRouteWipe，全局接线）自然接管，
  * 本模块不写任何转场动画。
  *
@@ -22,8 +22,10 @@
  * - 减少动态：自动转页永不触发，只留静态链接（用户主动点击的普通导航）；
  * - 转场进行中（wipeActive）、预加载器显示中（preloaderVisible）不触发；
  * - 刚落到新页面时冷却期内（PAGE_TURN_COOLDOWN_MS）不触发；
- * - 武装后须静置 PAGE_TURN_ARM_SETTLE_MS 才接受触发意图，避免滚到底
- *   的同一波滚轮/触摸惯性把用户直接带走；
+ * - 武装后须先静置 PAGE_TURN_ARM_SETTLE_MS，且其后累计
+ *   PAGE_TURN_OVERSHOOT_PX 的故意 overscroll 才触发（v6：400ms +
+ *   一格滚轮曾在 footer 未及可读时跳页）；连续滚动的每一格都会
+ *   重置静置计时，惯性永远攒不满；
  * - 同一页内触发一次后，须先向上滚动（noteScrollUp）解除武装才能再次武装。
  */
 
@@ -41,11 +43,21 @@ export const END_SECTION_ACTIVE_THRESHOLD = 0.9
  */
 export const PAGE_TURN_COOLDOWN_MS = 1500
 /**
- * 武装后静置期。新增守卫（交接单无此参数）：滚到底那一下的滚轮/触摸
- * 惯性仍在继续，必须等提示露出来、用户看一眼之后，下一次向下滚动
- * 意图才算数。
+ * 武装后静置期（v6 由 400ms 提到 900ms）：滚到底那一波滚轮/触摸
+ * 惯性仍在继续，footer 必须先完整露出来并停稳；静置期内任何
+ * 向下意图都重置计时，连续滚动永远进不了累计阶段。
  */
-export const PAGE_TURN_ARM_SETTLE_MS = 400
+export const PAGE_TURN_ARM_SETTLE_MS = 900
+/**
+ * 静置后须累计的故意 overscroll（px，滚轮 deltaY 归一化后）：
+ * 约三格鼠标滚轮（120px/格）或一次明确触摸上滑。单格误触、
+ * 触控板余震都攒不满。
+ */
+export const PAGE_TURN_OVERSHOOT_PX = 360
+/** 累计阶段相邻意图的最大间隔；超时清零，零星误触不跨时累加。 */
+export const PAGE_TURN_INTENT_GAP_MS = 700
+/** 纯状态机单测默认的一格滚轮量。 */
+export const PAGE_TURN_WHEEL_NOTCH_PX = 120
 /** “接近底部”的容差。替代：交接单未给本站值；48px 容下移动端地址栏伸缩。 */
 export const PAGE_TURN_NEAR_BOTTOM_PX = 48
 /** 触摸上滑触发的最小位移。替代：交接单未给本站值；24px 约一次轻滑。 */
@@ -75,6 +87,10 @@ export interface PageTurnMachineState {
   cooldownUntilMs: number
   armedAtMs: number
   armedScrollY: number
+  /** 静置后已累计的故意 overscroll（px）。 */
+  overshootPx: number
+  /** 最近一次向下意图时刻（静置计时与累计间隔判定）。 */
+  lastDownIntentAtMs: number
 }
 
 export interface PageTurnMachine {
@@ -83,7 +99,12 @@ export interface PageTurnMachine {
   arm: (visibleRatio: number, nearBottom: boolean, nowMs: number, scrollY: number) => boolean
   disarm: () => void
   noteScrollUp: (scrollY: number) => void
-  shouldTurn: (intent: PageTurnIntent, ctx: PageTurnGuardContext) => boolean
+  shouldTurn: (
+    intent: PageTurnIntent,
+    ctx: PageTurnGuardContext,
+    magnitudePx?: number,
+    intentStartedAtMs?: number
+  ) => boolean
   markTurned: (nowMs: number) => void
   resetForRoute: (nowMs: number) => void
 }
@@ -136,7 +157,9 @@ export function createPageTurnMachine(pages: readonly PageTurnEntry[]): PageTurn
     turnedOnce: false,
     cooldownUntilMs: 0,
     armedAtMs: 0,
-    armedScrollY: 0
+    armedScrollY: 0,
+    overshootPx: 0,
+    lastDownIntentAtMs: 0
   }
 
   const nextRoute = (currentPath: string): PageTurnEntry | null =>
@@ -146,14 +169,20 @@ export function createPageTurnMachine(pages: readonly PageTurnEntry[]): PageTurn
     // 同一页内已触发过一次：先向上滚动解除武装，才能再次武装。
     if (state.turnedOnce) return false
     if (!shouldArm(visibleRatio, nearBottom)) return false
-    state.armed = true
-    state.armedAtMs = nowMs
-    state.armedScrollY = scrollY
+    // 已武装时不重置 armedAt：哨兵因提示块布局/观察回调重复命中时，
+    // 静置计时从第一次武装算起，不被反复推迟。
+    if (!state.armed) {
+      state.armed = true
+      state.armedAtMs = nowMs
+      state.armedScrollY = scrollY
+      state.overshootPx = 0
+    }
     return true
   }
 
   const disarm = (): void => {
     state.armed = false
+    state.overshootPx = 0
   }
 
   const noteScrollUp = (scrollY: number): void => {
@@ -162,32 +191,59 @@ export function createPageTurnMachine(pages: readonly PageTurnEntry[]): PageTurn
     if (scrollY < state.armedScrollY - PAGE_TURN_UP_SCROLL_RESET_PX) {
       state.armed = false
       state.turnedOnce = false
+      state.overshootPx = 0
     }
   }
 
-  const shouldTurn = (intent: PageTurnIntent, ctx: PageTurnGuardContext): boolean => {
+  const shouldTurn = (
+    intent: PageTurnIntent,
+    ctx: PageTurnGuardContext,
+    magnitudePx: number = PAGE_TURN_WHEEL_NOTCH_PX,
+    intentStartedAtMs: number = ctx.nowMs
+  ): boolean => {
     // 只有向下滚动意图能触发；键盘意图（ArrowDown / PageDown / End /
     // Space）与向上滚动一律不触发——键盘用户用 Tab 到链接自己点。
     if (intent !== 'wheel-down' && intent !== 'touch-up') return false
-    if (!state.armed) return false
-    if (state.turnedOnce) return false
-    // DEFECT-1：提示条对用户不可见时绝不触发下一页。手机上提示条曾
-    // 在武装时落在视口上方（rect y=-27.4~17.6），被 73px 固定顶栏盖住，
-    // 用户看不到警告、再上滑就直接跳页。可见性由组件实测传入。
-    if (ctx.promptVisible === false) return false
-    if (ctx.nowMs < state.cooldownUntilMs) return false
-    // 武装后须静置：滚到底那一波滚轮/触摸惯性不能直接把用户带走。
-    if (ctx.nowMs - state.armedAtMs < PAGE_TURN_ARM_SETTLE_MS) return false
-    if (ctx.wipeActive) return false
-    if (ctx.preloaderVisible) return false
-    // 减少动态：自动转页永不触发，静态“下一页”链接本身保留。
-    if (ctx.prefersReducedMotion) return false
-    return true
+    const previousIntentAtMs = state.lastDownIntentAtMs
+    state.lastDownIntentAtMs = ctx.nowMs
+    const blocked =
+      !state.armed ||
+      state.turnedOnce ||
+      // DEFECT-1：提示块对用户不可见（或被舞台/顶栏盖住）时绝不触发。
+      ctx.promptVisible === false ||
+      ctx.nowMs < state.cooldownUntilMs ||
+      ctx.wipeActive ||
+      ctx.preloaderVisible ||
+      // 减少动态：自动转页永不触发，静态“下一页”链接本身保留。
+      ctx.prefersReducedMotion
+    if (blocked) {
+      state.overshootPx = 0
+      return false
+    }
+    // 手势在静置期结束前就已开始（把页面滚到底的那一滑）：不计数，
+    // 且它把静置计时推到现在，惯性尾巴攒不满。
+    if (intentStartedAtMs < state.armedAtMs + PAGE_TURN_ARM_SETTLE_MS) {
+      state.overshootPx = 0
+      return false
+    }
+    if (state.overshootPx === 0) {
+      // 累计阶段入口：距武装与上一次向下意图都须静置满额。
+      const quietBaseMs = Math.max(state.armedAtMs, previousIntentAtMs)
+      if (ctx.nowMs - quietBaseMs < PAGE_TURN_ARM_SETTLE_MS) return false
+    } else if (ctx.nowMs - previousIntentAtMs > PAGE_TURN_INTENT_GAP_MS) {
+      // 累计中断：间隔 700–900ms 的这一格不计数并重新静置；
+      // 间隔已满静置期的则作为新一轮累计的第一格。
+      state.overshootPx = 0
+      if (ctx.nowMs - previousIntentAtMs < PAGE_TURN_ARM_SETTLE_MS) return false
+    }
+    state.overshootPx += Math.max(0, magnitudePx)
+    return state.overshootPx >= PAGE_TURN_OVERSHOOT_PX
   }
 
   const markTurned = (nowMs: number): void => {
     state.armed = false
     state.turnedOnce = true
+    state.overshootPx = 0
     state.cooldownUntilMs = nowMs + PAGE_TURN_COOLDOWN_MS
   }
 
@@ -196,6 +252,8 @@ export function createPageTurnMachine(pages: readonly PageTurnEntry[]): PageTurn
     state.turnedOnce = false
     state.armedAtMs = 0
     state.armedScrollY = 0
+    state.overshootPx = 0
+    state.lastDownIntentAtMs = 0
     // 刚落到新页面：冷却期内不接受任何触发意图。
     state.cooldownUntilMs = nowMs + PAGE_TURN_COOLDOWN_MS
   }
@@ -228,7 +286,11 @@ export interface UseEndOfPageTurnReturn {
    * 向下滚动意图回调：守卫全过则 router.push 下一页并返回 true，
    * 否则返回 false（不导航）。键盘意图不要传进来。
    */
-  tryTurn: (intent: PageTurnIntent) => boolean
+  tryTurn: (
+    intent: PageTurnIntent,
+    magnitudePx?: number,
+    intentStartedAtMs?: number
+  ) => boolean
 }
 
 function readPrefersReducedMotion(): boolean {
@@ -271,7 +333,11 @@ export function useEndOfPageTurn(
     syncArmed()
   }
 
-  const tryTurn = (intent: PageTurnIntent): boolean => {
+  const tryTurn = (
+    intent: PageTurnIntent,
+    magnitudePx?: number,
+    intentStartedAtMs?: number
+  ): boolean => {
     const next = nextRoute.value
     if (next === null) return false
     const ctx: PageTurnGuardContext = {
@@ -281,7 +347,7 @@ export function useEndOfPageTurn(
       prefersReducedMotion: prefersReducedMotion.value,
       promptVisible: options.promptVisible?.() ?? true
     }
-    if (!machine.shouldTurn(intent, ctx)) return false
+    if (!machine.shouldTurn(intent, ctx, magnitudePx, intentStartedAtMs)) return false
     machine.markTurned(ctx.nowMs)
     syncArmed()
     // 跳转走 router.push，M6 对角 wipe 全局接线自然接管；导航被守卫

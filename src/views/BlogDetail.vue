@@ -1,5 +1,5 @@
 <template>
-  <div class="pt-16 min-h-screen min-h-dvh" style="background-color: var(--us-bg-start)">
+  <div class="blog-detail-page">
     <SEOHead
 :title="post?.title || '文章详情'" :description="post?.excerpt || ''" type="article"
       :publish-date="post?.publishedAt" :modified-date="post?.updatedAt" :tags="post?.tags"
@@ -11,20 +11,24 @@
     </div>
 
     <!-- 错误状态 -->
-    <div v-else-if="error" class="blog-detail-page__error">
-      <h2 class="blog-detail-page__error-title">加载失败</h2>
-      <p class="blog-detail-page__error-message">{{ error }}</p>
-      <button class="blog-detail-page__error-button" @click="$router.push({ name: 'Blog' })">
-        返回博客列表
+    <div v-else-if="error" class="blog-detail-page__state">
+      <p class="blog-detail-page__state-code" aria-hidden="true">404</p>
+      <h2 class="blog-detail-page__state-title">这篇文章没打开。</h2>
+      <p class="blog-detail-page__state-message">可能已经删了，或者链接写错了。</p>
+      <button class="blog-detail-page__state-button" @click="$router.push({ name: 'Blog' })">
+        <span class="blog-detail-page__state-dot" aria-hidden="true"></span>
+        回博客看看别的
       </button>
     </div>
 
     <!-- 文章未找到 -->
-    <div v-else-if="!post" class="blog-detail-page__not-found">
-      <h2 class="blog-detail-page__not-found-title">文章未找到</h2>
-      <p class="blog-detail-page__not-found-message">您访问的文章不存在或已被删除</p>
-      <button class="blog-detail-page__not-found-button" @click="$router.push({ name: 'Blog' })">
-        返回博客列表
+    <div v-else-if="!post" class="blog-detail-page__state">
+      <p class="blog-detail-page__state-code" aria-hidden="true">404</p>
+      <h2 class="blog-detail-page__state-title">这篇文章不存在。</h2>
+      <p class="blog-detail-page__state-message">可能已经删了，或者链接写错了。</p>
+      <button class="blog-detail-page__state-button" @click="$router.push({ name: 'Blog' })">
+        <span class="blog-detail-page__state-dot" aria-hidden="true"></span>
+        回博客看看别的
       </button>
     </div>
 
@@ -87,37 +91,20 @@ watch(
 <style scoped>
 .blog-detail-page {
   min-height: 100vh;
-  /* fallback for older browsers */
   min-height: 100dvh;
-  /* dynamic viewport height for mobile */
-  padding-top: 5rem;
-  background-color: var(--color-off-white);
+  padding-top: var(--us-header-height);
+  background: var(--color-off-white);
   color: var(--color-black);
 }
 
-@media (min-width: 768px) {
-  .blog-detail-page {
-    padding-top: 6rem;
-  }
-}
-
-/* 加载状态 */
 .blog-detail-page__loading {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: var(--us-space-8) var(--us-space-6);
-}
-
-@media (min-width: 768px) {
-  .blog-detail-page__loading {
-    padding: var(--us-space-8);
-  }
+  padding: var(--base-padding-y) var(--base-padding-x);
 }
 
 .skeleton {
   background: var(--color-dark-white);
   animation: skeleton-loading 1.5s ease-in-out infinite;
-  border-radius: var(--radius-lg);
+  border-radius: 1.25rem;
 }
 
 .skeleton--header {
@@ -127,6 +114,7 @@ watch(
 
 .skeleton--content {
   height: 400px;
+  max-width: 46rem;
 }
 
 @keyframes skeleton-loading {
@@ -140,93 +128,70 @@ watch(
   }
 }
 
-/* 错误状态 */
-.blog-detail-page__error {
-  max-width: 600px;
-  margin: var(--us-space-8) auto;
-  padding: var(--us-space-8) var(--us-space-6);
-  text-align: center;
-  background-color: var(--us-surface);
-  border: 1px solid var(--error);
-  border-radius: var(--radius-lg);
+/* 404 / 错误：display 大字 + 胶囊，与全站 404 同一形态 */
+.blog-detail-page__state {
+  padding: calc(var(--base-padding-y) * 2) var(--base-padding-x) 12vh;
 }
 
-@media (min-width: 768px) {
-  .blog-detail-page__error {
-    margin: var(--us-space-16) auto;
-    padding: var(--us-space-12);
+.blog-detail-page__state-code {
+  margin: 0 0 0.1em;
+  margin-left: -0.05em;
+  font-size: max(12vw, 4rem);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+}
+
+.blog-detail-page__state-title {
+  margin: 0 0 0.3em;
+  font-size: clamp(1.5rem, 2.5vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.blog-detail-page__state-message {
+  margin: 0 0 1.8em;
+  font-size: clamp(1rem, 1.1vw, 1.25rem);
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.blog-detail-page__state-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.9em 1.6em;
+  background: var(--color-white);
+  border: 0;
+  border-radius: 6.25em;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-black);
+  cursor: pointer;
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
+}
+
+.blog-detail-page__state-dot {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--color-black);
+  transition: background 0.3s var(--ease-ui);
+}
+
+.blog-detail-page__state-button:hover {
+  background: var(--color-blue);
+  color: var(--color-white);
+}
+
+.blog-detail-page__state-button:hover .blog-detail-page__state-dot {
+  background: var(--color-white);
+}
+
+@media (max-width: 812px) {
+  .blog-detail-page__loading,
+  .blog-detail-page__state {
+    padding-left: 25px;
+    padding-right: 25px;
   }
-}
-
-.blog-detail-page__error-title {
-  margin: 0 0 var(--us-space-4) 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--error);
-}
-
-.blog-detail-page__error-message {
-  margin: 0 0 var(--us-space-8) 0;
-  color: var(--us-text-secondary);
-}
-
-.blog-detail-page__error-button {
-  padding: var(--us-space-3) var(--us-space-8);
-  font-size: 1rem;
-  color: var(--us-text-primary);
-  background-color: var(--color-white);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
-  transition: color, background-color, border-color, opacity var(--us-duration-fast) var(--us-easing);
-}
-
-.blog-detail-page__error-button:hover {
-  background-color: var(--us-surface-hover);
-  border-color: var(--us-accent);
-}
-
-/* 文章未找到 */
-.blog-detail-page__not-found {
-  max-width: 600px;
-  margin: var(--us-space-8) auto;
-  padding: var(--us-space-8) var(--us-space-6);
-  text-align: center;
-  background-color: var(--us-surface);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
-}
-
-@media (min-width: 768px) {
-  .blog-detail-page__not-found {
-    margin: var(--us-space-16) auto;
-    padding: var(--us-space-12);
-  }
-}
-
-.blog-detail-page__not-found-title {
-  margin: 0 0 var(--us-space-4) 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--us-text-primary);
-}
-
-.blog-detail-page__not-found-message {
-  margin: 0 0 var(--us-space-8) 0;
-  color: var(--us-text-secondary);
-}
-
-.blog-detail-page__not-found-button {
-  padding: var(--us-space-3) var(--us-space-8);
-  font-size: 1rem;
-  color: var(--us-text-primary);
-  background-color: var(--color-white);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
-  transition: color, background-color, border-color, opacity var(--us-duration-fast) var(--us-easing);
-}
-
-.blog-detail-page__not-found-button:hover {
-  background-color: var(--us-surface-hover);
-  border-color: var(--us-accent);
 }
 </style>

@@ -45,7 +45,7 @@ import {
   type GoalFrameState
 } from '@/utils/goalTunnel'
 import type { GoalPostPipeline } from '@/utils/goalPost'
-import { decodeBuf, fetchBuf, type DecodedBuf } from '@/utils/replicaBuf'
+import { fetchBuf, type DecodedBuf } from '@/utils/replicaBuf'
 
 const MODEL_BASE = '/models/tunnels/'
 const TEXTURE_BASE = '/textures/tunnels/'
@@ -900,8 +900,10 @@ export class GoalTunnelScene {
     u_offsetZ: THREE.IUniform
     u_blackTunnelTransformRatio: THREE.IUniform
   }) {
+    // 原版 feedback RT 为默认 UnsignedByteType：反馈值钳在 0..1，
+    // diffuse 乘数 0.5+feedback.r×2.5 的正反馈环路才有界（v6 过曝修复）。
     this.feedbackRT = new THREE.WebGLRenderTarget(1, 1, {
-      type: THREE.HalfFloatType,
+      type: THREE.UnsignedByteType,
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       depthBuffer: false,
@@ -911,7 +913,7 @@ export class GoalTunnelScene {
     this.feedbackRT.texture.wrapT = THREE.MirroredRepeatWrapping
     const makeEnvRT = (): THREE.WebGLRenderTarget =>
       new THREE.WebGLRenderTarget(1, 1, {
-        type: THREE.HalfFloatType,
+        type: THREE.UnsignedByteType,
         minFilter: THREE.LinearFilter,
         magFilter: THREE.LinearFilter,
         depthBuffer: false,

@@ -7,7 +7,7 @@
       "ms-recipe-32"
     ],
     "title": "Digital Epoch",
-    "subtitle": "复刻其公开预览中的浅色圆角 Hero：左侧超大标题、右侧蓝色 3D 产品核、细轨道线与底部胶囊式品牌列。",
+    "subtitle": "大标题旁边飘着一个蓝色 3D 产品核，动动鼠标，它会跟着转。",
     "renderer": "three",
     "variant": "digital-epoch",
     "eyebrow": "MOTIONSITES / HERO",
@@ -40,7 +40,7 @@
       "ms-recipe-03"
     ],
     "title": "Impressive Hero",
-    "subtitle": "超大编辑排版与单一动态锚点穿插：文字保持可读，彩色几何体随指针产生克制位移。",
+    "subtitle": "字排得很大，彩色几何体在字里穿来穿去，鼠标一动它就躲。",
     "renderer": "dom",
     "variant": "impressive-hero",
     "eyebrow": "MOTIONSITES / HERO",
@@ -74,7 +74,7 @@
       "ms-recipe-31"
     ],
     "title": "Future 3D Portfolio",
-    "subtitle": "把项目界面变成真正的 3D 空间作品墙：深色舞台、漂浮项目平面、相机景深和鼠标视差。",
+    "subtitle": "项目卡片飘在深色空间里，动动鼠标，像在里面走。",
     "renderer": "three",
     "variant": "future-3d-portfolio",
     "eyebrow": "MOTIONSITES / PORTFOLIO",
@@ -108,7 +108,7 @@
       "ms-recipe-13"
     ],
     "title": "Nival Cyberspace",
-    "subtitle": "深色赛博作品集空间：项目平面以更强景深、紫青灯光和指针视差悬浮在三维舞台中。",
+    "subtitle": "紫青色灯光下的项目空间，鼠标移动时卡片层层错开。",
     "renderer": "three",
     "variant": "nival-cyberspace",
     "eyebrow": "MOTIONSITES / PERSONAL",
@@ -142,7 +142,7 @@
       "ms-recipe-51"
     ],
     "title": "Cast and Render",
-    "subtitle": "工作室式 3D 产品雕塑：柔和棚拍灯、陶瓷材质、几何体组合与缓慢镜头运动，而不是普通卡片倾斜。",
+    "subtitle": "几个几何体拼成的雕塑慢慢转，像在棚里拍产品照。",
     "renderer": "three",
     "variant": "cast-and-render",
     "eyebrow": "MOTIONSITES / 3D",
@@ -175,7 +175,7 @@
       "ms-recipe-27"
     ],
     "title": "Alethia",
-    "subtitle": "亮色 3D 玻璃雕塑：透射材质、环形结构、双向灯光与轻量相机视差形成精致产品感。",
+    "subtitle": "亮闪闪的玻璃雕塑，换个角度看，光就不一样。",
     "renderer": "three",
     "variant": "alethia",
     "eyebrow": "MOTIONSITES / 3D",
@@ -211,7 +211,7 @@
       "ms-recipe-47"
     ],
     "title": "Particle Field",
-    "subtitle": "WebGL Portfolio 风格的高密度粒子场：暗色空间、粒子流线、焦点吸附与指针扰动。",
+    "subtitle": "一整片粒子在暗处流动，鼠标划过去会把它们冲开。",
     "renderer": "canvas",
     "variant": "particle-field",
     "eyebrow": "MOTIONSITES / WEBGL PORTFOLIO",
@@ -247,7 +247,7 @@
       "ms-recipe-52"
     ],
     "title": "React Vision",
-    "subtitle": "技术品牌视觉：亮色网格、发光节点、环形扫描和数据连接线持续重组，接近成品科技站而非架构示意图。",
+    "subtitle": "发光的节点连成一张网，扫描线一圈圈往外扩。",
     "renderer": "canvas",
     "variant": "react-vision",
     "eyebrow": "MOTIONSITES / TECHNOLOGY",
@@ -281,7 +281,7 @@
       "ms-recipe-14"
     ],
     "title": "Codeveil",
-    "subtitle": "Developer 风格工程首屏：代码、执行节点和浏览器证据随滚动推进，把开发流程本身变成动态叙事。",
+    "subtitle": "往下滚，写代码、跑验证这几步一步步演给你看。",
     "renderer": "dom",
     "variant": "codeveil",
     "eyebrow": "MOTIONSITES / DEVELOPER",
@@ -317,7 +317,7 @@
       "ms-recipe-21"
     ],
     "title": "ConSentinel",
-    "subtitle": "Motion 类成品复刻：单个舞台在滚轮输入下推进多个阶段，文字、扫描面板和状态层在同一空间连续变形。",
+    "subtitle": "滚轮一动，画面在几个阶段之间变形切换。",
     "renderer": "dom",
     "variant": "consentinel",
     "eyebrow": "MOTIONSITES / MOTION",
@@ -353,7 +353,7 @@
       "ms-recipe-43"
     ],
     "title": "Orbit Stickers",
-    "subtitle": "Interactive 风格的贴纸轨道：多张标签围绕中心对象公转，并支持指针拖拽改变轨道相位。",
+    "subtitle": "一圈贴纸绕着中心转，还能拖着它们换位置。",
     "renderer": "dom",
     "variant": "orbit-stickers",
     "eyebrow": "MOTIONSITES / INTERACTIVE",
@@ -394,7 +394,7 @@
       "ms-recipe-64"
     ],
     "title": "Liquid Glass Agency",
-    "subtitle": "透明液态玻璃卡片、镜面高光和游动光斑组成的 Agency Landing 视觉；指针移动会改变折射高光位置。",
+    "subtitle": "透明玻璃卡片浮在光斑上，鼠标动，高光就跟着跑。",
     "renderer": "dom",
     "variant": "liquid-glass-agency",
     "eyebrow": "MOTIONSITES / LANDING PAGE",
@@ -427,7 +427,7 @@
       "ms-recipe-44"
     ],
     "title": "Playful Idea",
-    "subtitle": "高饱和创意工作室风格：两个完整视觉版本通过拖拽分界实时比较，同时保留键盘可操作 range。",
+    "subtitle": "拖动中间的分界线，左右两个版本实时对比。",
     "renderer": "dom",
     "variant": "playful-idea",
     "eyebrow": "MOTIONSITES / CREATIVE AGENCY",
@@ -461,7 +461,7 @@
       "ms-recipe-45"
     ],
     "title": "Ancient Oath",
-    "subtitle": "羊皮纸编辑视觉、连续形变主体与局部放大镜，强调形状连续性而不是普通淡入淡出。",
+    "subtitle": "羊皮纸底色上形状慢慢变形，鼠标处还有个放大镜。",
     "renderer": "dom",
     "variant": "ancient-oath",
     "eyebrow": "MOTIONSITES / CREATIVE",
@@ -495,7 +495,7 @@
       "ms-recipe-29"
     ],
     "title": "Space planet",
-    "subtitle": "真正的 Three.js 行星 Hero：自转星球、轨道、卫星与星场构成沉浸式空间产品舞台。",
+    "subtitle": "一颗星球自己转，旁边有轨道和卫星，鼠标动视角就偏。",
     "renderer": "three",
     "variant": "space-planet",
     "eyebrow": "MOTIONSITES / 3D",
@@ -530,7 +530,7 @@
       "ms-recipe-60"
     ],
     "title": "Aetheris Voyage",
-    "subtitle": "旅行 Hero 的电影感滚动：云层、地平线和巨大天体随滚动产生分层位移，让场景从封面过渡到目的地章节。",
+    "subtitle": "往下滚，云层和地平线分层退开，像坐飞机往前飞。",
     "renderer": "shader",
     "variant": "aetheris-voyage",
     "eyebrow": "MOTIONSITES / HERO",
@@ -563,7 +563,7 @@
       "ms-recipe-23"
     ],
     "title": "Frozen Cave",
-    "subtitle": "冰洞式沉浸旅行场景：GLSL 生成层叠冰壁、深度纹理、漂浮冰尘与指针光源。",
+    "subtitle": "冰洞里的墙一层层发光，鼠标就是你的手电筒。",
     "renderer": "shader",
     "variant": "frozen-cave",
     "eyebrow": "MOTIONSITES / TRAVEL",
@@ -598,7 +598,7 @@
       "ms-recipe-53"
     ],
     "title": "Heart Health Dashboard",
-    "subtitle": "公开预览里的医疗 Dashboard 结构：左侧旋转 3D 心脏主体，右侧指标、图表与治疗卡片。",
+    "subtitle": "左边一颗 3D 心脏慢慢转，右边是健康指标和图表。",
     "renderer": "three",
     "variant": "heart-health-dashboard",
     "eyebrow": "MOTIONSITES / 3D DASHBOARD",
@@ -632,7 +632,7 @@
       "ms-recipe-46"
     ],
     "title": "Digital Persona",
-    "subtitle": "轻量 Raymarch 数字人格：抽象体积形态、扫描色带与指针相机共同形成社交身份视觉。",
+    "subtitle": "一团抽象的体积在扫描色带里脉动，鼠标能换角度看。",
     "renderer": "shader",
     "variant": "digital-persona",
     "eyebrow": "MOTIONSITES / SOCIAL",
@@ -665,7 +665,7 @@
       "ms-recipe-38"
     ],
     "title": "Cosmic Mapping",
-    "subtitle": "宇宙数据遮罩揭示：鼠标像探照镜一样打开星图、节点、网格和轨道数据层。",
+    "subtitle": "鼠标像探照灯，照到哪，哪里的星图就露出来。",
     "renderer": "shader",
     "variant": "cosmic-mapping",
     "eyebrow": "MOTIONSITES / AI",
@@ -701,7 +701,7 @@
       "ms-recipe-61"
     ],
     "title": "Future Machine",
-    "subtitle": "Robotics 风格机械核心：环形骨架、齿轮式分层和冷色工业灯光构成可旋转的未来机器。",
+    "subtitle": "一台环形机械核心在转，层层齿轮咬合着动。",
     "renderer": "three",
     "variant": "future-machine",
     "eyebrow": "MOTIONSITES / ROBOTICS",
@@ -738,7 +738,7 @@
       "ms-recipe-37"
     ],
     "title": "Mind AI",
-    "subtitle": "AI 3D Hero 的抽象神经核心：深色场景、能量脉冲、光带和中心发光体形成有呼吸感的智能视觉。",
+    "subtitle": "深色画面中央有个发光核心，一明一暗像在呼吸。",
     "renderer": "shader",
     "variant": "mind-ai",
     "eyebrow": "MOTIONSITES / 3D AI",
@@ -771,7 +771,7 @@
       "ms-recipe-49"
     ],
     "title": "Axle Journey",
-    "subtitle": "Dashboard 风格实时运维舞台：地图轨迹、任务进度、网络延迟和指标状态同时更新。",
+    "subtitle": "地图上的轨迹在跑，任务进度和指标跟着实时变。",
     "renderer": "canvas",
     "variant": "axle-journey",
     "eyebrow": "MOTIONSITES / DASHBOARD",
@@ -804,7 +804,7 @@
       "ms-recipe-55"
     ],
     "title": "Bionova Biotech",
-    "subtitle": "生物科技 SaaS 视觉：有机细胞场、生命指标卡和一次性曲线绘制组成明亮实验数据界面。",
+    "subtitle": "有机细胞在亮色画面里漂，旁边是实验数据卡。",
     "renderer": "canvas",
     "variant": "bionova-biotech",
     "eyebrow": "MOTIONSITES / SAAS",

@@ -1,15 +1,15 @@
 <template>
   <div class="min-h-screen bg-black text-white" data-bg-class="is-black-bg">
-  <template v-if="effect">
-    <SEOHead
-      :title="effect.name"
-      :description="effect.description"
-      type="website"
-      :structured-data="structuredData"
-    />
-    <LabDemoPage :effect="effect" />
-  </template>
-  <LabNotFound v-else :id="routeId" />
+    <template v-if="effect">
+      <SEOHead
+        :title="effect.name"
+        :description="effect.description"
+        type="website"
+        :structured-data="structuredData"
+      />
+      <LabDemoPage :effect="effect" />
+    </template>
+    <LabNotFound v-else :id="routeId" />
   </div>
 </template>
 

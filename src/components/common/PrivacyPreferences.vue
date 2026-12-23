@@ -23,7 +23,7 @@
     >
       <h2
         id="analytics-consent-title"
-        class="whitespace-nowrap text-sm font-semibold text-black"
+        class="whitespace-nowrap text-sm font-medium text-black"
       >
         是否允许匿名使用统计？
       </h2>
@@ -60,8 +60,8 @@
     >
       <div class="flex items-start justify-between gap-4">
         <div>
-          <p class="text-sm font-semibold text-blue-600">当前状态：{{ statusLabel }}</p>
-          <h2 id="privacy-title" class="mt-1 text-2xl font-bold text-black">统计与隐私偏好</h2>
+          <p class="text-sm font-medium text-black/55">当前状态：{{ statusLabel }}</p>
+          <h2 id="privacy-title" class="mt-1 text-2xl font-medium text-black">统计与隐私偏好</h2>
         </div>
         <button
           type="button"
@@ -78,13 +78,10 @@
           事件：Lab 浏览、Demo 打开、源码展开/复制及首页 CTA 点击；仅允许来源、效果 ID、分类、
           复制目标与固定位置枚举，不包含搜索原文、参数值、代码、URL 或 user_id。
         </p>
-        <p>
-          本地选择最多保存 180 天；GA4 事件保留期应在管理后台固定为 2 个月，并关闭 Google Signals
-          与广告个性化。
-        </p>
+        <p>你的选择只保存在这台设备的浏览器里，最多保存 180 天，之后会重新问你。</p>
         <p>启用 Do Not Track 时统计始终停用。撤回后停止后续事件，并清除本站可控的 GA 标识。</p>
         <a
-          class="font-medium text-blue-600 underline"
+          class="font-medium text-black underline"
           href="https://policies.google.com/technologies/partner-sites"
           target="_blank"
           rel="noopener noreferrer"
@@ -169,13 +166,14 @@ watch(analyticsPreferencesOpen, async (open) => {
 </script>
 
 <style scoped>
+/* v6 体系胶囊：黑底白字、hover 铺蓝；次按钮纯白面无边框。同意机制不动。 */
 .primary-action {
-  @apply min-h-11 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2;
+  @apply min-h-11 rounded-full bg-black px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#1a2ffb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb] focus-visible:ring-offset-2;
 }
 .secondary-action {
-  @apply min-h-11 rounded-lg border border-black/20 bg-white px-4 py-2 text-sm font-semibold text-black/70 hover:border-blue-600 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600;
+  @apply min-h-11 rounded-full bg-[#f0f1fa] px-5 py-2 text-sm font-medium text-black transition-colors hover:bg-white hover:text-[#1a2ffb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb];
 }
 .text-action {
-  @apply min-h-11 px-2 py-2 text-sm font-semibold text-blue-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600;
+  @apply min-h-11 px-2 py-2 text-sm font-medium text-black underline-offset-4 hover:text-[#1a2ffb] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb];
 }
 </style>

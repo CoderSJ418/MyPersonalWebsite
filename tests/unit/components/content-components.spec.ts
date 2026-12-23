@@ -98,6 +98,8 @@ describe('content component contracts', () => {
     const cta = mount(CTASection, { global })
     await Promise.resolve()
     expect(tech.findAll('.ts__card')).toHaveLength(6)
-    expect(cta.findAll('a').length).toBeGreaterThanOrEqual(4)
+    // 联系段只留一个主要动作：写邮件（邮箱/GitHub 完整入口在页脚）
+    expect(cta.findAll('a')).toHaveLength(1)
+    expect(cta.get('a').attributes('href')).toMatch(/^mailto:/)
   })
 })

@@ -41,7 +41,7 @@ describe('Prompt Recipe registry', () => {
     params.speed = 0.9
     const prompt = buildPromptRecipeText(recipe, effect, params)
 
-    expect(prompt).toContain('请为 AI Native 前端工程师作品集实现')
+    expect(prompt).toContain('请为前端工程师作品集实现')
     expect(prompt).toContain('流动速度：0.9')
     expect(prompt).toContain('只借鉴视觉结构与动效方法')
     expect(prompt).not.toContain('Build a premium')

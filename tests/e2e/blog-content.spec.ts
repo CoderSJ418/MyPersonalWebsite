@@ -5,7 +5,7 @@ test.describe('工程化博客内容', () => {
     await page.goto('/blog')
 
     for (const year of ['2026', '2025', '2024']) {
-      const header = page.locator('.timeline__year-header').filter({ hasText: year })
+      const header = page.locator('.blog-index__year').filter({ hasText: year })
       await expect(header).toBeVisible()
       await expect(header).toContainText('6 篇')
     }
@@ -20,12 +20,12 @@ test.describe('工程化博客内容', () => {
     ).toBeVisible()
     await expect(page.getByRole('heading', { name: '明确折叠标记，而不是猜长度' })).toHaveCount(0)
 
-    const expand = page.getByRole('button', { name: /展开完整文章/ })
+    const expand = page.getByRole('button', { name: /展开全文/ })
     await expect(expand).toHaveAttribute('aria-expanded', 'false')
     await expand.click()
 
     await expect(page.getByRole('heading', { name: '明确折叠标记，而不是猜长度' })).toBeVisible()
-    await expect(page.getByRole('button', { name: '收起到文章摘要' })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: '收起' })).toHaveAttribute(
       'aria-expanded',
       'true'
     )
@@ -36,9 +36,9 @@ test.describe('工程化博客内容', () => {
     await page.goto('/blog/1')
 
     await expect(
-      page.getByRole('heading', { name: 'INP 替代 FID：把“页面能点”升级为“交互真正及时”' })
+      page.getByRole('heading', { name: '按钮点了没反应，到底卡在哪一段？INP 排查顺序' })
     ).toBeVisible()
-    await expect(page.getByRole('button', { name: /展开完整文章/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /展开全文/ })).toHaveCount(0)
 
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,

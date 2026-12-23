@@ -19,8 +19,6 @@ const emit = defineEmits<{
   navigateNext: [projectId: string]
 }>()
 
-/** 无真实媒体时的占位数量：只展示画廊形态，不伪造截图。 */
-const PLACEHOLDER_COUNT = 3
 /** 桌面端滚到底后停留多久自动进下一篇（减少动态 / 触摸设备不自动进）。 */
 const AUTO_ADVANCE_DELAY_MS = 1500
 
@@ -32,18 +30,15 @@ const autoAdvancing = ref(false)
 
 let autoAdvanceTimer: ReturnType<typeof setTimeout> | null = null
 
-/** 有 gallery 用真实媒体；没有则用渐变 + 项目名占位（3 张）。 */
-const displayItems = computed<GalleryDisplayItem[]>(() => {
-  const gallery = props.project.gallery ?? []
-  if (gallery.length > 0) {
-    return gallery.map((item, index) => ({ kind: 'media', item, index, key: `media-${index}` }))
-  }
-  return Array.from({ length: PLACEHOLDER_COUNT }, (_, index) => ({
-    kind: 'placeholder',
+/** 只展示真实画面；没有 gallery 时整段画廊不渲染，不摆占位。 */
+const displayItems = computed<GalleryDisplayItem[]>(() =>
+  (props.project.gallery ?? []).map((item, index) => ({
+    kind: 'media',
+    item,
     index,
-    key: `placeholder-${index}`
+    key: `media-${index}`
   }))
-})
+)
 
 const goNext = () => {
   if (props.nextProject) emit('navigateNext', props.nextProject.id)
@@ -76,7 +71,7 @@ onUnmounted(cancelAutoAdvance)
 </script>
 
 <template>
-  <DetailSection title="项目画廊" :divided="false" title-gap="tight">
+  <DetailSection v-if="displayItems.length > 0" title="画面" :divided="false" title-gap="tight">
     <div
       ref="trackRef"
       tabindex="0"
@@ -98,17 +93,17 @@ onUnmounted(cancelAutoAdvance)
         v-if="nextProject"
         type="button"
         data-gallery-item
-        class="flex aspect-[16/10] w-full shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl bg-blue-600 p-6 text-left text-white md:w-[72%] lg:w-[64%] md:p-8"
+        class="group flex aspect-[16/10] w-full shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl bg-white p-6 text-left text-black transition-colors hover:bg-[#1a2ffb] hover:text-white md:w-[72%] lg:w-[64%] md:p-8"
         :aria-label="`下一篇：${nextProject.title}`"
         @click="goNext"
       >
-        <span class="text-sm font-medium tracking-widest opacity-80">下一篇</span>
+        <span class="text-sm font-medium opacity-60">下一个项目</span>
         <span>
-          <span class="block text-2xl font-bold leading-snug md:text-3xl">
+          <span class="block text-2xl font-medium leading-snug md:text-4xl">
             {{ nextProject.title }}
           </span>
           <span class="mt-2 inline-flex items-center gap-2 text-sm opacity-90">
-            {{ autoAdvancing ? '即将进入下一篇…' : '点击进入' }}
+            {{ autoAdvancing ? '马上进入…' : '点开看' }}
             <ArrowRight :size="16" />
           </span>
         </span>
@@ -125,10 +120,10 @@ onUnmounted(cancelAutoAdvance)
       <button
         v-if="nextProject"
         type="button"
-        class="inline-flex h-10 max-w-full items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-black transition-colors hover:bg-off-white focus-visible:outline-2 focus-visible:outline-white"
+        class="inline-flex h-11 max-w-full items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-black transition-colors hover:bg-[#1a2ffb] hover:text-white focus-visible:outline-2 focus-visible:outline-white"
         @click="goNext"
       >
-        <span class="truncate">下一篇：{{ nextProject.title }}</span>
+        <span class="truncate">下一个：{{ nextProject.title }}</span>
         <ArrowRight :size="16" class="shrink-0" />
       </button>
     </div>

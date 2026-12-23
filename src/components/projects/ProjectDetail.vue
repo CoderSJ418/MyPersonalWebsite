@@ -4,8 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useProjectStore } from '@/stores/useProjectStore'
 import { useProjectPrefetch } from '@/composables/useProjectPrefetch'
 import type { ProjectDetail as ProjectDetailType } from '@/types/project'
-import { getRecruitView, getReaderView } from '@/composables/useProjectProjection'
-import { useViewMode } from '@/composables/useViewMode'
+import { getReaderView } from '@/composables/useProjectProjection'
 import DetailLayout from '@/components/common/DetailLayout.vue'
 import DetailNav from '@/components/common/DetailNav.vue'
 import Breadcrumb from '@/components/common/Breadcrumb.vue'
@@ -17,13 +16,11 @@ import ProjectDetailRelated from './ProjectDetailRelated.vue'
 import ProjectGallery from './ProjectGallery.vue'
 import ProjectNarrative from './ProjectNarrative.vue'
 import ProjectCaseContext from './ProjectCaseContext.vue'
-import ProjectViewModeSwitch from './ProjectViewModeSwitch.vue'
 
 const route = useRoute()
 const router = useRouter()
 const projectStore = useProjectStore()
 const { prefetchProjectDetail } = useProjectPrefetch()
-const { viewMode: _viewMode, isRecruit, isReader, switchToRecruit, switchToReader } = useViewMode()
 
 const project = computed<ProjectDetailType | null>(() =>
   projectStore.getProjectDetail(route.params.id as string)
@@ -36,12 +33,9 @@ const nextProject = computed(() =>
   project.value ? projectStore.getNextProject(project.value.id) : null
 )
 
-/** Projection: Source → Contract */
-const recruitView = computed(() => (project.value ? getRecruitView(project.value) : null))
+/** 一页讲完：不再分简版/详细，完整内容直接展示。 */
 const readerView = computed(() => (project.value ? getReaderView(project.value) : null))
-
-/** 是否有narrative（决定Recruit Mode是否可用） */
-const hasNarrative = computed(() => recruitView.value !== null)
+const hasNarrative = computed(() => Boolean(project.value?.narrative))
 
 /** 面包屑导航 */
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
@@ -59,11 +53,9 @@ const prefetchNextProject = () => {
   if (next) prefetchProjectDetail(next.id)
 }
 
-/** 切换项目时重置为recruit模式 */
 watch(
   () => route.params.id,
   () => {
-    switchToRecruit()
     prefetchNextProject()
   }
 )
@@ -105,7 +97,7 @@ onMounted(() => {
     :loading="loading"
     :error="error"
     :not-found="!project && !loading && !error"
-    not-found-text="项目不存在"
+    not-found-text="这个项目不存在，可能已经下线了。"
     @back="handleBack"
     @retry="handleRetry"
   >
@@ -116,28 +108,17 @@ onMounted(() => {
     <!-- 面包屑导航 -->
     <Breadcrumb v-if="project" :items="breadcrumbItems" />
 
-    <!-- ===== 决策层：招聘者10秒判断信息 ===== -->
+    <!-- 一页讲完：标题叙事 → 画面 → 职责边界 → 细节 -->
+    <ProjectNarrative v-if="hasNarrative && readerView" :data="readerView" density="reader" />
 
-    <!-- 有narrative + Recruit Mode：Narrative替代Header -->
-    <ProjectNarrative
-      v-if="hasNarrative && isRecruit && recruitView"
-      :data="recruitView"
-      density="recruit"
-    />
-
-    <!-- 无narrative回退：传统Header -->
+    <!-- 无 narrative 的旧项目回退传统头部 -->
     <ProjectDetailHeader
       v-if="!hasNarrative && project"
       :project="project"
       @tech-stack-click="handleTechStackClick"
     />
 
-    <!-- Reader Mode：Narrative(导读) + Details -->
-    <template v-if="hasNarrative && isReader && readerView">
-      <ProjectNarrative :data="readerView" density="reader" />
-    </template>
-
-    <!-- 横向画廊（M8）：介绍之后、详情之前；:key 保证切项目时滚动与计时器重置 -->
+    <!-- 横向画廊：没有真实画面时组件自己不渲染，不摆占位 -->
     <ProjectGallery
       v-if="project"
       :key="project.id"
@@ -146,22 +127,10 @@ onMounted(() => {
       @navigate-next="handleGalleryNext"
     />
 
-    <ProjectViewModeSwitch
-      v-if="hasNarrative"
-      :is-recruit="isRecruit"
-      :is-reader="isReader"
-      @select-recruit="switchToRecruit"
-      @select-reader="switchToReader"
-    />
-
-    <ProjectCaseContext v-if="isRecruit && recruitView" :data="recruitView" density="recruit" />
-    <template v-if="isReader && readerView">
+    <template v-if="readerView">
       <ProjectCaseContext :data="readerView" density="reader" />
       <ProjectDetailContent :data="readerView" />
     </template>
-
-    <!-- 无narrative时始终显示Details -->
-    <ProjectDetailContent v-if="!hasNarrative && readerView" :data="readerView" />
 
     <ProjectDetailRelated
       v-if="relatedProjects.length > 0"
@@ -169,10 +138,8 @@ onMounted(() => {
       @navigate="handleRelatedNavigate"
     />
 
-    <!-- ===== 非决策层：行为控制（降级） ===== -->
     <div class="pn-demoted">
-      <!-- 导航 — 降级为非决策信息，不抢占第一屏注意力 -->
-      <DetailNav back-label="返回作品集" back-aria-label="返回项目列表" @back="handleBack" />
+      <DetailNav back-label="返回项目列表" back-aria-label="返回项目列表" @back="handleBack" />
     </div>
   </DetailLayout>
 </template>

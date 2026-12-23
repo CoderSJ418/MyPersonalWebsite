@@ -1,7 +1,7 @@
 <template>
   <SEOHead
-    :title="recipe?.title ?? '动效配方不存在'"
-    :description="recipe?.summary ?? '没有找到这个动效配方。'"
+    :title="recipe?.title ?? '提示词不存在'"
+    :description="recipe?.summary ?? '没有找到这个提示词。'"
     type="website"
     :robots="recipe && scene ? 'index,follow' : 'noindex,nofollow'"
     :structured-data="structuredData"

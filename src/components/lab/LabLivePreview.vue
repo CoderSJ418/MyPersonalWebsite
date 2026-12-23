@@ -1,7 +1,7 @@
 <template>
   <div
     ref="rootRef"
-    class="relative h-52 overflow-hidden bg-slate-100"
+    class="relative h-52 overflow-hidden bg-off-white"
     :aria-label="`实时预览：${effect.name}`"
   >
     <div
@@ -25,9 +25,9 @@
     />
 
     <span
-      class="absolute right-3 top-3 rounded-full border border-white/70 bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-slate-600 shadow-sm backdrop-blur"
+      class="absolute right-3 top-3 rounded-full bg-black/45 px-3 py-1.5 text-xs font-medium text-white backdrop-blur"
     >
-      {{ shouldRenderLive ? 'LIVE' : 'STATIC' }}
+      {{ shouldRenderLive ? '实时' : '静态图' }}
     </span>
   </div>
 </template>
@@ -59,8 +59,8 @@ const previewProps = computed<Record<string, string | number | boolean>>(() => {
     Object.assign(values, {
       targetValue: 96,
       duration: 1100,
-      label: 'Runtime score',
-      supportingText: 'Measured, not guessed.'
+      label: '运行分数',
+      supportingText: '实测的，不是猜的。'
     })
   }
   if (props.effect.id === 'tilt-card') Object.assign(values, { maxTilt: 8, perspective: 650 })

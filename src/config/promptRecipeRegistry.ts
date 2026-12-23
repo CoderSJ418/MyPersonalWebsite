@@ -58,7 +58,7 @@ export const buildPromptRecipeText = (
     : '\n\n当前预览使用该引擎的稳定默认参数。'
 
   return [
-    `请为 AI Native 前端工程师作品集实现「${recipe.title}」。`,
+    `请为前端工程师作品集实现「${recipe.title}」。`,
     `目标：${recipe.summary}`,
     `视觉方向：${recipe.visualDirection}`,
     `动态方向：${recipe.motionDirection}${tuningSection}`,
@@ -95,7 +95,7 @@ export const buildPromptRecipeSceneText = (
     .join('\n')
 
   return [
-    `请为 AI Native 前端工程师作品集实现「${recipe.title}」。`,
+    `请为前端工程师作品集实现「${recipe.title}」。`,
     `目标：${recipe.summary}`,
     `视觉方向：${recipe.visualDirection}`,
     `动态方向：${recipe.motionDirection}`,

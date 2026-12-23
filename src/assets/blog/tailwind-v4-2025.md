@@ -1,5 +1,5 @@
 ---
-title: Tailwind CSS v4：CSS-first 之后，配置应该放在哪里
+title: Tailwind v4 把配置搬进 CSS，老项目要不要跟
 date: '2025-01-22'
 updatedAt: '2026-07-15'
 author: 佘杰
@@ -10,7 +10,7 @@ tags:
 category: CSS 工程
 readTime: 9
 coverImage: /images/projects/blog-1.svg
-excerpt: 从 Tailwind CSS v4 的 CSS-first 配置、自动内容检测和现代 CSS 能力出发，讨论已有 Vue 项目何时值得升级，以及如何避免同时维护两套 Token。
+excerpt: CSS-first 之后 Token 有了两个家：CSS 变量和配置文件。已有 Vue 项目升级前先决定谁是唯一权威，不然就是同时维护两套。这篇讲我的判断标准。
 ---
 
 > 本文是 2026 年回看 Tailwind CSS v4 的迁移笔记。新版本很快，但已有项目是否升级，取决于它能否简化设计系统，而不是取决于发布宣传里的构建数字。

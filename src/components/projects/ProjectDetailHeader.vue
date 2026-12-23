@@ -60,12 +60,12 @@ layout="side-by-side" :category="project.category" :title="project.title"
       <a
 v-if="project.demoUrl" :href="project.demoUrl" target="_blank" rel="noopener noreferrer"
         class="pdh__link pdh__link--primary">
-        查看演示
+        打开站点 ↗
       </a>
       <a
 v-if="project.githubUrl" :href="project.githubUrl" target="_blank" rel="noopener noreferrer"
         class="pdh__link pdh__link--secondary">
-        查看源码
+        看源码 ↗
       </a>
     </template>
   </DetailHeader>
@@ -77,45 +77,19 @@ v-if="project.githubUrl" :href="project.githubUrl" target="_blank" rel="noopener
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: var(--us-space-3) var(--us-space-6);
-  font-size: 0.875rem;
+  padding: 0.9em 1.6em;
+  font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: none;
-  border-radius: var(--radius-xl);
-  transition: transform, box-shadow, opacity, color, background-color, border-color var(--us-duration-fast) var(--us-easing);
-}
-
-.pdh__link:active {
-  transform: scale(0.95);
-}
-
-.pdh__link--primary {
-  color: var(--project-details-btn-text, #ffffff);
-  background: var(--project-details-btn-bg, var(--us-accent));
+  border-radius: 6.25em;
+  background: var(--color-white);
+  color: var(--color-black);
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
 }
 
 .pdh__link:hover {
-  box-shadow: var(--us-depth-1);
-}
-
-.pdh__link--primary:hover {
-  color: var(--project-details-btn-text-hover, #ffffff);
-  background: var(--project-details-btn-bg-hover, var(--us-accent));
-  transform: translateY(var(--us-lift-sm));
-  box-shadow: var(--us-depth-2);
-}
-
-.pdh__link--secondary {
-  color: var(--us-text-secondary);
-  background: var(--us-surface-hover);
-  border: 1px solid var(--us-border);
-}
-
-.pdh__link--secondary:hover {
-  color: var(--us-text-primary);
-  background: var(--us-surface-hover);
-  border-color: var(--us-accent);
-  transform: translateY(var(--us-lift-sm));
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
 /* ===== 响应式 ===== */

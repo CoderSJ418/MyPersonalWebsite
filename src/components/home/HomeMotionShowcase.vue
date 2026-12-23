@@ -1,20 +1,17 @@
 <template>
-  <!-- v3 版式（Lusion 设计体系 §3.2）：首页无蓝底段——offWhite 平涂 +
-       8vw display 标题 + 无盒项目卡（演示面 → .9vw 标签 → 3vw 标题），
-       对位 Featured 形态而非 About capability 蓝段。data-bg-class 已移除，
-       页眉在此段恢复黑字。文案不删不改字，只调层级：
-       「Systems in Motion」由眉题小字升为 display，小字行去重删除
-       （⚠️ 眉题去重：用户否决时恢复小字行并改 display 即可，见回报）。 -->
+  <!-- v6：WORKING DEMOS——下面四个不是效果图。2×2 无盒卡，
+       第四张是自研墨水流体（stable fluids），与文章/关于我之间的
+       流体带同源。农机为脱敏重构、AI 流程为模拟动画，说明句明说。 -->
   <section class="showcase" aria-labelledby="motion-showcase-title">
     <div class="showcase__grid">
       <div ref="headRef" class="showcase__head">
         <h2 id="motion-showcase-title" class="showcase__display">
-          <span class="showcase__display-line"><span>Systems in</span></span>
-          <span class="showcase__display-line"><span>Motion</span></span>
+          <span class="showcase__display-line"><span>Working</span></span>
+          <span class="showcase__display-line"><span>Demos</span></span>
         </h2>
-        <p class="showcase__statement">不用抽象图标代替能力，直接让系统运行。</p>
+        <p class="showcase__statement">下面四个不是效果图，是真能跑的东西。</p>
         <p class="showcase__note">
-          真实业务语义、AI 工程链路与 WebGL Shader 都在页面里运行；动画只负责解释状态、流程与空间关系。
+          农机那个是脱敏重构，数据是演示的；AI 流程是动画模拟。其余两个就是页面里真在跑的组件，鼠标放上去就能玩。
         </p>
       </div>
 
@@ -23,15 +20,15 @@
           <div class="showcase__demo">
             <AgricultureProjectVisual />
           </div>
-          <p class="showcase__label">Enterprise GIS / Product</p>
+          <p class="showcase__label">企业应用 · 地图</p>
           <div class="showcase__title-row">
-            <h3 class="showcase__card-title">农业机械 App · 二期</h3>
+            <h3 class="showcase__card-title">农机 App 二期（脱敏重构）</h3>
             <RouterLink to="/projects/6" class="showcase__link">
-              查看案例 <span aria-hidden="true">→</span>
+              看这个项目 <span aria-hidden="true">→</span>
             </RouterLink>
           </div>
           <p class="showcase__desc">
-            地块、设备、作业轨迹、实时监控与 BottomSheet 的脱敏产品级重构。
+            我驻场做的农机作业 App：看地块、盯设备、查轨迹。界面按原样重画了一遍，数据是假的。
           </p>
         </article>
 
@@ -39,33 +36,46 @@
           <div class="showcase__demo">
             <AgentFlowDemo />
           </div>
-          <p class="showcase__label">AI Native Engineering</p>
+          <p class="showcase__label">AI 协作</p>
           <div class="showcase__title-row">
-            <h3 class="showcase__card-title">AI 工程工作流</h3>
+            <h3 class="showcase__card-title">我怎么用 AI 写代码</h3>
             <RouterLink to="/lab/agent-flow" class="showcase__link">
-              Open Lab <span aria-hidden="true">↗</span>
+              打开演示 <span aria-hidden="true">↗</span>
             </RouterLink>
           </div>
           <p class="showcase__desc">
-            Requirement → Inspect → Implement → Browser → Verified，不再用终端文字冒充流程。
+            先看需求、再读代码、改完跑起来验一遍——这五步就是我每天的干法。
           </p>
         </article>
 
-        <article class="showcase__card showcase__card--offset">
+        <article class="showcase__card">
           <div class="showcase__demo">
             <ShaderRibbonDemo />
           </div>
-          <p class="showcase__label">Interaction Systems</p>
+          <p class="showcase__label">WebGL</p>
           <div class="showcase__title-row">
-            <h3 class="showcase__card-title">
-              Motion / Shader / Responsive Interaction
-            </h3>
+<h3 class="showcase__card-title">一条会跟着鼠标弯的光带</h3>
             <RouterLink to="/lab/shader-ribbon" class="showcase__link">
-              Open Lab <span aria-hidden="true">↗</span>
+              打开演示 <span aria-hidden="true">↗</span>
             </RouterLink>
           </div>
           <p class="showcase__desc">
-            真实 WebGL fragment shader，鼠标改变局部曲率；移动与减少动态环境自动降级。
+            把鼠标放上去试试。纯 WebGL 画的，没有图片素材；手机上自动降成静态图。
+          </p>
+        </article>
+        <article class="showcase__card">
+          <div class="showcase__demo">
+            <InkFluidBand variant="demo" />
+          </div>
+          <p class="showcase__label">WebGL · Stable Fluids</p>
+          <div class="showcase__title-row">
+            <h3 class="showcase__card-title">墨水流体</h3>
+            <a href="#about" class="showcase__link">
+              往下看大图 <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+          <p class="showcase__desc">
+            鼠标划过去，墨会跟着走。不是视频，是一帧一帧算出来的；文章下面那条整幅的，也是它。
           </p>
         </article>
       </div>
@@ -80,6 +90,7 @@ import { RouterLink } from 'vue-router'
 import AgricultureProjectVisual from '@/components/home/AgricultureProjectVisual.vue'
 import AgentFlowDemo from '@/views/Lab/demos/AgentFlowDemo.vue'
 import ShaderRibbonDemo from '@/views/Lab/demos/ShaderRibbonDemo.vue'
+import InkFluidBand from '@/components/home/InkFluidBand.vue'
 
 // Display 标题逐行行盒升起：进入视口时触发一次。
 // 默认可见（无 JS / IO 不可用时不藏字）；挂载后先 armed 藏入行盒，
@@ -207,6 +218,7 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--grid-gap);
+  row-gap: 5em;
   margin-top: 8vh;
   font-size: clamp(.875rem, 1vw, 2rem);
 }
@@ -214,18 +226,6 @@ onUnmounted(() => {
 .showcase__card {
   grid-column: span 6;
   min-width: 0;
-}
-
-/* 第 3 卡错位半列 + 行距 5em（编辑式错位） */
-.showcase__card--offset {
-  grid-column: 4 / span 6;
-  margin-top: 5em;
-}
-
-@media (min-aspect-ratio: 21/9) {
-  .showcase__card--offset {
-    margin-top: 10em;
-  }
 }
 
 /* 演示面：图即卡面——radius 20px、无边框无阴影。
@@ -325,8 +325,7 @@ onUnmounted(() => {
     margin-top: 1.5em;
   }
 
-  .showcase__card,
-  .showcase__card--offset {
+  .showcase__card {
     grid-column: 1 / span 12;
   }
 

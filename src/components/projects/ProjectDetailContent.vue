@@ -20,33 +20,33 @@ defineProps<Props>()
 <template>
   <div class="pdc">
     <!-- 项目背景 -->
-    <DetailSection v-if="data.background" title="项目背景">
+    <DetailSection v-if="data.background" title="背景">
       <p class="pdc__text">{{ data.background }}</p>
     </DetailSection>
 
     <!-- 项目目标 -->
-    <DetailSection v-if="data.goals && data.goals.length > 0" title="项目目标">
+    <DetailSection v-if="data.goals && data.goals.length > 0" title="要做成什么样">
       <ul class="pdc__list">
         <li v-for="(goal, index) in data.goals" :key="index">{{ goal }}</li>
       </ul>
     </DetailSection>
 
     <!-- 实现功能 -->
-    <DetailSection v-if="data.features && data.features.length > 0" title="实现功能">
+    <DetailSection v-if="data.features && data.features.length > 0" title="做了哪些功能">
       <ul class="pdc__list">
         <li v-for="(feature, index) in data.features" :key="index">{{ feature }}</li>
       </ul>
     </DetailSection>
 
     <!-- 核心技术亮点 -->
-    <DetailSection v-if="data.techHighlights" title="核心技术亮点">
-      <DetailSection v-if="data.techHighlights.architecture" title="架构设计" :level="3" :divided="false">
+    <DetailSection v-if="data.techHighlights" title="技术上怎么做的">
+      <DetailSection v-if="data.techHighlights.architecture" title="整体结构" :level="3" :divided="false">
         <p class="pdc__text">{{ data.techHighlights.architecture }}</p>
       </DetailSection>
 
       <DetailSection
 v-if="data.techHighlights.keyImplementations && data.techHighlights.keyImplementations.length > 0"
-        title="关键实现" :level="3" :divided="false">
+        title="关键做法" :level="3" :divided="false">
         <ul class="pdc__list">
           <li v-for="(impl, index) in data.techHighlights.keyImplementations" :key="index">{{ impl }}</li>
         </ul>
@@ -54,33 +54,33 @@ v-if="data.techHighlights.keyImplementations && data.techHighlights.keyImplement
 
       <DetailSection
         v-if="data.techHighlights.performanceOptimizations && data.techHighlights.performanceOptimizations.length > 0"
-        title="性能优化" :level="3" :divided="false">
+        title="性能处理" :level="3" :divided="false">
         <ul class="pdc__list">
           <li v-for="(opt, index) in data.techHighlights.performanceOptimizations" :key="index">{{ opt }}</li>
         </ul>
       </DetailSection>
 
-      <DetailSection v-if="data.techHighlights.solution" title="解决方案" :level="3" :divided="false">
+      <DetailSection v-if="data.techHighlights.solution" title="一句话总结" :level="3" :divided="false">
         <p class="pdc__text">{{ data.techHighlights.solution }}</p>
       </DetailSection>
     </DetailSection>
 
     <!-- 项目成果 -->
-    <DetailSection v-if="data.results" title="项目成果">
+    <DetailSection v-if="data.results" title="结果">
       <div v-if="data.results.performance" class="pdc__result">
-        <h4 class="pdc__result-title">性能指标</h4>
+        <h4 class="pdc__result-title">性能</h4>
         <p class="pdc__text">{{ data.results.performance }}</p>
       </div>
       <div v-if="data.results.business" class="pdc__result">
-        <h4 class="pdc__result-title">业务指标</h4>
+        <h4 class="pdc__result-title">业务</h4>
         <p class="pdc__text">{{ data.results.business }}</p>
       </div>
       <div v-if="data.results.feedback" class="pdc__result">
-        <h4 class="pdc__result-title">用户反馈</h4>
+        <h4 class="pdc__result-title">反馈</h4>
         <p class="pdc__text">{{ data.results.feedback }}</p>
       </div>
       <div v-if="data.results.highlights && data.results.highlights.length > 0" class="pdc__result">
-        <h4 class="pdc__result-title">项目亮点</h4>
+        <h4 class="pdc__result-title">值得一提的</h4>
         <ul class="pdc__list">
           <li v-for="(highlight, index) in data.results.highlights" :key="index">{{ highlight }}</li>
         </ul>
@@ -88,7 +88,7 @@ v-if="data.techHighlights.keyImplementations && data.techHighlights.keyImplement
     </DetailSection>
 
     <!-- 项目截图 -->
-    <DetailSection v-if="data.screenshots && data.screenshots.length > 0" title="项目截图" :divided="false">
+    <DetailSection v-if="data.screenshots && data.screenshots.length > 0" title="画面" :divided="false">
       <div class="pdc__screenshots">
         <SafeImage
 v-for="(screenshot, index) in data.screenshots" :key="index" :src="screenshot"
@@ -101,8 +101,9 @@ v-for="(screenshot, index) in data.screenshots" :key="index" :src="screenshot"
 <style scoped>
 /* ===== 文本 ===== */
 .pdc__text {
-  font-size: 1rem;
-  line-height: var(--leading-relaxed);
+  max-width: 46em;
+  font-size: clamp(1rem, 1.1vw, 1.1875rem);
+  line-height: 1.7;
   color: var(--us-text-secondary);
   margin: 0;
 }
@@ -114,12 +115,16 @@ v-for="(screenshot, index) in data.screenshots" :key="index" :src="screenshot"
   margin: 0;
 }
 
+.pdc__list {
+  max-width: 46em;
+}
+
 .pdc__list li {
   position: relative;
-  padding-left: var(--us-space-6);
-  margin-bottom: var(--us-space-3);
-  font-size: 0.9375rem;
-  line-height: var(--leading-relaxed);
+  padding-left: 1.4em;
+  margin-bottom: 0.7em;
+  font-size: clamp(1rem, 1.1vw, 1.1875rem);
+  line-height: 1.65;
   color: var(--us-text-secondary);
 }
 
@@ -127,10 +132,10 @@ v-for="(screenshot, index) in data.screenshots" :key="index" :src="screenshot"
   content: '';
   position: absolute;
   left: 0;
-  top: 0.65em;
-  width: 6px;
-  height: 6px;
-  background: var(--us-accent);
+  top: 0.62em;
+  width: 0.38em;
+  height: 0.38em;
+  background: currentColor;
   border-radius: 50%;
 }
 
@@ -145,8 +150,8 @@ v-for="(screenshot, index) in data.screenshots" :key="index" :src="screenshot"
 
 .pdc__result-title {
   margin: 0 0 var(--us-space-2);
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 500;
   color: var(--us-text-primary);
 }
 
@@ -165,15 +170,7 @@ v-for="(screenshot, index) in data.screenshots" :key="index" :src="screenshot"
 
 .pdc__screenshot {
   width: 100%;
-  border-radius: var(--radius-xl);
+  border-radius: 1.25rem;
   overflow: hidden;
-  border: 1px solid var(--us-border);
-  transition: transform var(--us-duration-normal) var(--us-easing),
-    box-shadow var(--us-duration-normal) var(--us-easing);
-}
-
-.pdc__screenshot:hover {
-  transform: translateY(var(--us-lift-sm));
-  box-shadow: var(--us-depth-1);
 }
 </style>

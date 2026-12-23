@@ -34,7 +34,7 @@ import type { MotionSceneRuntime } from '@/types/motionScene'
 const props=defineProps<{scene:MotionSceneRuntime;params:LabParams}>()
 const phase=ref(0),dragging=ref(false),lastX=ref(0),reduced=ref(false)
 let frame=0,lastTime=0
-const stickers=[{text:'Vue',className:'bg-[#b7f7d7]'},{text:'Three.js',className:'bg-[#dbeafe]'},{text:'GSAP',className:'bg-[#d9f99d]'},{text:'WebGL',className:'bg-[#fbcfe8]'},{text:'Motion',className:'bg-[#fde68a]'},{text:'AI Native',className:'bg-white'}]
+const stickers=[{text:'Vue',className:'bg-[#b7f7d7]'},{text:'Three.js',className:'bg-[#dbeafe]'},{text:'GSAP',className:'bg-[#d9f99d]'},{text:'WebGL',className:'bg-[#fbcfe8]'},{text:'Motion',className:'bg-[#fde68a]'},{text:'uni-app',className:'bg-white'}]
 const num=(key:string,fallback:number)=>typeof props.params[key]==='number'?Number(props.params[key]):fallback
 const stickerStyle=(index:number):CSSProperties=>{const angle=phase.value+index/stickers.length*Math.PI*2;const depth=num('depth',.8);const rx=122+depth*38,ry=68+depth*24;const scale=.78+(Math.sin(angle)+1)*.12;return{transform:`translate(calc(-50% + ${Math.cos(angle)*rx}px), calc(-50% + ${Math.sin(angle)*ry}px)) rotate(${Math.sin(angle)*10}deg) scale(${scale})`,zIndex:String(Math.round(scale*10))}}
 const startDrag=(e:PointerEvent)=>{if(e.pointerType==='touch'||e.pointerType==='mouse'){dragging.value=true;lastX.value=e.clientX;(e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId)}}

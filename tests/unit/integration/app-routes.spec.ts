@@ -43,7 +43,7 @@ describe('application route integration', () => {
     expect(canonicalLinks).toHaveLength(1)
     expect(canonicalLinks[0]?.getAttribute('href')).toBe('http://localhost:3000/lab')
     expect(descriptions).toHaveLength(1)
-    expect(descriptions[0]?.getAttribute('content')).toContain('Vue')
+    expect(descriptions[0]?.getAttribute('content')).toContain('交互实验')
   })
 
   it.each([
@@ -65,7 +65,7 @@ describe('application route integration', () => {
   it('filters the Lab catalog through its public search control', async () => {
     await router.push('/lab')
     await settleRoute()
-    const search = wrapper.get('input[placeholder="搜索名称、说明或技术标签"]')
+    const search = wrapper.get('input[placeholder="搜名称、说明或标签"]')
     await search.setValue('数字')
     expect(wrapper.text()).toContain('数字滚动')
   })

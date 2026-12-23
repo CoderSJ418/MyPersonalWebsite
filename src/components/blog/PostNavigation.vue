@@ -62,37 +62,29 @@ v-if="nextPost" class="post-navigation__item post-navigation__item--next" :href=
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-width: 0;
-  gap: var(--us-space-6);
-  margin-top: var(--us-space-12);
-  padding: var(--us-space-8) 0;
-  border-top: 1px solid var(--us-border);
-  border-bottom: 1px solid var(--us-border);
+  gap: 2em 4em;
+  margin-top: 4em;
+  padding: 2em 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.14);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.14);
 }
 
 .post-navigation__item {
   display: flex;
   min-width: 0;
-  align-items: center;
-  gap: var(--us-space-4);
-  padding: var(--us-space-5);
-  background-color: var(--us-surface-hover);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-lg);
-  /* Reset <a> defaults */
+  align-items: flex-start;
+  gap: 1em;
+  padding: 0;
+  background: transparent;
+  border: 0;
   text-decoration: none;
   color: inherit;
-  transition: transform, box-shadow, color, background-color, border-color, opacity var(--us-duration-fast) var(--us-easing);
 }
 
-.post-navigation__item:hover {
-  border-color: var(--us-accent);
-  box-shadow: var(--us-depth-1);
-  transform: translateY(var(--us-lift-sm));
+.post-navigation__item:hover .post-navigation__title {
+  color: var(--color-blue);
 }
 
-.post-navigation__item:active {
-  transform: scale(0.95);
-}
 
 .post-navigation__item:focus-visible {
   outline: 2px solid var(--us-accent);
@@ -112,12 +104,18 @@ v-if="nextPost" class="post-navigation__item post-navigation__item--next" :href=
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  background-color: var(--us-surface-hover);
-  border-radius: var(--radius-md);
-  color: var(--us-text-secondary);
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--color-white);
+  border-radius: 50%;
+  color: var(--color-black);
   flex-shrink: 0;
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
+}
+
+.post-navigation__item:hover .post-navigation__icon {
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
 .post-navigation__content {
@@ -130,24 +128,22 @@ v-if="nextPost" class="post-navigation__item post-navigation__item--next" :href=
 
 .post-navigation__label {
   font-size: 0.875rem;
-  color: var(--us-text-tertiary);
+  color: rgba(0, 0, 0, 0.5);
   font-weight: 500;
 }
 
 .post-navigation__title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--us-text-primary);
-  line-height: var(--leading-snug);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: clamp(1.125rem, 1.5vw, 1.5rem);
+  font-weight: 500;
+  color: var(--color-black);
+  line-height: 1.3;
+  transition: color 0.3s var(--ease-ui);
 }
 
 .post-navigation__date {
   font-size: 0.875rem;
-  color: var(--us-text-secondary);
+  color: rgba(0, 0, 0, 0.5);
 }
 
 /* 响应式 */

@@ -1,319 +1,157 @@
 <script setup lang="ts">
 /**
- * AboutSnapshot — Content-Focused v9.0 + Stripe Motion
- *
- * Stripe-level entrance choreography:
- * - GSAP entrance: panel fades up with scale
- * - Stripe hover micro-interactions on tags
+ * AboutSnapshot — v6 按全站体系重做：贴边 12 列、纯白浮起面
+ * （无边框/无阴影/无光晕）、大标题 + 大字 bio + 发丝线事实行。
+ * 技能药丸删除（与下方 StackMarquee 重复）；粒子地形保留在面板
+ * 背后，角色切换器保留。入场不再用 GSAP 预设 opacity:0。
  */
-import { computed, ref, onMounted, onUnmounted } from 'vue'
-import personalInfoData from '@/assets/data/personal-info.json'
-import skillsData from '@/assets/data/skills.json'
-import type { PersonalInfo, Skill } from '@/types/project'
-import { useStripeScrollAnimation } from '@/composables/useStripeScrollAnimation'
 import AboutParticles from '@/components/home/AboutParticles.vue'
 import AboutRoleSwitcher from '@/components/home/AboutRoleSwitcher.vue'
-
-const personalInfo = computed<PersonalInfo>(() => personalInfoData as PersonalInfo)
-const skills = computed<Skill[]>(() => skillsData as Skill[])
-
-const displayedSkills = computed(() => {
-  return skills.value
-    .filter(s => s.level >= 70)
-    .sort((a, b) => b.level - a.level)
-    .slice(0, 8)
-})
-
-const sectionRef = ref<HTMLElement | null>(null)
-
-// Stripe-level GSAP scroll animation system
-const { entrance, cleanup } = useStripeScrollAnimation()
-
-onMounted(() => {
-  // GSAP entrance for the about panel
-  entrance(sectionRef.value?.querySelector('.as__panel') || null, {
-    start: 'top 85%',
-    duration: 0.8,
-    ease: 'power3.out',
-    yOffset: 50,
-  })
-})
-
-onUnmounted(() => {
-  cleanup()
-})
 </script>
 
 <template>
-  <section ref="sectionRef" class="as stripe-section stripe-section--about stripe-orbs stripe-orbs--violet">
-    <div class="stripe-orb-extra stripe-orb-extra--violet" style="bottom:10%;right:-5%;" aria-hidden="true"></div>
-    <div class="as__container">
-      <div class="as__panel stripe-card vs-light-surface stripe-border stripe-border--animated">
-        <!-- M9：粒子地形在面板背后（absolute + pointer-events: none），不挡文字 -->
-        <AboutParticles />
-        <div class="as__content">
-          <div class="as__left">
-            <h2 class="as__title">关于我</h2>
-            <p class="as__bio">{{ personalInfo.bio }}</p>
-            <div class="as__meta">
-              <span class="as__metric">{{ personalInfo.yearsOfExperience }}+ 年经验</span>
-              <span class="as__metric-divider" />
-              <span class="as__metric">{{ personalInfo.location }}</span>
-            </div>
-          </div>
-          <div class="as__right">
-            <h3 class="as__skills-title">核心技术栈</h3>
-            <div class="as__skills-grid">
-              <span v-for="skill in displayedSkills" :key="skill.id" class="as__skill stripe-tag">{{ skill.name
-              }}</span>
-            </div>
-          </div>
+  <section id="about" class="as" aria-labelledby="about-title">
+    <div class="as__panel">
+      <AboutParticles />
+      <div class="as__content">
+        <div class="as__left">
+          <p class="as__label">About · 关于我</p>
+          <h2 id="about-title" class="as__title">佘杰，<br />在长沙写前端。</h2>
+          <p class="as__bio">
+            做了 7 年前端，主要用 Vue 做企业应用，白天驻场写业务系统。
+            晚上写自己的东西：一个原创 3D 田园游戏、一堆交互实验，
+            还有这个站本身。做不出来的，我就不往这儿放。
+          </p>
         </div>
-        <!-- M9：角色切换器（DOM 档），在面板内 bio/技能下方 -->
-        <div class="as__roles">
-          <AboutRoleSwitcher />
-        </div>
+        <dl class="as__facts">
+          <div class="as__fact">
+            <dt>白天</dt>
+            <dd>企业项目驻场，Vue / uni-app / GIS</dd>
+          </div>
+          <div class="as__fact">
+            <dt>晚上</dt>
+            <dd>Project Peach Grove 与造境实验室</dd>
+          </div>
+          <div class="as__fact">
+            <dt>习惯</dt>
+            <dd>先跑起来验一遍，再说做完了</dd>
+          </div>
+          <div class="as__fact">
+            <dt>坐标</dt>
+            <dd>中国 · 长沙</dd>
+          </div>
+        </dl>
+      </div>
+      <div class="as__roles">
+        <AboutRoleSwitcher />
       </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* ============================================
-   AboutSnapshot — Content-Focused v9.0
-   ─────────────────────────────────────────
-   身份声明面板：Elevated材质 + 纯CSS hover
-   无spring/tilt/field-intensity/surface/edge
-   ============================================ */
-
 .as {
-  position: relative;
-  margin-top: var(--us-space-12);
-  padding: var(--us-space-8) 0;
-  background: transparent;
+  padding: 0 var(--base-padding-x) clamp(4rem, 8vw, 8rem);
+  background: var(--color-off-white);
 }
 
-.as__container {
-  position: relative;
-  z-index: var(--z-local);
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--us-space-4);
-}
-
-/* ── Panel ── */
 .as__panel {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--us-material-elevated-bg);
-  border: 1px solid var(--us-material-elevated-border);
-  box-shadow: var(--us-depth-2);
-  border-left: none;
-  transition:
-    transform var(--us-duration-normal) var(--us-easing),
-    box-shadow var(--us-duration-normal) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing);
+  border-radius: var(--global-border-radius);
+  background: var(--color-white);
 }
 
-.as__panel:hover {
-  transform: translateY(var(--us-lift-md));
-  box-shadow: var(--us-depth-2-hover);
-  border-color: var(--us-accent-border);
-}
-
-.as__panel:active {
-  transform: translateY(var(--us-lift-sm)) scale(0.95);
-}
-
-/* ── M9 角色切换器区（面板内，压在粒子 canvas 之上） ── */
-.as__roles {
-  position: relative;
-  z-index: var(--z-local);
-  padding: var(--us-space-5);
-  border-top: 1px solid var(--us-border);
-}
-
-/* ── Content ── */
 .as__content {
   position: relative;
-  z-index: var(--z-local);
-  display: flex;
-  flex-direction: column;
-  gap: var(--us-space-6);
-  padding: var(--us-space-5);
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  padding: clamp(2.5rem, 5vw, 6rem);
 }
 
-/* ── Left Column ── */
 .as__left {
-  display: flex;
-  flex-direction: column;
-  gap: var(--us-space-3);
+  grid-column: 1 / span 7;
 }
 
-/* ── Right Column ── */
-.as__right {
-  display: flex;
-  flex-direction: column;
-  gap: var(--us-space-3);
+.as__label {
+  margin: 0 0 2em;
+  font-size: max(0.9vw, 0.75rem);
+  font-weight: 400;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.55);
 }
 
-/* ── Title ── */
 .as__title {
-  margin: 0 0 var(--us-space-2) 0;
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  color: var(--us-text-primary);
-  line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
-}
-
-/* ── Bio ── */
-.as__bio {
   margin: 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
-  color: var(--us-text-secondary);
-  max-width: 640px;
-}
-
-/* ── Meta ── */
-.as__meta {
-  display: flex;
-  align-items: center;
-  gap: var(--us-space-5);
-}
-
-.as__metric {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--us-text-tertiary);
+  margin-left: -0.05em;
+  font-size: max(4.5vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.08;
   letter-spacing: -0.01em;
 }
 
-.as__metric-divider {
-  width: 1px;
-  height: 14px;
-  background: var(--us-border);
+.as__bio {
+  margin: 2em 0 0;
+  max-width: 30em;
+  font-size: clamp(1rem, 1.35vw, 1.5rem);
+  font-weight: 400;
+  line-height: 1.65;
+  color: rgba(0, 0, 0, 0.78);
 }
 
-/* ── Skills ── */
-.as__skills-title {
+.as__facts {
+  grid-column: 9 / span 4;
   margin: 0;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--us-text-tertiary);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  align-self: end;
 }
 
-.as__skills-grid {
+.as__fact {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--us-space-2);
+  justify-content: space-between;
+  gap: 2em;
+  padding: 1.1em 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.14);
+  font-size: clamp(0.875rem, 1vw, 1.125rem);
+  line-height: 1.5;
 }
 
-.as__skill {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--us-space-1) var(--us-space-3);
-  min-height: 28px;
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--us-text-tertiary);
-  background: var(--us-glass-bg);
-  border: 1px solid var(--us-glass-border);
-  border-radius: 9999px;
-  transition:
-    color var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing),
-    background var(--us-duration-fast) var(--us-easing);
+.as__fact:last-child {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.14);
 }
 
-.as__skill:hover {
-  color: var(--us-accent);
-  border-color: var(--us-accent-border);
-  background: var(--us-accent-subtle);
+.as__fact dt {
+  flex: none;
+  color: rgba(0, 0, 0, 0.55);
 }
 
-.as__skill:active {
-  transform: scale(0.95);
+.as__fact dd {
+  margin: 0;
+  text-align: right;
 }
 
-/* ── Scroll Reveal — handled by GSAP useStripeScrollAnimation ── */
+.as__roles {
+  position: relative;
+  z-index: 1;
+  padding: 0 clamp(2.5rem, 5vw, 6rem) clamp(2.5rem, 5vw, 6rem);
+}
 
-/* ── Reduced Motion ── */
-@media (prefers-reduced-motion: reduce) {
-  .as__panel {
-    transition: none !important;
+@media (max-width: 1023px) {
+  .as__left,
+  .as__facts {
+    grid-column: 1 / span 12;
   }
 
-  .as__panel:hover,
-  .as__panel:active {
-    transform: none !important;
-  }
-
-  .as__skill {
-    transition: none !important;
-  }
-
-  /* GSAP-animated elements: force visible */
-  .as__panel {
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
+  .as__facts {
+    margin-top: 3rem;
   }
 }
 
-/* ── Responsive (mobile-first) ── */
-@media (min-width: 481px) {
-  .as__container {
-    padding: 0 var(--us-space-6);
-  }
-
-  .as__content {
-    padding: var(--us-space-8);
-    gap: var(--us-space-4);
-  }
-
-  .as__roles {
-    padding: var(--us-space-5) var(--us-space-8) var(--us-space-8);
-  }
-
-  .as__skill {
-    padding: var(--us-space-1) var(--us-space-4);
-  }
-}
-
-@media (min-width: 768px) {
+@media (max-width: 812px) {
   .as {
-    padding: var(--us-space-12) 0;
-  }
-
-  .as__content {
-    flex-direction: row;
-    align-items: flex-start;
-    padding: var(--us-space-10) var(--us-space-10);
-    gap: var(--us-space-12);
-  }
-
-  .as__roles {
-    padding: var(--us-space-5) var(--us-space-10) var(--us-space-10);
-  }
-
-  .as__left {
-    flex: 1.2;
-    min-width: 0;
-  }
-
-  .as__right {
-    flex: 1;
-    min-width: 0;
-    padding-top: var(--us-space-6);
-  }
-
-  .as__bio {
-    font-size: var(--text-base);
+    padding-left: 25px;
+    padding-right: 25px;
   }
 }
 </style>

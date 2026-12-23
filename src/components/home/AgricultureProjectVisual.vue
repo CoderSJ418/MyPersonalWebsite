@@ -2,27 +2,27 @@
   <div class="agri-shell" aria-label="农业机械 App 脱敏界面重构预览">
     <div class="agri-topbar">
       <div>
-        <span>FIELD OPERATIONS</span>
+        <span>田间作业</span>
         <strong>实时作业监控</strong>
       </div>
-      <div class="agri-status"><i></i> Working · Auto</div>
+      <div class="agri-status"><i></i> 作业中</div>
     </div>
 
     <div class="agri-map">
       <svg viewBox="0 0 640 360" role="img" aria-label="地块、设备与作业轨迹示意">
         <defs>
           <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#bfdbfe" stroke-width="1" />
+            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#d6d9f2" stroke-width="1" />
           </pattern>
           <filter id="softGlow">
             <feGaussianBlur stdDeviation="5" result="blur" />
             <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
         </defs>
-        <rect width="640" height="360" fill="#f8fbff" />
+        <rect width="640" height="360" fill="#f0f1fa" />
         <rect width="640" height="360" fill="url(#grid)" opacity=".48" />
-        <path d="M65 72 L238 48 L302 132 L258 252 L92 270 L42 176 Z" fill="#dbeafe" stroke="#60a5fa" stroke-width="2" />
-        <path d="M338 58 L548 82 L602 176 L548 286 L356 270 L312 164 Z" fill="#eff6ff" stroke="#93c5fd" stroke-width="2" />
+        <path d="M65 72 L238 48 L302 132 L258 252 L92 270 L42 176 Z" fill="#dfe3ff" stroke="#1a2ffb" stroke-width="2" />
+        <path d="M338 58 L548 82 L602 176 L548 286 L356 270 L312 164 Z" fill="#eef0ff" stroke="#8b96ff" stroke-width="2" />
         <path
           class="agri-route"
           d="M92 214 C142 128 210 105 266 145 C326 188 382 245 458 216 C511 196 536 144 560 117"
@@ -35,8 +35,8 @@
         />
         <circle cx="266" cy="145" r="18" fill="#fff" stroke="#1a2ffb" stroke-width="3" />
         <circle class="agri-pulse" cx="266" cy="145" r="8" fill="#1a2ffb" />
-        <circle cx="458" cy="216" r="8" fill="#60a5fa" />
-        <circle cx="560" cy="117" r="8" fill="#60a5fa" />
+        <circle cx="458" cy="216" r="8" fill="#1a2ffb" />
+        <circle cx="560" cy="117" r="8" fill="#1a2ffb" />
       </svg>
 
       <div class="agri-toolbar" aria-hidden="true">
@@ -44,9 +44,9 @@
       </div>
 
       <div class="agri-device">
-        <span>SELECTED DEVICE</span>
-        <strong>Machine · Demo</strong>
-        <small>GPS online · route synced</small>
+        <span>当前设备</span>
+        <strong>演示设备</strong>
+        <small>GPS 已连接 · 轨迹同步中</small>
       </div>
     </div>
 
@@ -67,7 +67,7 @@
       <div class="agri-progress"><span></span></div>
     </div>
 
-    <div class="agri-note">Sanitized product reconstruction · 数据为演示态</div>
+    <div class="agri-note">脱敏重构 · 演示数据</div>
   </div>
 </template>
 

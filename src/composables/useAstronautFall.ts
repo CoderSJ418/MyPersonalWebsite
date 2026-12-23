@@ -245,7 +245,12 @@ export function useAstronautFall(args: AstronautFallRefs) {
     const offsetY = window.innerHeight - rect.top - geometry.inScreen.top
     targetOffsetY = offsetY
     const ratios = computeGoalRatios(currentRanges, effectiveOffsetY())
-    const waitRatio = prefersReducedMotion.value ? 0 : ratios.whiteTunnelWaitRatio
+    // 舞台显隐用未平滑的目标 offset 判定：跳滚/锚点回跳时平滑值
+    // 滞后会让 waitRatio 残留 >0，舞台黑幕盖住段前内容（CTA）。
+    const targetRatios = computeGoalRatios(currentRanges, offsetY)
+    const waitRatio = prefersReducedMotion.value
+      ? 0
+      : targetRatios.whiteTunnelWaitRatio
     // v4（图七白条遮住挥手）：压缩延迟到 waitRatio 0.3 后再展开，
     // 页脚刚入场时宇航员仍全幅挥手，之后白条才上下合拢。
     stageClip.value = smoothstep(0.3, 1, Math.min(1, Math.max(0, waitRatio))) * 50
@@ -259,7 +264,7 @@ export function useAstronautFall(args: AstronautFallRefs) {
     // （drop 未开始时 exit 窗不可能触发，段底还在下方数十屏）。
     stageOpacity.value =
       waitRatio > 0 ||
-      (ratios.astronautDropRatio > 0 && rect.bottom > window.innerHeight * 0.5)
+      (targetRatios.astronautDropRatio > 0 && rect.bottom > window.innerHeight * 0.5)
         ? rect.top < window.innerHeight
           ? 1
           : 0
@@ -987,7 +992,7 @@ export function useAstronautFall(args: AstronautFallRefs) {
             })
             .catch((error: unknown) => {
               section.dataset.goalTunnel = 'error'
-              tunnel?.maskMesh && (tunnel.maskMesh.visible = false)
+              if (tunnel?.maskMesh) tunnel.maskMesh.visible = false
               loadError.value =
                 error instanceof Error ? `${error.name}: ${error.message}` : String(error)
             })

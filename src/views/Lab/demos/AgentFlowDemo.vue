@@ -1,6 +1,6 @@
 <template>
-  <div class="flow-shell">
-    <div class="flow-grid" aria-label="AI 工程工作流">
+  <div ref="shellRef" class="flow-shell">
+    <div class="flow-grid" aria-label="AI 干活的流程">
       <div
         v-for="(step, index) in steps"
         :key="step.label"
@@ -31,27 +31,42 @@ interface Props {
 }
 const props = withDefaults(defineProps<Props>(), { interval: 1050 })
 const steps = [
-  { icon: '01', label: 'Requirement', detail: '理解需求' },
-  { icon: '02', label: 'Inspect', detail: '读取事实源' },
-  { icon: '03', label: 'Implement', detail: '最小修改' },
-  { icon: '04', label: 'Browser', detail: '运行验证' },
-  { icon: '05', label: 'Verified', detail: '证据交付' }
+  { icon: '01', label: '看需求', detail: '先弄清要什么' },
+  { icon: '02', label: '读代码', detail: '看现有代码怎么写的' },
+  { icon: '03', label: '改代码', detail: '只改需要改的' },
+  { icon: '04', label: '跑起来验', detail: '真跑一遍看看' },
+  { icon: '05', label: '确认没问题', detail: '没问题再交付' }
 ]
+const shellRef = ref<HTMLElement | null>(null)
 const activeStep = ref(0)
 const prefersReducedMotion = ref(false)
 let timer = 0
+let observer: IntersectionObserver | null = null
+/** 是否在视口内：离屏时停掉定时器，别在后台空转。 */
+let inView = false
 const progressWidth = computed(() => {
   const maxIndex = steps.length - 1
   return maxIndex <= 0 ? '0%' : String((activeStep.value / maxIndex) * 100) + '%'
 })
 const evidenceTitle = computed(() =>
-  activeStep.value === steps.length - 1 ? 'Evidence captured' : 'Pipeline running'
+  activeStep.value === steps.length - 1 ? '都验过了' : '正在做'
 )
 const evidenceDetail = computed(() =>
   activeStep.value === steps.length - 1
-    ? 'Typecheck · Browser · Diff · Result'
+    ? '类型检查 · 浏览器实测 · 改动清单'
     : steps[activeStep.value]?.detail ?? ''
 )
+
+const stopTimer = () => {
+  window.clearInterval(timer)
+  timer = 0
+}
+const startTimer = () => {
+  if (timer !== 0 || prefersReducedMotion.value || !inView) return
+  timer = window.setInterval(() => {
+    activeStep.value = (activeStep.value + 1) % steps.length
+  }, props.interval)
+}
 
 onMounted(() => {
   prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -59,23 +74,34 @@ onMounted(() => {
     activeStep.value = steps.length - 1
     return
   }
-  timer = window.setInterval(() => {
-    activeStep.value = (activeStep.value + 1) % steps.length
-  }, props.interval)
+  if (!shellRef.value || !('IntersectionObserver' in window)) {
+    inView = true
+    startTimer()
+    return
+  }
+  observer = new IntersectionObserver((entries) => {
+    inView = entries.some((entry) => entry.isIntersecting)
+    if (inView) {
+      startTimer()
+    } else {
+      stopTimer()
+    }
+  })
+  observer.observe(shellRef.value)
 })
 
 watch(
   () => props.interval,
   () => {
-    if (prefersReducedMotion.value) return
-    window.clearInterval(timer)
-    timer = window.setInterval(() => {
-      activeStep.value = (activeStep.value + 1) % steps.length
-    }, props.interval)
+    stopTimer()
+    startTimer()
   }
 )
 
-onUnmounted(() => window.clearInterval(timer))
+onUnmounted(() => {
+  stopTimer()
+  observer?.disconnect()
+})
 </script>
 
 <style scoped>
@@ -85,13 +111,13 @@ onUnmounted(() => window.clearInterval(timer))
   min-height: 20rem;
   align-content: space-evenly;
   gap: 1.5rem;
-  /* v4 图一密度对齐：字号随视口放大，步骤块不再小而居中留大片空置 */
+  /* 字号随视口放大，步骤块不再小而居中留大片空置 */
   font-size: clamp(0.875rem, 1vw, 1.25rem);
   overflow: hidden;
-  border-radius: 1rem;
+  border-radius: 20px;
   background:
-    radial-gradient(circle at 50% 20%, rgb(37 99 235 / 12%), transparent 42%),
-    linear-gradient(145deg, #f8fbff, #fff);
+    radial-gradient(circle at 50% 20%, rgb(26 47 251 / 10%), transparent 42%),
+    #f0f1fa;
   padding: 2rem;
 }
 .flow-grid {
@@ -106,43 +132,43 @@ onUnmounted(() => window.clearInterval(timer))
   display: grid;
   gap: 0.35rem;
   min-width: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.9rem;
-  background: rgb(255 255 255 / 92%);
+  border-radius: 20px;
+  background: #fff;
   min-height: 9.5em;
   padding: 2em 0.4em;
   align-content: center;
   text-align: center;
   transition:
     transform 240ms ease,
-    border-color 240ms ease,
-    box-shadow 240ms ease;
+    background-color 240ms ease,
+    color 240ms ease;
 }
 .flow-step--active {
   transform: translateY(-0.35rem);
-  border-color: #2563eb;
-  box-shadow: 0 16px 36px rgb(37 99 235 / 18%);
+  background: #1a2ffb;
 }
-.flow-step--done {
-  border-color: #bfdbfe;
-  background: #eff6ff;
+.flow-step--active .flow-icon,
+.flow-step--active span,
+.flow-step--active small {
+  color: #fff;
 }
 .flow-icon {
   font-size: 0.9em;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: 0.08em;
-  color: #2563eb;
+  color: #1a2ffb;
 }
 .flow-step span {
   overflow: hidden;
-  font-size: 0.8em;
+  font-size: 0.95em;
   letter-spacing: -0.01em;
-  font-weight: 700;
-  color: #0f172a;
+  font-weight: 500;
+  color: #000;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .flow-step small {
-  color: #94a3b8;
+  color: rgb(0 0 0 / 50%);
   font-size: 0.82em;
 }
 .flow-line {
@@ -153,13 +179,12 @@ onUnmounted(() => window.clearInterval(timer))
   top: 50%;
   height: 2px;
   overflow: hidden;
-  background: #dbeafe;
+  background: rgb(0 0 0 / 10%);
 }
 .flow-line span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #2563eb, #60a5fa);
-  box-shadow: 0 0 18px rgb(37 99 235 / 55%);
+  background: #1a2ffb;
   transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .flow-evidence {
@@ -167,28 +192,29 @@ onUnmounted(() => window.clearInterval(timer))
   align-items: center;
   gap: 0.55rem;
   justify-self: center;
-  border: 1px solid #dbeafe;
   border-radius: 999px;
   background: #fff;
   padding: 0.85rem 1.2rem;
-  box-shadow: 0 10px 28px rgb(15 23 42 / 7%);
 }
 .flow-dot {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 0.3rem rgb(34 197 94 / 10%);
+  background: #1a2ffb;
 }
 .flow-evidence strong {
   font-size: 1em;
-  color: #0f172a;
+  font-weight: 500;
+  color: #000;
 }
 .flow-evidence small {
   font-size: 0.75em;
-  color: #64748b;
+  color: rgb(0 0 0 / 50%);
 }
 
+.flow-step--active .flow-icon,
+.flow-step--active span,
+.flow-step--active small { color: #fff; }
 @media (max-width: 640px) {
   .flow-shell {
     padding: 1.25rem;

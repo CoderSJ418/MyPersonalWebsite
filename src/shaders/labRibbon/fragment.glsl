@@ -26,8 +26,8 @@ void main() {
   float halo = ribbon(p, 0.02, t * 0.6 + 3.1, 0.28) * 0.16;
 
   vec3 base = vec3(0.965, 0.98, 1.0);
-  vec3 blue = vec3(0.10, 0.36, 0.92);
-  vec3 cyan = vec3(0.25, 0.72, 0.95);
+  vec3 blue = vec3(0.102, 0.184, 1.0);
+  vec3 cyan = vec3(0.35, 0.25, 0.97);
   vec3 silver = vec3(0.72, 0.80, 0.92);
   float flow = 0.5 + 0.5 * sin((p.x + t) * 2.0);
   vec3 ribbonColor = mix(blue, cyan, flow);

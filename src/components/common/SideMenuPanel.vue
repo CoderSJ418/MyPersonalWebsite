@@ -53,9 +53,9 @@
 
       <!-- 卡 2：订阅白卡（对位 newsletter 卡；「订阅」小标签与标题重复已删） -->
       <section class="menu-card menu-card--subscribe" aria-label="订阅">
-        <p class="menu-subscribe__title">订阅更新</p>
+        <p class="menu-subscribe__title">邮件订阅</p>
         <button type="button" class="menu-subscribe__face" @click="handleSubscribe">
-          <span>在页脚订阅最新文章与项目</span>
+          <span>订阅还没开通，先去博客看看</span>
           <span aria-hidden="true">→</span>
         </button>
       </section>

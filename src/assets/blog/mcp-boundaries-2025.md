@@ -1,5 +1,5 @@
 ---
-title: MCP 工程化入门：协议解决连接，产品仍要解决信任
+title: 接 MCP 之前，先想清楚谁能调什么
 date: '2025-04-15'
 updatedAt: '2026-07-15'
 author: 佘杰
@@ -10,7 +10,7 @@ tags:
 category: AI 工程
 readTime: 10
 coverImage: /images/projects/blog-2.svg
-excerpt: 从 Host、Client、Server、Tools、Resources 与 Prompts 的职责出发理解 MCP，并用权限、输入校验、用户确认和审计规则约束真实工具连接。
+excerpt: MCP 解决的是连接问题，权限、输入校验、用户确认还得自己做。这篇从 Host、Client、Server 的分工讲起，落到工具调用的约束清单。
 ---
 
 > 本文是 2026 年回看 2025 年 MCP 生态快速普及后的工程笔记。MCP 让 AI 应用连接工具更标准，但“能连接”从来不等于“可以信任”。

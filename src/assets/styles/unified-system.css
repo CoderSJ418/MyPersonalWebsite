@@ -43,7 +43,7 @@
       /* === LUSION 版式骨架 token（v3 设计体系，2026-12-14） ===
          12 列贴边栅格：边距 max(5vw,40px)、无 max-width 容器；
          字号 vw 流式，间距 em/vh。只新增、不改旧名（最小改动）；
-         目前由 Hero / Systems in Motion / 菜单卡片栈三处消费。 */
+         目前由 Hero / Working Demos / 菜单卡片栈三处消费。 */
       --base-padding-x: max(5vw, 40px);
       --base-padding-y: clamp(30px, 4vw, 50px);
       --grid-gap: 2vw;

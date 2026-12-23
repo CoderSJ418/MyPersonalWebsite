@@ -76,7 +76,7 @@ const props = withDefaults(defineProps<Props>(), {
   readTime: 0,
   year: '',
   linkUrl: '',
-  linkLabel: '查看详情',
+  linkLabel: '打开站点',
   metrics: () => [],
   href: ''
 })
@@ -223,7 +223,7 @@ const cardRef = ref<HTMLElement | null>(null)
         <span v-if="category && (date || readTime)" class="bc__dot">·</span>
         <time v-if="date" :datetime="date" class="bc__date">{{ formatShortDate(date) }}</time>
         <span v-if="date && readTime" class="bc__dot">·</span>
-        <span v-if="readTime" class="bc__read-time">{{ readTime }} min</span>
+        <span v-if="readTime" class="bc__read-time">{{ readTime }} 分钟</span>
       </div>
 
       <!-- Title -->
@@ -269,7 +269,7 @@ const cardRef = ref<HTMLElement | null>(null)
         <span v-if="category && date" class="bf__dot">·</span>
         <time v-if="date" :datetime="date" class="bf__date">{{ formatShortDate(date) }}</time>
         <span v-if="date && readTime" class="bf__dot">·</span>
-        <span v-if="readTime" class="bf__read-time">{{ readTime }} min</span>
+        <span v-if="readTime" class="bf__read-time">{{ readTime }} 分钟</span>
       </div>
     </div>
     <span class="bf__arrow" aria-hidden="true">
@@ -471,74 +471,25 @@ const cardRef = ref<HTMLElement | null>(null)
   }
 }
 
-/* ===== BLOG CARD (bc) — Solid Card + Enhanced Hover ===== */
+/* ===== BLOG CARD (bc) — 无盒：封面即卡面，文字在图外下方 ===== */
 .bc {
   position: relative;
-  /* Reset <a> defaults */
   display: block;
   text-decoration: none;
   color: inherit;
-  /* Solid card — accent-tinted surface in light mode */
-  background: var(--us-surface);
-  border: 1px solid var(--us-border);
-  border-radius: var(--us-card-radius);
-  overflow: hidden;
-  /* Shadow + subtle accent glow (dark mode) */
-  box-shadow: var(--us-depth-1), var(--us-accent-glow);
-  /* Transition — exit easing for natural departure */
-  transition:
-    transform var(--us-duration-normal) var(--us-easing-exit),
-    box-shadow var(--us-duration-normal) var(--us-easing-exit),
-    border-color var(--us-duration-normal) var(--us-easing-exit);
-}
-
-.bc:hover {
-  transform: translateY(var(--us-lift-md)) scale(1.005);
-  box-shadow: var(--us-depth-3-hover), var(--us-accent-glow-strong);
-  border-color: var(--us-accent-border);
-  /* Enter easing for satisfying arrival */
-  transition:
-    transform var(--us-duration-normal) var(--us-easing-enter),
-    box-shadow var(--us-duration-normal) var(--us-easing-enter),
-    border-color var(--us-duration-normal) var(--us-easing-enter);
-}
-
-.bc:active {
-  transform: scale(var(--us-press-scale));
-  box-shadow: var(--us-depth-1);
+  background: transparent;
 }
 
 .bc:focus-visible {
-  outline: 2px solid var(--us-accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-blue);
+  outline-offset: 4px;
 }
 
-/* ── Accent Border — top side for blog cards ──
-     Design intent: Blog cards use TOP accent line to suggest
-     "flow/reading direction" — content flows downward.
-     Contrast with project cards' LEFT accent line. */
-.bc::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--us-accent);
-  border-radius: var(--us-card-radius) var(--us-card-radius) 0 0;
-  transition: height var(--us-duration-normal) var(--us-easing-exit);
-  z-index: 1;
-}
-
-.bc:hover::before {
-  height: 3px;
-  transition: height var(--us-duration-normal) var(--us-easing-enter);
-}
-
-/* Cover */
 .bc__cover {
   position: relative;
   overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--color-dark-white);
 }
 
 .bc--standard .bc__cover {
@@ -558,53 +509,41 @@ const cardRef = ref<HTMLElement | null>(null)
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform var(--us-duration-slow) var(--us-easing);
+  transition: transform 0.5s var(--ease-lusion, ease);
 }
 
 .bc:hover :deep(.bc__cover-img) {
-  transform: scale(1.02);
+  transform: scale(1.03);
 }
 
-/* Body */
 .bc__body {
-  padding: var(--us-card-padding-lg);
+  padding: 1.4em 0 0;
   display: flex;
   flex-direction: column;
-  gap: var(--us-space-3);
-  position: relative;
-  z-index: var(--z-local);
+  gap: 0.6em;
 }
 
-/* Meta */
 .bc__meta {
   display: flex;
   align-items: center;
-  gap: var(--us-space-2);
-  font-size: var(--text-xs);
-  color: var(--us-text-tertiary);
-  line-height: var(--leading-none);
+  gap: 0.6em;
+  font-size: max(0.85vw, 0.8125rem);
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
 }
 
 .bc__category {
-  font-size: var(--text-xs);
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: inherit;
   font-weight: 500;
-  color: var(--us-accent);
-  background: var(--us-accent-subtle);
-  border: 1px solid var(--us-accent-border);
-  padding: var(--us-space-1) var(--us-space-3);
-  border-radius: var(--radius-md);
-  transition:
-    background var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing);
+  color: var(--color-black);
+  cursor: pointer;
 }
 
 .bc__category:hover {
-  background: var(--us-accent-border);
-  border-color: var(--us-accent);
-}
-
-.bc__dot {
-  color: var(--us-text-tertiary);
+  color: var(--color-blue);
 }
 
 .bc__date,
@@ -612,196 +551,128 @@ const cardRef = ref<HTMLElement | null>(null)
   font-variant-numeric: tabular-nums;
 }
 
-/* Title */
 .bc__title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: var(--leading-snug);
-  color: var(--us-text-primary);
+  font-size: clamp(1.375rem, 1.9vw, 2.125rem);
+  font-weight: 500;
+  line-height: 1.2;
   letter-spacing: -0.01em;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  transition: color var(--us-duration-normal) var(--us-easing);
+  color: var(--color-black);
+  transition: color 0.3s var(--ease-ui);
 }
 
 .bc:hover .bc__title {
-  color: var(--us-accent);
+  color: var(--color-blue);
 }
 
-.bc--featured .bc__title {
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  line-height: var(--leading-snug);
-}
-
-/* Excerpt */
 .bc__excerpt {
   margin: 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
-  color: var(--us-text-secondary);
+  max-width: 40em;
+  font-size: clamp(0.9375rem, 1.05vw, 1.125rem);
+  line-height: 1.6;
+  color: rgba(0, 0, 0, 0.65);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* Footer */
 .bc__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: var(--us-space-1);
-  gap: var(--us-space-2);
+  gap: 1em;
+  margin-top: 0.4em;
 }
 
-/* Tags — pill system */
 .bc__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--us-space-2);
+  gap: 0.5em 1.2em;
 }
 
 .bc__tag {
-  font-size: var(--text-xs);
+  font-size: max(0.85vw, 0.75rem);
   font-weight: 500;
-  color: var(--us-text-tertiary);
-  background: var(--us-surface);
-  border: 1px solid var(--us-border);
-  padding: var(--us-space-1) var(--us-space-3);
-  min-height: 28px;
-  border-radius: var(--radius-full);
+  color: rgba(0, 0, 0, 0.5);
   cursor: pointer;
-  transition:
-    color var(--us-duration-fast) var(--us-easing),
-    background var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing);
+  transition: color 0.3s var(--ease-ui);
 }
 
 .bc__tag:hover {
-  color: var(--us-accent);
-  background: var(--us-accent-subtle);
-  border-color: var(--us-accent-border);
+  color: var(--color-blue);
 }
 
-/* Arrow */
 .bc__arrow {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-md);
-  color: var(--us-text-tertiary);
-  transition:
-    transform var(--us-duration-normal) var(--us-easing),
-    color var(--us-duration-normal) var(--us-easing);
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--color-white);
+  color: var(--color-black);
   flex-shrink: 0;
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
 }
 
 .bc:hover .bc__arrow {
-  transform: translateX(4px);
-  color: var(--us-accent);
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
-/* ===== BLOG FEED (bf) — Editorial preview · reading flow guide ===== */
+/* ===== BLOG FEED (bf) — 编辑式行：分隔线 + 大标题 ===== */
 .bf {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: var(--us-space-2);
-  padding: var(--us-space-8) 0 var(--us-space-8) var(--us-space-4);
-  border-bottom: 1px solid var(--us-border);
-  border-left: none;
-  /* Reset <a> defaults */
+  gap: 2em;
+  padding: 1.9em 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.14);
   text-decoration: none;
   color: inherit;
-  /* Subtle accent glow (dark mode) */
-  box-shadow: var(--us-accent-glow);
-  /* Transition — exit easing for natural departure */
-  transition:
-    transform var(--us-duration-normal) var(--us-easing-exit),
-    border-color var(--us-duration-normal) var(--us-easing-exit),
-    box-shadow var(--us-duration-normal) var(--us-easing-exit),
-    opacity var(--us-duration-fast) var(--us-easing-exit);
 }
 
 .bf:first-child {
-  border-top: 1px solid var(--us-border);
-}
-
-.bf:hover {
-  transform: translateX(6px);
-  box-shadow: var(--us-depth-1), var(--us-accent-glow-strong);
-  /* Enter easing for satisfying arrival */
-  transition:
-    transform var(--us-duration-normal) var(--us-easing-enter),
-    border-color var(--us-duration-normal) var(--us-easing-enter),
-    box-shadow var(--us-duration-normal) var(--us-easing-enter),
-    opacity var(--us-duration-fast) var(--us-easing-enter);
-}
-
-.bf:active {
-  transform: translateX(2px) scale(var(--us-press-scale));
+  border-top: 1px solid rgba(0, 0, 0, 0.14);
 }
 
 .bf:focus-visible {
-  outline: 2px solid var(--us-accent);
-  outline-offset: 2px;
-}
-
-/* ── Accent Border — left side for blog feed items ── */
-.bf::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--us-accent);
-  border-radius: 2px;
-  transition: width var(--us-duration-normal) var(--us-easing-exit);
-}
-
-.bf:hover::before {
-  width: 3px;
-  transition: width var(--us-duration-normal) var(--us-easing-enter);
+  outline: 2px solid var(--color-blue);
+  outline-offset: 4px;
 }
 
 .bf__inner {
   display: flex;
   flex-direction: column;
-  gap: var(--us-space-2);
+  gap: 0.45em;
   flex: 1;
   min-width: 0;
 }
 
 .bf__title {
   margin: 0;
-  font-size: var(--text-base);
-  font-weight: 600;
-  line-height: var(--leading-normal);
-  color: var(--us-text-primary);
-  letter-spacing: -0.005em;
-  transition: color var(--us-duration-normal) var(--us-easing);
+  font-size: clamp(1.375rem, 2vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--color-black);
+  transition: color 0.3s var(--ease-ui);
 }
 
 .bf:hover .bf__title {
-  color: var(--us-accent);
+  color: var(--color-blue);
 }
 
 .bf__insight {
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 400;
-  line-height: var(--leading-relaxed);
-  color: var(--us-text-secondary);
+  max-width: 44em;
+  font-size: clamp(0.9375rem, 1.05vw, 1.125rem);
+  line-height: 1.6;
+  color: rgba(0, 0, 0, 0.65);
   display: -webkit-box;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -809,20 +680,15 @@ const cardRef = ref<HTMLElement | null>(null)
 .bf__meta {
   display: flex;
   align-items: center;
-  gap: var(--us-space-2);
-  font-size: var(--text-xs);
-  color: var(--us-text-tertiary);
-  line-height: var(--leading-none);
-  margin-top: var(--us-space-1);
+  gap: 0.6em;
+  margin-top: 0.3em;
+  font-size: max(0.85vw, 0.8125rem);
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
 }
 
 .bf__category {
-  color: var(--us-accent);
-  font-weight: 500;
-}
-
-.bf__dot {
-  color: var(--us-text-tertiary);
+  color: var(--color-black);
 }
 
 .bf__date,
@@ -834,29 +700,22 @@ const cardRef = ref<HTMLElement | null>(null)
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--us-text-tertiary);
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--color-white);
+  color: var(--color-black);
   flex-shrink: 0;
-  transition:
-    transform var(--us-duration-normal) var(--us-easing),
-    color var(--us-duration-normal) var(--us-easing);
+  transition: background 0.3s var(--ease-ui), color 0.3s var(--ease-ui);
 }
 
 .bf:hover .bf__arrow {
-  transform: translateX(4px);
-  color: var(--us-accent);
+  background: var(--color-blue);
+  color: var(--color-white);
 }
 
 /* ===== Responsive ===== */
 @media (max-width: 768px) {
-  .pc {
-    padding: var(--us-card-padding-md);
-    /* Disable 3D tilt on mobile */
-    transform: none;
-  }
-
-  .pc:hover {
-    transform: translateY(var(--us-lift-md)) scale(1.005);
-  }
 
   /* Disable surface deformation on mobile — legacy data-surface removed */
 
@@ -872,33 +731,6 @@ const cardRef = ref<HTMLElement | null>(null)
     font-size: var(--text-2xl);
   }
 
-  .bc:hover {
-    transform: translateY(var(--us-lift-md)) scale(1.005);
-  }
-
-  .bc__body {
-    padding: var(--us-card-padding-sm) var(--us-card-padding-md) var(--us-card-padding-md);
-  }
-
-  .bc__title {
-    font-size: var(--text-base);
-  }
-
-  .bc--featured .bc__title {
-    font-size: var(--text-lg);
-  }
-
-  .bf {
-    padding: var(--us-card-padding-sm) 0;
-  }
-
-  .bf:hover {
-    transform: translateX(4px);
-  }
-
-  .bf__title {
-    font-size: var(--text-base);
-  }
 }
 
 @media (max-width: 480px) {

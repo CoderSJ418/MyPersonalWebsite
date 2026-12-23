@@ -76,12 +76,14 @@ const showCopy = (copyIndex: number): boolean =>
 </template>
 
 <style scoped>
-/* 跑马灯 keyframes：Tailwind 表达不了的动画，scoped style 是规则允许的例外。 */
+/* v6 体系：offWhite 平涂 + 上下发丝线，与关于我白面板、联系段同底衔接；
+   技能只在这里出现一次（关于我已删技能药丸）。 */
 .sm {
-  border-top: 1px solid var(--us-border);
-  border-bottom: 1px solid var(--us-border);
-  padding-top: var(--us-space-6);
-  padding-bottom: var(--us-space-6);
+  background: var(--color-off-white);
+  border-top: 1px solid rgba(0, 0, 0, .14);
+  border-bottom: 1px solid rgba(0, 0, 0, .14);
+  padding-top: 1.6rem;
+  padding-bottom: 1.6rem;
 }
 
 .sm__track {
@@ -133,18 +135,19 @@ const showCopy = (copyIndex: number): boolean =>
 }
 
 .sm__name {
-  font-size: var(--text-lg);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--us-text-secondary);
+  font-size: clamp(1.125rem, 1.6vw, 1.75rem);
+  font-weight: 400;
+  letter-spacing: -.01em;
+  color: var(--color-black);
 }
 
+/* 分隔点用体系蓝，与胶囊按钮黑圆点同语言 */
 .sm__dot {
   flex-shrink: 0;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--us-accent);
+  background: var(--color-blue);
 }
 
 /* 减少动态：动画全关，改静态横排 wrap；复制份隐藏（JS 的 v-show 是首选，CSS 是兜底）。

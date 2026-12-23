@@ -23,12 +23,14 @@ v-for="item in navItems" :key="item.path" :to="item.to" class="header__nav-link"
         <!-- 右侧操作按钮 -->
         <div class="header__actions">
           <!-- 搜索按钮 -->
-          <button class="header__action-btn stripe-glow" aria-label="搜索" @click="openSearch">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <button class="header__search-btn" aria-label="搜索文章" @click="openSearch">
+            <span class="header__search-dot" aria-hidden="true"></span>
+            <svg class="header__search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path
 stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
+            <span>搜索</span>
           </button>
 
           <!-- 菜单面板 - 桌面端：胶囊钮，菜单↔关闭文字滚动切换（对位 Menu↔Close） -->
@@ -348,9 +350,8 @@ onUnmounted(() => {
 }
 
 .header--scrolled {
-  background: rgba(240, 241, 250, 0.82);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  /* v6：去毛玻璃，offWhite 平涂（深底段的半透明平涂在 design-system.css 全局层） */
+  background: var(--color-off-white);
 }
 
 
@@ -394,7 +395,7 @@ onUnmounted(() => {
 
 .logo-text {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 500;
   color: inherit;
   letter-spacing: -0.02em;
 }
@@ -403,7 +404,7 @@ onUnmounted(() => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-blue);
+  background: var(--color-black);
 }
 
 /* 桌面端导航 */
@@ -415,28 +416,49 @@ onUnmounted(() => {
 
 .header__nav-link {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
   padding: var(--us-space-3) var(--us-space-4);
   font-size: 0.9375rem;
   font-weight: 500;
   color: inherit;
-  opacity: 0.75;
+  opacity: 0.65;
   text-decoration: none;
-  border-radius: var(--radius-md);
-  transition: color 0.25s ease, opacity 0.25s ease, background 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    background 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 6.25em;
+  transition: color 0.25s ease, opacity 0.25s ease, background 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 激活态黑圆点：占位恒在，激活时才显形，链接不跳动 */
+.header__nav-link::before {
+  content: '';
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
 .header__nav-link:hover {
   opacity: 1;
   background: rgba(0, 0, 0, 0.06);
-  transform: translateY(var(--us-lift-xs));
 }
 
 .header__nav-link--active {
-  color: var(--color-blue);
   opacity: 1;
-  background: var(--color-dark-white);
-  font-weight: 600;
+}
+
+.header__nav-link--active::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* 深底段：全局层给激活链接的半透明底与黑圆点重复，去掉底 */
+:global(html.is-black-bg .header__nav-link--active),
+:global(html.is-blue-bg .header__nav-link--active) {
+  background: transparent;
 }
 
 
@@ -455,8 +477,8 @@ onUnmounted(() => {
   height: 2.5rem;
   padding: 0;
   background: var(--color-dark-white);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: var(--radius-lg);
+  border: 0;
+  border-radius: 6.25em;
   color: var(--color-black);
   transition: color 300ms cubic-bezier(0.16, 1, 0.3, 1),
     background 300ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -477,6 +499,54 @@ onUnmounted(() => {
 
 .header__menu-btn {
   display: none;
+}
+
+/* 搜索胶囊：darkWhite 底 + 黑圆点，hover 铺蓝（与全站胶囊钮同一形态） */
+.header__search-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  height: calc(var(--header-font-size) * .875 * 3.2);
+  padding: 0 calc(var(--header-font-size) * .875 * 1.4);
+  border: 0;
+  border-radius: 6.25em;
+  background: var(--color-dark-white);
+  color: var(--color-black);
+  font-size: calc(var(--header-font-size) * .875);
+  font-weight: 500;
+  letter-spacing: .05em;
+  cursor: pointer;
+  transition: background 300ms cubic-bezier(0.16, 1, 0.3, 1), color 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.header__search-dot {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--color-black);
+  transition: background 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.header__search-icon {
+  width: 1.05em;
+  height: 1.05em;
+}
+
+.header__search-btn:hover,
+.header__search-btn:focus-visible {
+  background: var(--color-blue);
+  color: var(--color-white);
+}
+
+.header__search-btn:hover .header__search-dot,
+.header__search-btn:focus-visible .header__search-dot {
+  background: var(--color-white);
+}
+
+@media (max-width: 768px) {
+  .header__search-btn {
+    display: none;
+  }
 }
 
 /* 菜单面板入口 — 仅桌面端显示（与横排导航同一断点，移动端用抽屉菜单）。
@@ -594,7 +664,7 @@ onUnmounted(() => {
 
 .mobile-menu__link:hover,
 .mobile-menu__link:focus-visible {
-  color: var(--color-blue);
+  color: var(--color-black);
   background: var(--color-off-white);
   outline: none;
 }
@@ -604,9 +674,19 @@ onUnmounted(() => {
 }
 
 .mobile-menu__link--active {
-  color: var(--color-blue);
-  background: var(--color-off-white);
-  font-weight: 600;
+  color: var(--color-black);
+  font-weight: 500;
+}
+
+.mobile-menu__link--active::before {
+  content: '';
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: var(--color-black);
+  vertical-align: 0.08em;
 }
 
 .mobile-menu__actions {
@@ -626,9 +706,9 @@ onUnmounted(() => {
   font-size: 0.9375rem;
   font-weight: 500;
   color: rgba(0, 0, 0, 0.75);
-  background: var(--color-white);
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: var(--radius-md);
+  background: var(--color-off-white);
+  border: 0;
+  border-radius: 6.25em;
   transition: color var(--us-duration-fast) var(--us-easing),
     background var(--us-duration-fast) var(--us-easing),
     border-color var(--us-duration-fast) var(--us-easing);

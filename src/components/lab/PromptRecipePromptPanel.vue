@@ -1,25 +1,20 @@
 <template>
-  <section class="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="recipe-prompt-title">
+  <section class="rounded-[20px] bg-white p-6" aria-labelledby="recipe-prompt-title">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p class="text-xs font-semibold tracking-widest text-blue-600">提示词</p>
-        <h2 id="recipe-prompt-title" class="mt-1 text-lg font-semibold text-slate-950">
-          中文提示词
-        </h2>
-      </div>
+<h2 id="recipe-prompt-title" class="font-medium text-black">提示词</h2>
       <button
         type="button"
-        class="min-h-11 rounded-lg border border-blue-600 px-3 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        class="min-h-11 rounded-full bg-[#1a2ffb] px-5 py-2 text-sm font-medium text-white transition hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a2ffb]"
         @click="copyPrompt"
       >
-        {{ copied ? '已复制 ✓' : '复制 Prompt' }}
+        {{ copied ? '已复制 ✓' : '复制提示词' }}
       </button>
     </div>
 
-    <pre class="mt-4 max-h-[32rem] overflow-auto whitespace-pre-wrap rounded-xl bg-slate-950 p-4 text-xs leading-6 text-slate-100">{{ prompt }}</pre>
+    <pre class="mt-4 max-h-[32rem] overflow-auto whitespace-pre-wrap rounded-[20px] bg-black p-5 text-xs leading-6 text-white">{{ prompt }}</pre>
 
-    <p class="mt-3 text-xs leading-5 text-slate-500">
-      上方参数变化会同步写入 Prompt。MotionSites 案例仅作为方法与结构灵感索引，不复制其付费 Prompt 原文。
+    <p class="mt-3 text-xs leading-5 text-black/50">
+      参数改了，这里会跟着变。参考了 MotionSites 的公开预览，提示词是自己写的。
     </p>
   </section>
 </template>

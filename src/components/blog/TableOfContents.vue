@@ -134,10 +134,9 @@ v-for="heading in headings" :key="heading.id" class="table-of-contents__item"
   position: sticky;
   top: 6rem;
   width: 100%;
-  padding: var(--us-space-5);
-  background-color: var(--us-surface-hover);
-  border: 1px solid var(--us-border);
-  border-left: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--us-border) transparent;
@@ -166,12 +165,10 @@ v-for="heading in headings" :key="heading.id" class="table-of-contents__item"
 }
 
 .table-of-contents__title {
-  margin: 0 0 var(--us-space-4) 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--us-text-primary);
-  padding-bottom: var(--us-space-3);
-  border-bottom: 1px solid var(--us-border);
+  margin: 0 0 1em;
+  font-size: max(0.9vw, 0.875rem);
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
 }
 
 .table-of-contents__nav {
@@ -199,13 +196,11 @@ v-for="heading in headings" :key="heading.id" class="table-of-contents__item"
 }
 
 .table-of-contents__link:hover {
-  color: var(--us-text-primary);
-  background-color: var(--us-surface);
+  color: var(--color-black);
 }
 
 .table-of-contents__link--active {
-  color: var(--us-accent);
-  background-color: var(--us-accent-subtle);
+  color: var(--color-black);
   font-weight: 500;
 }
 
@@ -216,13 +211,13 @@ v-for="heading in headings" :key="heading.id" class="table-of-contents__item"
 .table-of-contents__item--active::before {
   content: '';
   position: absolute;
-  left: 0;
+  left: -0.9em;
   top: 50%;
   transform: translateY(-50%);
-  width: 3px;
-  height: 60%;
-  background-color: var(--us-accent);
-  border-radius: 0 2px 2px 0;
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: var(--color-black);
 }
 
 /* 响应式 - 移动端折叠目录 */
@@ -232,9 +227,7 @@ v-for="heading in headings" :key="heading.id" class="table-of-contents__item"
     max-height: none;
     margin-bottom: var(--us-space-8);
     padding: 0;
-    border: 1px solid var(--us-border);
-    border-left: none;
-    border-radius: var(--radius-lg);
+    border: 0;
     overflow: hidden;
     scrollbar-width: none;
   }
@@ -254,7 +247,7 @@ v-for="heading in headings" :key="heading.id" class="table-of-contents__item"
     border: none;
     color: var(--us-text-primary);
     font-size: 0.9375rem;
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
   }
 

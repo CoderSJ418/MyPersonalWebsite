@@ -1,10 +1,6 @@
 <template>
-  <!-- ═══════════════════════════════════════════════════════════
-       Contact CTA — Floating Action Button
-       ═══════════════════════════════════════════════════════════
-       Fixed bottom-right button that expands a contact panel.
-       Shortens recruiter action path — no page navigation needed.
-       ═══════════════════════════════════════════════════════════ -->
+  <!-- 联系胶囊：右下角黑圆点胶囊，点开是邮箱/GitHub。
+       不是客服入口，就是一个联系方式快捷方式。 -->
   <div
     class="contact-cta"
     :class="{ 'contact-cta--open': isOpen, 'contact-cta--banner-shown': bannerShown }"
@@ -15,7 +11,7 @@
 v-if="isOpen" class="contact-cta__panel stripe-card" role="dialog"
         aria-modal="true" aria-label="联系方式">
         <div class="contact-cta__panel-header">
-          <span class="contact-cta__panel-title">取得联系</span>
+          <span class="contact-cta__panel-title">联系我</span>
           <button class="contact-cta__panel-close" aria-label="关闭联系方式面板" @click="closePanel">
             <X :size="16" />
           </button>
@@ -41,7 +37,7 @@ v-if="contact.social.github" :href="contact.social.github" target="_blank"
             </svg>
             <div class="contact-cta__link-content">
               <span class="contact-cta__link-label">GitHub</span>
-              <span class="contact-cta__link-value">查看项目</span>
+              <span class="contact-cta__link-value">{{ githubLabel }}</span>
             </div>
           </a>
 
@@ -66,14 +62,12 @@ v-if="contact.social.linkedin" :href="contact.social.linkedin" target="_blank"
       </div>
     </Transition>
 
-    <!-- Floating Button -->
+    <!-- 黑圆点胶囊 -->
     <button
 class="contact-cta__btn" :aria-label="isOpen ? '关闭联系方式' : '打开联系方式'" :aria-expanded="isOpen"
       @click="togglePanel">
-      <Transition name="contact-cta-icon" mode="out-in">
-        <X v-if="isOpen" :size="22" class="contact-cta__btn-icon" />
-        <MessageCircle v-else :size="22" class="contact-cta__btn-icon" />
-      </Transition>
+      <span class="contact-cta__btn-dot" aria-hidden="true"></span>
+      <span>{{ isOpen ? '关闭' : '联系我' }}</span>
     </button>
   </div>
 </template>
@@ -81,10 +75,13 @@ class="contact-cta__btn" :aria-label="isOpen ? '关闭联系方式' : '打开联
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import contactInfo from '@/assets/data/contact-info.json'
-import { MessageCircle, X, Mail } from 'lucide-vue-next'
+import { X, Mail } from 'lucide-vue-next'
 import { analyticsConsent } from '@/services/privacyAnalytics'
 
 const contact = contactInfo
+const githubLabel = computed(() =>
+  (contact.social.github ?? '').replace(/^https?:\/\//, '')
+)
 const isOpen = ref(false)
 
 /**
@@ -147,40 +144,47 @@ onUnmounted(() => {
 
 /* ── Floating Button ── */
 .contact-cta__btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--us-accent);
-  color: var(--text-on-accent);
-  border: none;
-  box-shadow: var(--us-depth-2);
+  gap: 0.55em;
+  min-height: 44px;
+  padding: 0.85em 1.5em;
+  border: 0;
+  border-radius: 6.25em;
+  background: var(--color-white);
+  color: var(--color-black);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
   transition:
-    transform var(--us-duration-fast) var(--us-easing),
-    box-shadow var(--us-duration-fast) var(--us-easing),
-    background var(--us-duration-fast) var(--us-easing);
+    background var(--us-duration-fast) var(--us-easing),
+    color var(--us-duration-fast) var(--us-easing);
 }
 
-.contact-cta__btn:hover {
-  transform: scale(1.08);
-  box-shadow: var(--us-depth-3);
+.contact-cta__btn-dot {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--color-black);
+  transition: background var(--us-duration-fast) var(--us-easing);
 }
 
-.contact-cta__btn:active {
-  transform: scale(0.95);
+.contact-cta__btn:hover,
+.contact-cta__btn:focus-visible {
+  background: var(--color-blue);
+  color: var(--color-white);
+}
+
+.contact-cta__btn:hover .contact-cta__btn-dot,
+.contact-cta__btn:focus-visible .contact-cta__btn-dot {
+  background: var(--color-white);
 }
 
 .contact-cta__btn:focus-visible {
-  outline: 3px solid var(--us-accent);
+  outline: 2px solid var(--color-blue);
   outline-offset: 3px;
-}
-
-.contact-cta__btn-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* ── Panel ── */
@@ -188,11 +192,11 @@ onUnmounted(() => {
   position: absolute;
   bottom: calc(100% + 12px);
   right: 0;
-  width: 280px;
+  width: 300px;
   background: var(--color-white);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--us-depth-3);
+  border: 0;
+  border-radius: 1.25rem;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.14);
   overflow: hidden;
 }
 
@@ -206,8 +210,8 @@ onUnmounted(() => {
 
 .contact-cta__panel-title {
   font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--us-text-primary);
+  font-weight: 500;
+  color: var(--color-black);
 }
 
 .contact-cta__panel-close {
@@ -253,15 +257,15 @@ onUnmounted(() => {
 }
 
 .contact-cta__link:hover {
-  background: var(--us-accent-subtle);
-  color: var(--us-accent);
+  background: var(--color-off-white);
+  color: var(--color-black);
 }
 
 .contact-cta__link-icon {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-  color: var(--us-accent);
+  color: var(--color-black);
 }
 
 .contact-cta__link-content {
@@ -288,7 +292,7 @@ onUnmounted(() => {
 }
 
 .contact-cta__link:hover .contact-cta__link-value {
-  color: var(--us-accent);
+  color: var(--color-blue);
 }
 
 /* ── Panel Footer ── */
@@ -352,8 +356,7 @@ onUnmounted(() => {
   }
 
   .contact-cta__btn {
-    width: 48px;
-    height: 48px;
+    padding: 0.75em 1.25em;
   }
 
   .contact-cta__panel {

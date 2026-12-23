@@ -26,13 +26,13 @@ const handleCardClick = (project: Project) => {
 </script>
 
 <template>
-  <DetailSection title="相关项目" :divided="false">
+  <DetailSection title="其他项目" :divided="false">
     <div class="pdr__grid">
       <ContentCard
 v-for="project in projects" :key="project.id" variant="project" :cover-image="project.coverImage"
         :cover-alt="project.title" :title="project.title" :description="project.description"
         :tags="project.techStack.map(t => t.name)" :max-tags="3" :featured="project.featured"
-        :link-url="`/projects/${project.id}`" link-label="查看详情" :href="`/projects/${project.id}`"
+:href="`/projects/${project.id}`"
         @click="handleCardClick(project)" />
     </div>
   </DetailSection>
@@ -42,12 +42,13 @@ v-for="project in projects" :key="project.id" variant="project" :cover-image="pr
 .pdr__grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--us-space-6);
+  column-gap: var(--grid-gap);
+  row-gap: 4em;
 }
 
 @media (min-width: 768px) {
   .pdr__grid {
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

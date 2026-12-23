@@ -1,120 +1,60 @@
 <template>
-  <!-- 页脚纯白面（复刻版 #footer-bg）+ offWhite newsletter 卡，黑字；
+  <!-- 页脚收尾屏：纯白面贴边，大字邮箱 + 小字链接行。
        data-bg-class 供页眉探针在页脚进入时强制白底类。 -->
   <footer id="site-footer" class="sf" data-bg-class="is-white-bg">
+    <div class="sf__grid">
+      <p class="sf__kicker">
+        <span class="sf__dot" aria-hidden="true"></span>
+        佘杰 · {{ city }} · 前端开发
+      </p>
 
-    <div class="sf__container">
-      <!-- Main Content — Three columns -->
-      <div class="sf__main">
-        <!-- Identity — Brand + positioning (tier-3, closer) -->
-        <div class="sf__identity">
-          <div class="sf__logo">
-            <span class="sf__logo-name">佘杰</span>
-            <span class="sf__logo-dot"></span>
-          </div>
-          <p class="sf__positioning">
-            Vue Expert · Frontend Architect<br />
-            7年专注高性能前端架构，从0到1构建可规模化工程体系
-          </p>
-        </div>
+      <p class="sf__lead">有项目想聊，或者只是打个招呼——</p>
 
-        <!-- Contact — Interactive Chips -->
-        <div class="sf__contact">
-          <h3 class="sf__section-title">取得联系</h3>
-          <ul class="sf__contact-list">
-            <li>
-              <a
-:href="'mailto:' + contact.email" class="sf__chip stripe-glow" :style="{
-                '--chip-o': chipOpacity.email.value,
-              }" @mouseenter="handleChipEnter('email')" @mouseleave="handleChipLeave('email')">
-                <Mail class="sf__chip-icon" />
-                <span>{{ contact.email }}</span>
-              </a>
-            </li>
-            <li>
-              <span class="sf__chip sf__chip--static">
-                <MapPin class="sf__chip-icon" />
-                <span>{{ contact.location }}</span>
-              </span>
-            </li>
-          </ul>
-        </div>
+      <a class="sf__email" :href="'mailto:' + contact.email">
+        <span class="sf__email-text">{{ contact.email }}</span>
+        <span class="sf__email-arrow" aria-hidden="true">↗</span>
+      </a>
 
-        <!-- Social — Interactive Icons -->
-        <div class="sf__social">
-          <h3 class="sf__section-title">社交网络</h3>
-          <div class="sf__social-icons">
-            <a
-v-if="contact.social.github" :href="contact.social.github" target="_blank"
-              rel="noopener noreferrer" class="sf__social-icon" :style="{
-                '--social-o': socialOpacity.github.value,
-              }" aria-label="GitHub" @mouseenter="handleSocialEnter('github')"
-              @mouseleave="handleSocialLeave('github')">
-              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path
-                  d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-              </svg>
-            </a>
-            <a
-v-if="contact.social.linkedin" :href="contact.social.linkedin" target="_blank"
-              rel="noopener noreferrer" class="sf__social-icon" :style="{
-                '--social-o': socialOpacity.linkedin.value,
-              }" aria-label="LinkedIn" @mouseenter="handleSocialEnter('linkedin')"
-              @mouseleave="handleSocialLeave('linkedin')">
-              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path
-                  d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
-              </svg>
-            </a>
-            <a
-v-if="contact.social.email"
-              :href="'mailto:' + contact.social.email.replace(/^mailto:/i, '')" class="sf__social-icon"
-              :style="{
-                '--social-o': socialOpacity.mail.value,
-              }" aria-label="Email" @mouseenter="handleSocialEnter('mail')" @mouseleave="handleSocialLeave('mail')">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-            </a>
-            <a
-v-if="contact.social.twitter" :href="contact.social.twitter" target="_blank"
-              rel="noopener noreferrer" class="sf__social-icon" :style="{
-                '--social-o': socialOpacity.twitter.value,
-              }" aria-label="Twitter" @mouseenter="handleSocialEnter('twitter')"
-              @mouseleave="handleSocialLeave('twitter')">
-              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path
-                  d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z" />
-              </svg>
-            </a>
-          </div>
-        </div>
+      <!-- 订阅服务未配置时不摆表单：一句实话，锚点保留给菜单卡片跳转。
+           配了 VITE_NEWSLETTER_ENDPOINT 后自动换回订阅表单。 -->
+      <NewsletterSubscribe v-if="newsletterConfigured" />
+      <p v-else id="footer-newsletter" class="sf__newsletter-note">
+        邮件订阅还没开通，就不先收你邮箱了。新文章都在
+        <RouterLink class="sf__inline-link" to="/blog">博客</RouterLink>
+        里，或者直接发邮件给我。
+      </p>
 
-        <!-- Newsletter — M14 页脚订阅（后端未配置时如实提示尚未开通） -->
-        <NewsletterSubscribe />
-      </div>
+      <div class="sf__row">
+        <nav class="sf__links" aria-label="页脚导航">
+          <RouterLink class="sf__link" to="/projects">项目</RouterLink>
+          <RouterLink class="sf__link" to="/blog">博客</RouterLink>
+          <RouterLink class="sf__link" to="/lab?source=footer">实验室</RouterLink>
+          <a
+            v-if="contact.social.github"
+            class="sf__link"
+            :href="contact.social.github"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub ↗
+          </a>
+          <a
+            v-if="contact.social.linkedin"
+            class="sf__link"
+            :href="contact.social.linkedin"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            LinkedIn ↗
+          </a>
+        </nav>
 
-      <!-- Bottom — Copyright + Tech badges (tier-4, farthest) -->
-      <div class="sf__bottom">
-        <p class="sf__copyright">&copy; {{ currentYear }} 佘杰. All rights reserved.</p>
-        <button type="button" class="sf__privacy" @click="openAnalyticsPreferences">统计偏好</button>
-        <!-- M12 音频开关：默认关闭，用户手动开启才出声 -->
-        <AudioToggle />
-        <div class="sf__tech">
-          <span class="sf__tech-chip">
-            <Zap class="w-3 h-3" />
-            Vue 3
-          </span>
-          <span class="sf__tech-chip">
-            <Palette class="w-3 h-3" />
-            TypeScript
-          </span>
-          <span class="sf__tech-chip">
-            <Monitor class="w-3 h-3" />
-            Vite
-          </span>
+        <div class="sf__meta">
+          <button type="button" class="sf__link sf__link--button" @click="openAnalyticsPreferences">
+            统计偏好
+          </button>
+          <AudioToggle />
+          <span class="sf__copy">© {{ currentYear }} 佘杰 · {{ city }}</span>
         </div>
       </div>
     </div>
@@ -122,422 +62,191 @@ v-if="contact.social.twitter" :href="contact.social.twitter" target="_blank"
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed } from 'vue'
 import contactInfo from '@/assets/data/contact-info.json'
-import { useSpringPhysics } from '@/composables/useSpringPhysics'
 import { openAnalyticsPreferences } from '@/services/privacyAnalytics'
+import { isNewsletterConfigured } from '@/services/newsletter'
 import NewsletterSubscribe from '@/components/common/NewsletterSubscribe.vue'
 import AudioToggle from '@/components/common/AudioToggle.vue'
-import { Mail, MapPin, Zap, Palette, Monitor } from 'lucide-vue-next'
 
 const contact = contactInfo
 const currentYear = computed(() => new Date().getFullYear())
-
-// REMOVED: Effect 2 — Light Field Fadeout (fieldIntensity) — exceeded Max 2 rule
-// REMOVED: Effect 3 — Depth Fade (depthZ) — exceeded Max 2 rule
-
-// ── Effect 2 (was 5): Interactive Preservation — chip spring hover ──
-// REMOVED: chipSprings (translateZ) — Depth Fade removed per Max 2 rule
-// KEPT: chipOpacity (spring-driven opacity 0.5→0.9)
-const chipOpacity = {
-  email: useSpringPhysics({ stiffness: 0.15, damping: 0.8, initial: 0.5 }),
-}
-
-const handleChipEnter = (key: string) => {
-  if (key === 'email') {
-    chipOpacity.email.setTarget(0.9)
-  }
-}
-
-const handleChipLeave = (key: string) => {
-  if (key === 'email') {
-    chipOpacity.email.setTarget(0.5)
-  }
-}
-
-// ── Effect 2 (was 5): Interactive Preservation — social icon spring hover ──
-// REMOVED: socialSprings (translateZ) — Depth Fade removed per Max 2 rule
-// KEPT: socialOpacity (spring-driven opacity 0.5→0.9)
-const socialOpacity = {
-  github: useSpringPhysics({ stiffness: 0.15, damping: 0.8, initial: 0.5 }),
-  linkedin: useSpringPhysics({ stiffness: 0.15, damping: 0.8, initial: 0.5 }),
-  mail: useSpringPhysics({ stiffness: 0.15, damping: 0.8, initial: 0.5 }),
-  twitter: useSpringPhysics({ stiffness: 0.15, damping: 0.8, initial: 0.5 }),
-}
-
-const handleSocialEnter = (key: string) => {
-  if (socialOpacity[key as keyof typeof socialOpacity]) {
-    socialOpacity[key as keyof typeof socialOpacity].setTarget(0.9)
-  }
-}
-
-const handleSocialLeave = (key: string) => {
-  if (socialOpacity[key as keyof typeof socialOpacity]) {
-    socialOpacity[key as keyof typeof socialOpacity].setTarget(0.5)
-  }
-}
-
-// ── Reduced motion detection ──
-const prefersReducedMotion = ref(false)
-onMounted(() => {
-  prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-})
+const newsletterConfigured = isNewsletterConfigured()
+/** 数据里是「中国，长沙」，页脚只显示城市。 */
+const city = computed(() => contact.location.replace(/^中国[，,]\s*/, ''))
 </script>
 
 <style scoped>
-/* Footer — 纯白面 + offWhite newsletter 卡（复刻版页脚） */
+/* Footer — 纯白收尾屏，12 列贴边，无盒无徽章 */
 
 .sf {
-  position: relative;
-  /* 纯白面平涂，与宇航员段退出白条硬切衔接，无 mask 溶解/渐变 */
   background: var(--color-white);
   color: var(--color-black);
-  padding: var(--us-space-20) 0 var(--us-space-12);
-  margin-top: 0;
-  overflow: hidden;
+  padding: calc(var(--base-padding-y) * 2) var(--base-padding-x) var(--base-padding-y);
 }
 
-/* REMOVED: Effect 3 — Depth Fade (translateZ/perspective on container) — exceeded Max 2 rule */
-.sf__container {
-  position: relative;
-  z-index: var(--z-local-high);
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--us-space-6);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Main Content — Three columns
-   ═══════════════════════════════════════════════════════════ */
-
-.sf__main {
+.sf__grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1.4fr;
-  gap: var(--us-space-12);
-  margin-bottom: var(--us-space-10);
-  padding-bottom: var(--us-space-10);
-  border-bottom: 1px solid var(--us-border);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
 }
 
-/* ── Identity ── */
-.sf__identity {
-  display: flex;
-  flex-direction: column;
-  gap: var(--us-space-4);
-  /* REMOVED: tier-3 opacity — Depth Fade removed per Max 2 rule */
-}
-
-.sf__logo {
+.sf__kicker {
+  grid-column: 1 / span 12;
   display: flex;
   align-items: center;
-  gap: var(--us-space-2);
+  gap: 0.6em;
+  margin: 0 0 3em;
+  font-size: max(0.9vw, 0.8125rem);
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.55);
 }
 
-.sf__logo-name {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  color: var(--color-black);
-  letter-spacing: -0.03em;
-}
-
-.sf__logo-dot {
-  width: 6px;
-  height: 6px;
+.sf__dot {
+  width: 0.55em;
+  height: 0.55em;
   border-radius: 50%;
-  background: var(--us-accent);
-}
-
-.sf__positioning {
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
-  color: var(--us-text-tertiary);
-  max-width: 320px;
-  margin: 0;
-}
-
-/* ── Section Title ── */
-.sf__section-title {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--us-text-tertiary);
-  letter-spacing: 0.02em;
-  margin: 0 0 var(--us-space-4) 0;
-}
-
-/* ── Contact ── */
-.sf__contact {
-  display: flex;
-  flex-direction: column;
-  /* REMOVED: tier-3 opacity — Depth Fade removed per Max 2 rule */
-}
-
-.sf__contact-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--us-space-3);
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-/* ── Effect 2: Interactive Preservation — chip hover ──
-   Spring physics: stiffness=0.15, damping=0.8
-   opacity 0.5→0.9 on hover (spring-driven) */
-.sf__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--us-space-2);
-  font-size: var(--text-sm);
-  color: var(--us-text-secondary);
-  text-decoration: none;
-  padding: var(--us-space-2) var(--us-space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-off-white);
-  border: 1px solid var(--us-border);
-  /* Interactive Preservation: spring-driven opacity */
-  opacity: 1;
-  /* REMOVED: translateZ/perspective/will-change — Depth Fade removed per Max 2 rule */
-  transition:
-    color var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing),
-    background var(--us-duration-fast) var(--us-easing),
-    transform var(--us-duration-normal) var(--us-easing),
-    box-shadow var(--us-duration-normal) var(--us-easing);
-}
-
-.sf__chip:hover {
-  color: var(--us-accent);
-  border-color: var(--us-accent-border);
-  background: var(--us-accent-subtle);
-  transform: translateY(var(--us-lift-xs));
-  box-shadow: var(--us-depth-2-hover);
-}
-
-.sf__chip:active {
-  transform: scale(var(--us-press-scale));
-  box-shadow: var(--us-depth-1);
-}
-
-.sf__chip--static {
-  cursor: default;
-}
-
-.sf__chip--static:hover {
-  color: var(--us-text-secondary);
-  border-color: var(--us-border);
-  background: var(--color-off-white);
-}
-
-.sf__chip-icon {
-  width: 14px;
-  height: 14px;
-  opacity: 0.5;
+  background: var(--color-black);
   flex-shrink: 0;
 }
 
-/* ── Social Icons ── */
-.sf__social {
-  display: flex;
-  flex-direction: column;
-  /* REMOVED: tier-3 opacity — Depth Fade removed per Max 2 rule */
+.sf__lead {
+  grid-column: 1 / span 8;
+  margin: 0 0 0.4em;
+  font-size: clamp(1.25rem, 2vw, 2rem);
+  font-weight: 400;
+  line-height: 1.3;
 }
 
-.sf__social-icons {
-  display: flex;
-  align-items: center;
-  gap: var(--us-space-2);
-}
-
-/* ── Effect 2: Interactive Preservation — social icon hover ──
-   Spring hover: opacity 0.5→0.9
-   Accent glow via outline offset */
-.sf__social-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: var(--us-text-tertiary);
-  background: var(--color-off-white);
-  border: 1px solid var(--us-border);
-  /* Interactive Preservation: spring-driven opacity */
-  opacity: var(--social-o, 0.5);
-  /* REMOVED: translateZ/perspective/will-change — Depth Fade removed per Max 2 rule */
-  transition:
-    color var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing),
-    background var(--us-duration-fast) var(--us-easing),
-    transform var(--us-duration-normal) var(--us-easing),
-    box-shadow var(--us-duration-normal) var(--us-easing);
-}
-
-.sf__social-icon:hover {
-  color: var(--us-accent);
-  border-color: var(--us-accent-border);
-  background: var(--us-accent-subtle);
-  transform: translateY(var(--us-lift-xs));
-  box-shadow: var(--us-depth-2-hover);
-}
-
-.sf__social-icon:active {
-  transform: scale(var(--us-press-scale));
-  box-shadow: var(--us-depth-1);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Bottom — Copyright + Tech (tier-4, farthest)
-   ═══════════════════════════════════════════════════════════ */
-
-.sf__bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  /* REMOVED: tier-4 opacity + translateZ — Depth Fade removed per Max 2 rule */
-}
-
-.sf__copyright {
-  font-size: var(--text-xs);
-  color: var(--us-text-secondary);
-  opacity: 1;
-  margin: 0;
-}
-
-.sf__privacy {
-  min-height: 44px;
-  padding: var(--us-space-2) var(--us-space-3);
-  border-radius: var(--radius-md);
-  color: var(--us-text-secondary);
-  font-size: var(--text-xs);
-}
-
-.sf__privacy:hover,
-.sf__privacy:focus-visible {
-  color: var(--us-accent);
-  outline: 2px solid var(--us-accent);
-  outline-offset: 2px;
-}
-
-.sf__tech {
-  display: flex;
-  align-items: center;
-  gap: var(--us-space-2);
-}
-
-/* ── Tech Chips (tier-4, farthest, non-interactive) ── */
-.sf__tech-chip {
+.sf__email {
+  grid-column: 1 / span 12;
   display: inline-flex;
-  align-items: center;
-  gap: var(--us-space-1);
-  padding: var(--us-space-1) var(--us-space-3);
-  min-height: 28px;
-  font-size: var(--text-xs);
+  align-items: baseline;
+  gap: 0.15em;
+  width: fit-content;
+  max-width: 100%;
+  margin-left: -0.04em;
+  font-size: clamp(1.75rem, 6vw, 7rem);
   font-weight: 500;
-  color: var(--us-text-tertiary);
-  background: var(--color-off-white);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-md);
-  transition:
-    color var(--us-duration-fast) var(--us-easing),
-    border-color var(--us-duration-fast) var(--us-easing),
-    background var(--us-duration-fast) var(--us-easing),
-    transform var(--us-duration-normal) var(--us-easing),
-    box-shadow var(--us-duration-normal) var(--us-easing);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--color-black);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.3s var(--ease-ui);
 }
 
-.sf__tech-chip:hover {
-  color: var(--us-accent);
-  border-color: var(--us-accent-border);
-  background: var(--us-accent-subtle);
-  transform: translateY(var(--us-lift-xs));
-  box-shadow: var(--us-depth-2-hover);
+.sf__email:hover,
+.sf__email:focus-visible {
+  color: var(--color-blue);
 }
 
-.sf__tech-chip:active {
-  transform: scale(var(--us-press-scale));
-  box-shadow: var(--us-depth-1);
+.sf__email-arrow {
+  font-size: 0.55em;
+  font-weight: 400;
+  transition: transform 0.3s var(--ease-ui);
 }
 
-/* ═══════════════════════════════════════════════════════════
-   Responsive
-   ═══════════════════════════════════════════════════════════ */
+.sf__email:hover .sf__email-arrow {
+  transform: translate(0.12em, -0.12em);
+}
 
-@media (max-width: 768px) {
+.sf__newsletter-note {
+  grid-column: 1 / span 6;
+  margin: 2.5em 0 0;
+  font-size: clamp(0.9375rem, 1vw, 1.125rem);
+  line-height: 1.6;
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.sf__inline-link {
+  color: var(--color-black);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.sf__inline-link:hover {
+  color: var(--color-blue);
+}
+
+/* 订阅表单（配置后端后出现）：落在栅格右半，不占整行 */
+.sf__grid :deep(section#footer-newsletter) {
+  grid-column: 7 / span 6;
+  margin-top: 2.5em;
+}
+
+.sf__row {
+  grid-column: 1 / span 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em 3em;
+  margin-top: 5em;
+  padding-top: 1.5em;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.sf__links,
+.sf__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 1.75em;
+}
+
+.sf__link {
+  font-size: max(0.9vw, 0.875rem);
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.65);
+  text-decoration: none;
+  transition: color 0.3s var(--ease-ui);
+}
+
+.sf__link:hover,
+.sf__link:focus-visible {
+  color: var(--color-blue);
+}
+
+.sf__link--button {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.sf__copy {
+  font-size: max(0.9vw, 0.875rem);
+  color: rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 812px) {
   .sf {
-    padding: var(--us-space-16) 0 var(--us-space-10);
+    padding-left: 25px;
+    padding-right: 25px;
   }
 
-  .sf__main {
-    grid-template-columns: 1fr;
-    gap: var(--us-space-8);
-    margin-bottom: var(--us-space-8);
-    padding-bottom: var(--us-space-8);
+  .sf__lead,
+  .sf__newsletter-note {
+    grid-column: 1 / span 12;
   }
 
-  .sf__bottom {
-    flex-direction: column;
-    gap: var(--us-space-4);
-    text-align: center;
+  .sf__email {
+    font-size: clamp(1.375rem, 7.4vw, 2.5rem);
   }
 
-  .sf__tech {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  /* Touch target enhancement — 44px for primary interactive elements */
-  .sf__social-icon {
-    min-height: 44px;
-    min-width: 44px;
+  .sf__grid :deep(section#footer-newsletter) {
+    grid-column: 1 / span 12;
   }
 }
-
-@media (max-width: 480px) {
-  .sf {
-    padding: var(--us-space-12) 0 var(--us-space-8);
-  }
-
-  .sf__container {
-    padding: 0 var(--us-space-4);
-  }
-
-  .sf__main {
-    gap: var(--us-space-6);
-    margin-bottom: var(--us-space-6);
-    padding-bottom: var(--us-space-6);
-  }
-
-  .sf__positioning {
-    font-size: var(--text-sm);
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Reduced Motion
-   ═══════════════════════════════════════════════════════════ */
 
 @media (prefers-reduced-motion: reduce) {
-  /* REMOVED: .sf__container transform:none — Depth Fade already removed */
-  /* REMOVED: .sf__bottom transform:none — Depth Fade already removed */
-
-  .sf__chip {
-    transition:
-      opacity var(--us-duration-fast) var(--us-easing),
-      color var(--us-duration-fast) var(--us-easing),
-      border-color var(--us-duration-fast) var(--us-easing),
-      background var(--us-duration-fast) var(--us-easing);
-  }
-
-  .sf__social-icon {
-    transition:
-      opacity var(--us-duration-fast) var(--us-easing),
-      color var(--us-duration-fast) var(--us-easing),
-      border-color var(--us-duration-fast) var(--us-easing),
-      background var(--us-duration-fast) var(--us-easing);
-  }
-
-  .sf__tech-chip {
-    transition-duration: 0.01ms !important;
+  .sf__email,
+  .sf__email-arrow,
+  .sf__link {
+    transition: none;
   }
 }
 </style>

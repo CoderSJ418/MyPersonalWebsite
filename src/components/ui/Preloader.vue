@@ -61,7 +61,7 @@ const onTransitionEnd = (event: TransitionEvent): void => {
       <span
         v-for="column in columns"
         :key="column.key"
-        class="inline-block h-[1em] overflow-hidden text-[6rem] font-bold leading-none tabular-nums md:text-[8rem]"
+        class="inline-block h-[1em] overflow-hidden text-[6rem] font-medium leading-none tabular-nums md:text-[8rem]"
       >
         <span
           class="flex flex-col"
@@ -70,7 +70,7 @@ const onTransitionEnd = (event: TransitionEvent): void => {
           <span v-for="n in 10" :key="n" class="block h-[1em] leading-none">{{ n - 1 }}</span>
         </span>
       </span>
-      <span class="mt-[0.15em] text-[2rem] font-bold leading-none md:text-[2.5rem]">%</span>
+      <span class="mt-[0.15em] text-[2rem] font-medium leading-none md:text-[2.5rem]">%</span>
     </div>
 
     <div class="w-56 max-w-full md:w-72">

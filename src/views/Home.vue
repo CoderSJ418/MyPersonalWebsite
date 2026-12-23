@@ -1,44 +1,38 @@
 <template>
   <div class="home">
     <SEOHead
-      title="佘杰 - 前端开发工程师" description="7年前端开发经验，Vue 专家" keywords="佘杰,前端开发,Vue.js" type="profile"
+      title="佘杰 - 前端开发工程师"
+      description="佘杰的个人站：做了 7 年前端，在长沙。这里放做过的项目、写下的文章，还有能上手玩的交互实验。"
+      keywords="佘杰,前端开发,Vue,uni-app,长沙"
+      type="profile"
       :structured-data="personStructuredData()" />
 
-    <!-- v4 纸片层：隧道之前的全部内容为 offWhite 实底纸片，层叠在
-         隧道 fixed 舞台之上，舞台不从段间透明缝隙透出（图四灰底青环）。 -->
-    <!-- data-bg-class：整张纸片压住页眉探针时恒判白底黑字（段优先于
-         隧道舞台；否则联系段顶还在探针下方时隧道已淡入，页眉误翻
-         黑玻璃白字压 offWhite，图四灰带）。 -->
+    <!-- 纸片层：宇航员段之前的全部内容为 offWhite 实底，层叠在
+         宇航员 fixed 舞台之上，舞台不从段间缝隙透出。
+         data-bg-class：整张纸片压住页眉探针时恒判白底黑字。 -->
+    <!-- 段间距单一来源：各段自己的上下 padding，Home 不再放 gap 空 div。 -->
     <div class="home__sheet" data-bg-class="is-white-bg">
-    <HeroSection />
+      <HeroSection />
 
-    <HomeMotionShowcase />
+      <HomeMotionShowcase />
 
-    <div class="home__gap home__gap--tight"></div>
+      <FeaturedProjects />
 
-    <FeaturedProjects />
-
-    <div class="home__gap">
+      <DeferredHomeSections />
     </div>
 
-    <DeferredHomeSections />
-    </div>
-
-    <!-- v5：青环隧道段已整段删除（原 Lusion 无此段）；联系段后
-         直接进入宇航员段左框入场。 -->
+    <!-- 联系段（Deferred 内）滚走后直接进入宇航员左框入场。 -->
     <AstronautFall />
-
   </div>
 </template>
 
 <script setup lang="ts">
 /**
- * Home — Content-Focused v9.0
+ * Home — v6 首页编排。
  *
- * 极简布局：内容优先，无视差/光场/注意力图
- * - 无：5-layer parallax, 4 glow blobs, light-field, mesh, noise
- * - 无：useGlobalLight, useScrollParallax, useAttentionGraph
- * - 背景：offWhite #f0f1fa 纯色平涂（复刻版默认底），无渐变/tint/vignette
+ * 顺序：Hero（雕塑首屏）→ 第二屏交互演示 → 精选项目 2×2 →
+ * Deferred（文章索引 / 流体带 / 关于我 / 技术栈跑马灯 / 联系段）→
+ * 宇航员收尾。底色恒 offWhite #f0f1fa 平涂，无渐变/tint/vignette。
  */
 import { defineAsyncComponent } from 'vue'
 import AstronautFall from '@/components/home/AstronautFall.vue'
@@ -49,21 +43,17 @@ import SEOHead from '@/components/common/SEOHead.vue'
 import { personStructuredData } from '@/utils/structuredData'
 import { useHomeScrollSections } from '@/composables/useHomeScrollSections'
 
-// Phase 1 首页三段滚动编排：Hero → Featured → Goal（AstronautFall 收尾）。
-// Reel 段已随 Phase 1 移除（无自有片源，不造内容凑数）；只做编排接线：
-// 标题区入场；底色恒 offWhite 平涂，底色类由 usePageBackground 同步。
-// 不改已有结构与文案；不碰宇航员、M2 3D 主视觉与 10 个已落地模块。
+// 首页滚动编排接线：标题区入场；底色类由 usePageBackground 同步。
 useHomeScrollSections()
 
-// Projects 是首页核心转化路径，必须先参与布局，避免下方观察点在异步占位前误触发。
+// 精选项目是首页核心路径，必须先参与布局；其余段落懒加载，
+// 占位与触发距离在 DeferredHomeSections 内管理。
 const DeferredHomeSections = defineAsyncComponent(() => import('@/components/home/DeferredHomeSections.vue'))
 </script>
 
 <style scoped>
-/* Home — offWhite 纯色平涂基底（复刻版默认底 #f0f1fa）。
-   深色段只有宇航员（黑→白→黑）fixed 舞台（段内黑网格隧道保留），
-   蓝段为纯蓝 #1a2ffb 平涂；段间硬切，无渐变/tint/vignette。 */
-
+/* offWhite 纯色平涂基底（#f0f1fa）；深色段只有宇航员 fixed 舞台，
+   段间硬切，无渐变/tint/vignette。 */
 .home {
   position: relative;
   min-height: 100vh;
@@ -76,19 +66,9 @@ const DeferredHomeSections = defineAsyncComponent(() => import('@/components/hom
   overflow-x: hidden;
 }
 
-/* ── Section Spacing ── */
 .home__sheet {
   position: relative;
   z-index: 3;
   background: var(--color-off-white);
-}
-
-.home__gap {
-  position: relative;
-  height: var(--us-space-24);
-}
-
-.home__gap--tight {
-  height: var(--us-space-12);
 }
 </style>

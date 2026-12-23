@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import CardWallParallax from '@/components/projects/CardWallParallax.vue'
 

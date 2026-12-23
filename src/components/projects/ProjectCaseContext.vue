@@ -3,7 +3,7 @@
     <div class="pcc__identity">
       <div v-if="data.role" class="pcc__identity-item">
         <span class="pcc__label">我的角色</span>
-        <strong class="pcc__value">{{ data.role }}</strong>
+        <span class="pcc__value">{{ data.role }}</span>
       </div>
       <div v-if="data.teamContext" class="pcc__identity-item">
         <span class="pcc__label">协作方式</span>
@@ -33,7 +33,7 @@
       </div>
 
       <div v-if="data.constraints?.length" class="pcc__group pcc__group--boundary">
-        <h2 class="pcc__title">案例边界</h2>
+        <h2 class="pcc__title">能公开到哪一步</h2>
         <ul class="pcc__list pcc__list--plain">
           <li v-for="item in data.constraints" :key="item">{{ item }}</li>
         </ul>
@@ -69,12 +69,10 @@ const hasContext = computed(() =>
 <style scoped>
 .pcc {
   display: grid;
-  gap: var(--us-space-4);
-  margin-bottom: var(--us-space-8);
-  padding: var(--us-space-5);
-  background: var(--us-surface);
-  border: 1px solid var(--us-border);
-  border-radius: var(--radius-xl);
+  gap: 2em var(--grid-gap);
+  margin-bottom: 4em;
+  padding-top: 2em;
+  border-top: 1px solid var(--us-border);
 }
 
 .pcc--reader {
@@ -92,19 +90,24 @@ const hasContext = computed(() =>
   gap: var(--us-space-1);
 }
 
-.pcc__label,
+.pcc__label {
+  color: var(--us-text-tertiary);
+  font-size: max(0.9vw, 0.875rem);
+  font-weight: 500;
+}
+
 .pcc__title {
-  color: var(--us-accent);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  color: var(--us-text-primary);
+  font-size: clamp(1.25rem, 1.6vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 .pcc__value,
 .pcc__list {
   color: var(--us-text-secondary);
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
+  font-size: clamp(1rem, 1.1vw, 1.1875rem);
+  line-height: 1.65;
 }
 
 .pcc__platforms {
@@ -114,11 +117,12 @@ const hasContext = computed(() =>
 }
 
 .pcc__platform {
-  padding: var(--us-space-1) var(--us-space-3);
-  color: var(--us-text-secondary);
-  background: var(--us-bg-subtle);
-  border-radius: var(--radius-md);
-  font-size: var(--text-xs);
+  padding: 0.55em 1.15em;
+  color: var(--us-text-primary);
+  background: var(--us-surface);
+  border-radius: 6.25em;
+  font-size: max(0.85vw, 0.8125rem);
+  font-weight: 500;
 }
 
 .pcc__title {

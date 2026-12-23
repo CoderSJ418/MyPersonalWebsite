@@ -22,7 +22,7 @@ describe('domain projections', () => {
     const project = projects[0]
     expect(project).toBeDefined()
     if (!project) return
-    expect(getRecruitView(project)?.narrative.metrics).toHaveLength(3)
+    expect(getRecruitView(project)?.narrative.metrics ?? []).toHaveLength(0)
     expect(getReaderView(project).background).toBe(project.background)
     expect(getRecruitView({ ...project, narrative: undefined })).toBeNull()
   })

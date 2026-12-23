@@ -77,39 +77,19 @@ withDefaults(defineProps<Props>(), {
 
 /* ===== 主标题 h2 ===== */
 .ds__title {
-  position: relative;
   margin: 0 0 var(--us-space-6);
-  padding-left: var(--us-space-4);
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: var(--leading-snug);
+  font-size: clamp(1.5rem, 2.2vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.2;
   color: var(--us-text-primary);
   letter-spacing: -0.01em;
-}
-
-@media (min-width: 768px) {
-  .ds__title {
-    font-size: 1.5rem;
-  }
-}
-
-/* 左侧primary色竖线装饰 */
-.ds__title::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.15em;
-  width: 3px;
-  height: 1.1em;
-  background: var(--us-accent);
-  border-radius: 2px;
 }
 
 /* ===== 副标题 h3 ===== */
 .ds__subtitle {
   margin: 0 0 1rem;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--leading-snug);
   color: var(--us-text-primary);
 }

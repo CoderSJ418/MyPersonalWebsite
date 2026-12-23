@@ -16,9 +16,7 @@ export function personStructuredData() {
     jobTitle: '前端开发工程师',
     url: typeof window !== 'undefined' ? window.location.origin : '',
     sameAs: [
-      'https://github.com/shejie',
-      'https://linkedin.com/in/shejie',
-      'https://twitter.com/shejie',
+      'https://github.com/CoderSJ418',
     ],
     knowsAbout: ['Vue.js', 'TypeScript', '前端工程化', '性能优化', 'Vite', 'Pinia'],
   }

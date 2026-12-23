@@ -1,11 +1,11 @@
 <template>
   <SEOHead
     title="交互实验室"
-    description="面向招聘经理与 Vue 前端开发者的交互实验室：24 个基于 MotionSites 公开案例原创复刻的 Three.js、Canvas、GLSL Shader 与 DOM Motion 场景，支持实时预览、调参与真实源码。"
+    description="我做的交互实验：24 个动效场景和 14 个底层组件，每个都能调参数，源码可以直接复制走。"
     type="website"
     :structured-data="structuredData"
   />
-  <!-- Lab 壳纯黑（对位复刻版 Playground #000，白/绿字） -->
+  <!-- Lab 纯黑底（对位 Playground） -->
   <div class="min-h-screen bg-black text-white" data-bg-class="is-black-bg">
     <LabCatalog />
   </div>

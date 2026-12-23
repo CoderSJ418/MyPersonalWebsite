@@ -1,5 +1,5 @@
 ---
-title: Vite 7 与 Baseline：构建目标终于开始表达真实浏览器能力
+title: Vite 7 的构建目标，终于能说人话了
 date: '2025-06-24'
 updatedAt: '2026-07-15'
 author: 佘杰
@@ -10,7 +10,7 @@ tags:
 category: 构建工程
 readTime: 9
 coverImage: /images/projects/blog-3.svg
-excerpt: 解析 Vite 7 的 Node 要求和 baseline-widely-available 默认目标，并给出从业务浏览器矩阵反推构建目标、polyfill 与降级策略的方法。
+excerpt: baseline-widely-available 让构建目标对应真实浏览器能力，不再是一串版本号。但目标选对了不等于不用降级，Node 版本要求也会先卡住部署。
 ---
 
 > 本文是 2026 年回看 Vite 7 的迁移笔记。默认构建目标的变化看似只是配置更新，实际提醒我们：浏览器兼容应从业务用户出发，而不是永久复制一串版本号。

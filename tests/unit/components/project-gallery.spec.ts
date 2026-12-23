@@ -27,14 +27,12 @@ const makeProject = (overrides: Partial<ProjectDetail> = {}): ProjectDetail => (
 const makeNext = (): Project => makeProject({ id: '2', title: '企业后台管理系统' })
 
 describe('project gallery', () => {
-  it('shows gradient placeholders with the project title when no gallery media exists', () => {
+  it('renders nothing when no gallery media exists (no placeholder cards)', () => {
     const wrapper = mount(ProjectGallery, {
       props: { project: makeProject(), nextProject: makeNext() }
     })
-    expect(wrapper.text()).toContain('澳斯康生物官网重构项目')
-    expect(wrapper.text()).toContain('项目截图待补充')
-    expect(wrapper.text()).toContain('01 / 03')
-    expect(wrapper.findAll('[data-gallery-item]')).toHaveLength(4)
+    expect(wrapper.text()).not.toContain('项目截图待补充')
+    expect(wrapper.findAll('[data-gallery-item]')).toHaveLength(0)
     expect(wrapper.find('img').exists()).toBe(false)
   })
 
@@ -153,32 +151,29 @@ describe('project gallery', () => {
     expect(wrapper.findAll('img')).toHaveLength(2)
   })
 
-  it('emits navigate-next with the next project id from both the end card and the button', async () => {
+  it('emits navigate-next with the next project id from the end card', async () => {
     const wrapper = mount(ProjectGallery, {
-      props: { project: makeProject(), nextProject: makeNext() }
+      props: {
+        project: makeProject({
+          gallery: [{ type: 'image', src: '/images/projects/auskang-1.svg', alt: '首页截图' }]
+        }),
+        nextProject: makeNext()
+      }
     })
     const endCard = wrapper.find('[aria-label="下一篇：企业后台管理系统"]')
     await endCard.trigger('click')
-    const nextButton = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('下一篇：企业后台管理系统'))
-    await nextButton?.trigger('click')
-    expect(wrapper.emitted('navigateNext')).toEqual([['2'], ['2']])
+    expect(wrapper.emitted('navigateNext')).toEqual([['2']])
   })
 
-  it('uses the tight title gap and a zero desktop row margin so the next pill clears the 65px consent banner at 1920 initial load', () => {
+  it('uses the tight title gap for the gallery section', () => {
     const wrapper = mount(ProjectGallery, {
-      props: { project: makeProject(), nextProject: makeNext() }
+      props: {
+        project: makeProject({
+          gallery: [{ type: 'image', src: '/images/projects/auskang-1.svg', alt: '首页截图' }]
+        }),
+        nextProject: makeNext()
+      }
     })
-    // 标题间距收紧：DetailSection 带 ds--title-tight（桌面端 24px -> 12px）
     expect(wrapper.find('section.ds--title-tight').exists()).toBe(true)
-    // 下方行距：桌面端 mt-0（与标题共省 28px），移动端保留 mt-4
-    const pillButton = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('下一篇：企业后台管理系统'))
-    expect(pillButton?.exists()).toBe(true)
-    const rowClasses = pillButton?.element.parentElement?.className ?? ''
-    expect(rowClasses).toContain('md:mt-0')
-    expect(rowClasses).toContain('mt-4')
   })
 })

@@ -2,27 +2,25 @@
  * goalPost — 宇航员段后期管线（第 2 步）
  *
  * 队列顺序（复刻版 Postprocessing，清单 §4.1）：
- * 场景 → sceneRT（HalfFloat + depth texture，alpha=bloom 掩码）
+ * 场景 → sceneRT（UnsignedByte + depth texture，alpha=bloom 掩码）
  * → GoalTunnelEfx 运动模糊（fragmentShader$4 深度重投影 16 tap，
  *   pretty L22917–22972）→ Bloom（highPass alpha 掩码 + halo 鬼影，
- *   L31721–31748；卷积核用 5 级高斯金字塔 + 星芒近似，见下）
+ *   L31721–31748；桌面 FFT 卷积核 convolutionSrcFrag L31766）
  * → PreUfx 层（frameBg 遮罩 / 掉落宇航员 / 碎玻璃，bloom 之后）
  * → ScreenPaintDistortion 全站鼠标扭曲（renderOrder 75，排在
  *   PreUfx 50 之后、PostUfx 100 之前；返工第 4 步，offsetRatio
  *   =1−E 进框后滚动不刷轨迹）→ 画布。DOM 文字永不扭曲。
  *
- * Bloom 偏差（日志同步记录）：原版桌面为 FFT 卷积 bloom（核
- * convolutionSrcFrag L31766：多指数衰减 + 十字/对角星芒）。本站
- * 实现原版移动端同款 5 级高斯金字塔（ITERATION=5、KERNEL_RADIUS=
- * SIGMA=3+2r、权重 amount×(f+(1.2−2f)radius)/2^(4−u)，L31925–
- * 32042，radius=0），并在合成时叠加两条对角星芒模糊（沿 ±45°
- * 方向 16 tap 指数衰减采样 highPass 结果）近似卷积核的星芒项；
- * highPassMultiplier 按原版非卷积模式 ×1.5（清单 §4.1）。
- * alpha 掩码机制与 halo 公式与原版一致，amount/saturation/halo
- * 每帧由 goalPostParams（syncProperties 公式）驱动。高斯路径的
- * amount 等效亮度按线上对照帧标定为 ×0.35（FFT 卷积 amount
- * 换算与高斯权重和不等价，清单 §10.5；不标定时白隧道/掉落段
- * 整幅过曝发蓝，与对照帧不符）。
+ * Bloom（v6，2026-12-22 67% 整屏过曝修复）：恢复原版桌面 FFT
+ * 卷积路径，不再用移动端 5 级高斯金字塔 + 星芒近似。原版
+ * USE_CONVOLUTION = !isMobile || USE_HD，highPassMultiplier=1；
+ * 卷积 RT 为 powerTwoCeiling(size/2)>>1，核为多指数衰减 +
+ * 十字/对角星芒，输出增益 amount×1024/base⁴×0.85，saturation
+ * 直接作用于 bloom 缓存。场景/Efx/合成/final 与反馈、环境 RT
+ * 同步恢复原版 UnsignedByteType：此前全链 HalfFloat 让黑隧道
+ * 反馈乘数（0.5+feedback.r×2.5）无上界正反馈，连续滚动数秒后
+ * 整幅冲到纯白带品红；原版 byte RT 把反馈钳在 0..1，环路有界。
+ * 只有 highPass/FFT 内部保留 HalfFloat（原版同）。
  *
  * 其它适配：sceneRT 不开 MSAA（反馈 FBO 需在 HD 网格 onAfterRender
  * 时读当前 RT 颜色，MSAA 未 resolve 前不可读；原版有
@@ -91,12 +89,13 @@ void main() {
 }
 `
 
-/** highPassFrag（L31721–31748）原文（无 USE_CONVOLUTION/USE_LENS_DIRT 分支）。 */
+/** highPassFrag（L31721–31748）原文（USE_CONVOLUTION 分支，无 USE_LENS_DIRT）。 */
 const HIGH_PASS_FRAG = /* glsl */ `
 uniform sampler2D u_texture;
 uniform float u_luminosityThreshold;
 uniform float u_smoothWidth;
 uniform float u_amount;
+uniform float u_convolutionBuffer;
 #ifdef USE_HALO
 uniform vec2 u_texelSize;
 uniform vec2 u_aspect;
@@ -108,7 +107,7 @@ uniform float u_haloMaskOuter;
 #endif
 varying vec2 v_uv;
 void main() {
-  vec2 uv = v_uv;
+  vec2 uv = (v_uv - 0.5) * (1.0 + u_convolutionBuffer) + 0.5;
   vec4 texel = texture2D(u_texture, uv);
   vec3 luma = vec3(0.299, 0.587, 0.114);
   float v = dot(texel.xyz, luma);
@@ -133,95 +132,115 @@ void main() {
   ) * u_haloStrength * smoothstep(u_haloMaskInner, u_haloMaskOuter, length(toCenter));
   gl_FragColor.rgb += halo;
   #endif
+  gl_FragColor.rgb *= max(abs(uv.x - 0.5), abs(uv.y - 0.5)) > 0.5 ? 0.0 : 1.0;
 }
 `
 
-/** blurFrag（L31749–31750）原文，KERNEL_RADIUS/SIGMA 由 defines 给。 */
-const GAUSSIAN_BLUR_FRAG = /* glsl */ `
-varying vec2 v_uv;
+/** fftFrag（Stockham 蝶形，HORIZTONAL 为原版拼写，defines 须一致）。 */
+const FFT_FRAG = /* glsl */ `
 uniform sampler2D u_texture;
-uniform vec2 u_resolution;
-uniform vec2 u_direction;
-float gaussianPdf(in float x, in float sigma) {
-  return 0.39894 * exp(-0.5 * x * x / (sigma * sigma)) / sigma;
-}
-void main() {
-  vec2 invSize = 1.0 / u_resolution;
-  float fSigma = float(SIGMA);
-  float weightSum = gaussianPdf(0.0, fSigma);
-  vec3 diffuseSum = texture2D(u_texture, v_uv).rgb * weightSum;
-  for (int i = 1; i < KERNEL_RADIUS; i++) {
-    float x = float(i);
-    float w = gaussianPdf(x, fSigma);
-    vec2 uvOffset = u_direction * invSize * x;
-    vec3 sample1 = texture2D(u_texture, v_uv + uvOffset).rgb;
-    vec3 sample2 = texture2D(u_texture, v_uv - uvOffset).rgb;
-    diffuseSum += (sample1 + sample2) * w;
-    weightSum += 2.0 * w;
-  }
-  gl_FragColor = vec4(diffuseSum / weightSum, 1.0);
-}
-`
-
-/**
- * Bloom 合成（frag$2 L31691–31720 原文 + 星芒近似项）：
- * c + Σ weights[i]×blurTexture[i]，饱和度 mix(1,saturation,.5)
- * 由调用方写入 u_saturation；星芒沿两条对角线采样 highPass
- * （u_starTexture），指数衰减，强度随 amount 缩放——近似
- * convolutionSrcFrag 的对角星芒核（exp(−length(rot×vec2(1,20))×60)×300
- * 等项），日志标明偏差。
- */
-const BLOOM_COMPOSITE_FRAG = /* glsl */ `
-varying vec2 v_uv;
-uniform sampler2D u_texture;
-uniform float u_saturation;
-uniform sampler2D u_blurTexture0;
-uniform sampler2D u_blurTexture1;
-uniform sampler2D u_blurTexture2;
-uniform sampler2D u_blurTexture3;
-uniform sampler2D u_blurTexture4;
-uniform float u_bloomWeights[5];
-uniform sampler2D u_starTexture;
-uniform float u_starStrength;
 uniform vec2 u_texelSize;
-float rand(vec2 co) {
-  return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);
-}
-vec3 dithering(vec3 color) {
-  float grid_position = rand(gl_FragCoord.xy);
-  vec3 dither_shift_RGB = vec3(0.25 / 255.0, -0.25 / 255.0, 0.25 / 255.0);
-  dither_shift_RGB = mix(2.0 * dither_shift_RGB, -2.0 * dither_shift_RGB, grid_position);
-  return color + dither_shift_RGB;
-}
-vec3 starStreak(vec2 dir) {
-  vec3 sum = vec3(0.0);
-  float weightSum = 0.0;
-  for (int i = 1; i <= 16; i++) {
-    float t = float(i);
-    float w = exp(-t * 0.35);
-    vec2 offset = dir * t * u_texelSize * 2.0;
-    sum += (texture2D(u_starTexture, v_uv + offset).rgb +
-            texture2D(u_starTexture, v_uv - offset).rgb) * w;
-    weightSum += 2.0 * w;
-  }
-  return sum / weightSum;
-}
+uniform float u_subtransformSize;
+uniform float u_normalization;
+uniform bool u_isForward;
+const float TWOPI = 6.283185307179586;
 void main() {
-  vec4 c = texture2D(u_texture, v_uv);
-  gl_FragColor = c + (
-    u_bloomWeights[0] * texture2D(u_blurTexture0, v_uv) +
-    u_bloomWeights[1] * texture2D(u_blurTexture1, v_uv) +
-    u_bloomWeights[2] * texture2D(u_blurTexture2, v_uv) +
-    u_bloomWeights[3] * texture2D(u_blurTexture3, v_uv) +
-    u_bloomWeights[4] * texture2D(u_blurTexture4, v_uv)
-  );
-  gl_FragColor.rgb += (starStreak(normalize(vec2(1.0, 1.0))) +
-                       starStreak(normalize(vec2(1.0, -1.0)))) * u_starStrength;
+  #ifdef HORIZTONAL
+  float index = gl_FragCoord.x - 0.5;
+  #else
+  float index = gl_FragCoord.y - 0.5;
+  #endif
+  float evenIndex =
+    floor(index / u_subtransformSize) * (u_subtransformSize * 0.5) +
+    mod(index, u_subtransformSize * 0.5);
+  #ifdef HORIZTONAL
+  vec2 evenPos = vec2(evenIndex, gl_FragCoord.y) * u_texelSize;
+  vec2 oddPos = evenPos + vec2(0.5, 0.0);
+  #else
+  vec2 evenPos = vec2(gl_FragCoord.x, evenIndex) * u_texelSize;
+  vec2 oddPos = evenPos + vec2(0.0, 0.5);
+  #endif
+  vec4 even = texture2D(u_texture, evenPos);
+  vec4 odd = texture2D(u_texture, oddPos);
+  float twiddleArgument = (u_isForward ? TWOPI : -TWOPI) * (index / u_subtransformSize);
+  vec2 twiddle = vec2(cos(twiddleArgument), sin(twiddleArgument));
+  gl_FragColor =
+    (even + vec4(twiddle.x * odd.xy - twiddle.y * odd.zw,
+                 twiddle.y * odd.xy + twiddle.x * odd.zw)) * u_normalization;
+}
+`
+
+/** convolutionSrcFrag：多指数衰减 + 十字/对角星芒核（中心经 fract 回绕）。 */
+const CONVOLUTION_SRC_FRAG = /* glsl */ `
+uniform vec2 u_aspect;
+varying vec2 v_uv;
+void main() {
+  vec2 toCenter = (fract(v_uv + 0.5) - 0.5) * u_aspect;
+  vec2 rotToCenter =
+    mat2(0.7071067811865476, -0.7071067811865476,
+         0.7071067811865476, 0.7071067811865476) * toCenter;
+  float res =
+    exp(-length(toCenter) * 1.0) * 0.05 +
+    exp(-length(toCenter) * 7.5) * 0.5 +
+    exp(-length(toCenter) * 25.0) * 1.0 +
+    exp(-length(toCenter * vec2(1.0, 10.0)) * 30.0) * 20.0 +
+    exp(-length(toCenter * vec2(1.0, 20.0)) * 60.0) * 300.0 +
+    exp(-length(toCenter * vec2(10.0, 1.0)) * 30.0) * 20.0 +
+    exp(-length(toCenter * vec2(20.0, 1.0)) * 60.0) * 300.0 +
+    exp(-length(rotToCenter * vec2(1.0, 8.0)) * 37.5) * 12.0 +
+    exp(-length(rotToCenter * vec2(1.0, 20.0)) * 75.0) * 300.0 +
+    exp(-length(rotToCenter * vec2(20.0, 1.0)) * 75.0) * 300.0;
+  gl_FragColor = vec4(res, res, 0.0, 0.0);
+}
+`
+
+/** convolutionMixFrag：频域复数乘法。 */
+const CONVOLUTION_MIX_FRAG = /* glsl */ `
+uniform sampler2D u_texture;
+uniform sampler2D u_kernelTexture;
+varying vec2 v_uv;
+void main() {
+  vec4 a = texture2D(u_texture, v_uv);
+  vec4 b = texture2D(u_kernelTexture, v_uv);
+  gl_FragColor = vec4(a.xy * b.xy - a.zw * b.zw, a.xy * b.zw + a.zw * b.xy);
+}
+`
+
+/** convolutionCacheFrag：输出增益 + saturation（直接作用于 bloom）。 */
+const CONVOLUTION_CACHE_FRAG = /* glsl */ `
+uniform sampler2D u_texture;
+uniform float u_amount;
+uniform float u_saturation;
+varying vec2 v_uv;
+void main() {
+  gl_FragColor = texture2D(u_texture, v_uv) * u_amount;
   gl_FragColor.rgb = mix(
     vec3(dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114))),
     gl_FragColor.rgb,
     u_saturation
   );
+}
+`
+
+/** convolutionFrag：场景 + 卷积 bloom（bloom UV 按 buffer 收缩）+ dither。 */
+const CONVOLUTION_COMPOSITE_FRAG = /* glsl */ `
+uniform sampler2D u_texture;
+uniform sampler2D u_bloomTexture;
+uniform float u_convolutionBuffer;
+varying vec2 v_uv;
+float rand(vec2 co) {
+  return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);
+}
+vec3 dithering(vec3 color) {
+  float gridPosition = rand(gl_FragCoord.xy);
+  vec3 shift = vec3(0.25 / 255.0, -0.25 / 255.0, 0.25 / 255.0);
+  shift = mix(2.0 * shift, -2.0 * shift, gridPosition);
+  return color + shift;
+}
+void main() {
+  vec4 c = texture2D(u_texture, v_uv);
+  vec2 bloomUv = (v_uv - 0.5) / (1.0 + u_convolutionBuffer) + 0.5;
+  gl_FragColor = c + texture2D(u_bloomTexture, bloomUv);
   gl_FragColor.rgb = dithering(gl_FragColor.rgb);
   gl_FragColor.a = 1.0;
 }
@@ -250,14 +269,52 @@ void main() {
 }
 `
 
-const makeRenderTarget = (width = 1, height = 1): THREE.WebGLRenderTarget =>
-  new THREE.WebGLRenderTarget(width, height, {
-    type: THREE.HalfFloatType,
+/**
+ * 场景链 RT 类型（原版 fboHelper.createRenderTarget 默认
+ * UnsignedByteType）：RGB 与 alpha 掩码都被钳在 0..1，黑隧道
+ * 反馈环路因此有界。highPass/FFT 内部才用 HalfFloatType。
+ */
+export const GOAL_SCENE_RT_TYPE = THREE.UnsignedByteType
+export const GOAL_FFT_RT_TYPE = THREE.HalfFloatType
+/** 原版 Bloom.convolutionBuffer。 */
+export const GOAL_CONVOLUTION_BUFFER = 0.1
+
+const makeRenderTarget = (
+  type: THREE.TextureDataType = GOAL_SCENE_RT_TYPE
+): THREE.WebGLRenderTarget =>
+  new THREE.WebGLRenderTarget(1, 1, {
+    type,
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     depthBuffer: false,
     stencilBuffer: false
   })
+
+const powerTwoCeiling = (value: number): number => {
+  const base = Math.ceil(Math.log2(Math.max(1, value)))
+  return 2 ** base
+}
+
+/** 原版 setPostprocessing 卷积尺寸：powerTwoCeiling(size / 2) >> 1。 */
+export function goalConvolutionSize(
+  width: number,
+  height: number
+): { width: number; height: number } {
+  return {
+    width: Math.max(1, powerTwoCeiling(width / 2) >> 1),
+    height: Math.max(1, powerTwoCeiling(height / 2) >> 1)
+  }
+}
+
+/** 原版 FFT 输出增益：amount×1024 / ceil(log2(w×h))⁴ × 0.85。 */
+export function goalConvolutionGain(
+  amount: number,
+  fftWidth: number,
+  fftHeight: number
+): number {
+  const base = Math.ceil(Math.log2(Math.max(2, fftWidth * fftHeight)))
+  return ((amount * 1024) / base ** 4) * 0.85
+}
 
 export interface GoalOverlayPasses {
   /** PreUfx 场景（遮罩 + 玻璃 + 可能的掉落宇航员组）。 */
@@ -284,7 +341,11 @@ export class GoalPostPipeline {
   private readonly copyMaterial: THREE.ShaderMaterial
   private readonly efxMaterial: THREE.ShaderMaterial
   private readonly highPassMaterial: THREE.ShaderMaterial
-  private readonly blurMaterials: THREE.ShaderMaterial[] = []
+  private readonly fftHorizontalMaterial: THREE.ShaderMaterial
+  private readonly fftVerticalMaterial: THREE.ShaderMaterial
+  private readonly convolutionSrcMaterial: THREE.ShaderMaterial
+  private readonly convolutionMixMaterial: THREE.ShaderMaterial
+  private readonly convolutionCacheMaterial: THREE.ShaderMaterial
   private readonly compositeMaterial: THREE.ShaderMaterial
   private readonly blur9Material: THREE.ShaderMaterial
 
@@ -293,7 +354,7 @@ export class GoalPostPipeline {
   private compositeRT = makeRenderTarget()
   /** PreUfx 合成目标（扭曲 pass 的输入）；带 depth 供 overlay 三子 pass。 */
   private finalRT = new THREE.WebGLRenderTarget(1, 1, {
-    type: THREE.HalfFloatType,
+    type: GOAL_SCENE_RT_TYPE,
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     depthBuffer: true,
@@ -301,11 +362,16 @@ export class GoalPostPipeline {
   })
   /** 全站鼠标 ScreenPaint（本段 context 内一份 paint RT）。 */
   private readonly screenPaint = new ScreenPaintPass()
-  private highPassRT = makeRenderTarget()
-  private readonly blurHorizontal: THREE.WebGLRenderTarget[] = []
-  private readonly blurVertical: THREE.WebGLRenderTarget[] = []
+  private highPassRT = makeRenderTarget(GOAL_FFT_RT_TYPE)
+  private fftSrcRT = makeRenderTarget(GOAL_FFT_RT_TYPE)
+  private fftCacheRT1 = makeRenderTarget(GOAL_FFT_RT_TYPE)
+  private fftCacheRT2 = makeRenderTarget(GOAL_FFT_RT_TYPE)
+  /** 原版 fftBloomOutCacheRT 为默认 byte RT，bloom 输出先钳 0..1。 */
+  private bloomOutRT = makeRenderTarget()
   private width = 1
   private height = 1
+  private fftWidth = 1
+  private fftHeight = 1
 
   private readonly projectionViewMatrix = new THREE.Matrix4()
   private readonly prevProjectionViewMatrix = new THREE.Matrix4()
@@ -320,7 +386,7 @@ export class GoalPostPipeline {
     const depthTexture = new THREE.DepthTexture(1, 1)
     depthTexture.type = THREE.UnsignedInt248Type
     this.sceneRT = new THREE.WebGLRenderTarget(1, 1, {
-      type: THREE.HalfFloatType,
+      type: GOAL_SCENE_RT_TYPE,
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       depthBuffer: true,
@@ -350,6 +416,7 @@ export class GoalPostPipeline {
       u_luminosityThreshold: { value: 0 },
       u_smoothWidth: { value: 0 },
       u_amount: { value: 1 },
+      u_convolutionBuffer: { value: GOAL_CONVOLUTION_BUFFER },
       u_texelSize: { value: new THREE.Vector2(1, 1) },
       u_aspect: { value: new THREE.Vector2(1, 1) },
       u_haloWidth: { value: 0.6 },
@@ -358,31 +425,33 @@ export class GoalPostPipeline {
       u_haloMaskInner: { value: 0.3 },
       u_haloMaskOuter: { value: 0.5 }
     })
-    for (let i = 0; i < 5; i += 1) {
-      const kernel = 3 + i * 2
-      const material = fsMaterial(GAUSSIAN_BLUR_FRAG, {
-        u_texture: { value: null },
-        u_resolution: { value: new THREE.Vector2(1, 1) },
-        u_direction: { value: new THREE.Vector2(1, 0) }
-      })
-      material.defines.KERNEL_RADIUS = String(kernel)
-      material.defines.SIGMA = String(kernel)
-      this.blurMaterials.push(material)
-      this.blurHorizontal.push(makeRenderTarget())
-      this.blurVertical.push(makeRenderTarget())
-    }
-    this.compositeMaterial = fsMaterial(BLOOM_COMPOSITE_FRAG, {
+    // FFT 横/纵材质共用同一 uniforms 对象（原版同），只差 define。
+    const fftUniforms: Record<string, THREE.IUniform> = {
       u_texture: { value: null },
-      u_saturation: { value: 1 },
-      u_blurTexture0: { value: null },
-      u_blurTexture1: { value: null },
-      u_blurTexture2: { value: null },
-      u_blurTexture3: { value: null },
-      u_blurTexture4: { value: null },
-      u_bloomWeights: { value: [0, 0, 0, 0, 0] },
-      u_starTexture: { value: null },
-      u_starStrength: { value: 0 },
-      u_texelSize: { value: new THREE.Vector2(1, 1) }
+      u_texelSize: { value: new THREE.Vector2(1, 1) },
+      u_subtransformSize: { value: 0 },
+      u_normalization: { value: 0 },
+      u_isForward: { value: true }
+    }
+    this.fftHorizontalMaterial = fsMaterial(FFT_FRAG, fftUniforms)
+    this.fftHorizontalMaterial.defines.HORIZTONAL = '1'
+    this.fftVerticalMaterial = fsMaterial(FFT_FRAG, fftUniforms)
+    this.convolutionSrcMaterial = fsMaterial(CONVOLUTION_SRC_FRAG, {
+      u_aspect: { value: new THREE.Vector2(1, 1) }
+    })
+    this.convolutionMixMaterial = fsMaterial(CONVOLUTION_MIX_FRAG, {
+      u_texture: { value: null },
+      u_kernelTexture: { value: this.fftSrcRT.texture }
+    })
+    this.convolutionCacheMaterial = fsMaterial(CONVOLUTION_CACHE_FRAG, {
+      u_texture: { value: null },
+      u_amount: { value: 0 },
+      u_saturation: { value: 1 }
+    })
+    this.compositeMaterial = fsMaterial(CONVOLUTION_COMPOSITE_FRAG, {
+      u_texture: { value: null },
+      u_bloomTexture: { value: this.bloomOutRT.texture },
+      u_convolutionBuffer: { value: GOAL_CONVOLUTION_BUFFER }
     })
     this.blur9Material = fsMaterial(BLUR9_FRAG, {
       u_texture: { value: null },
@@ -406,15 +475,63 @@ export class GoalPostPipeline {
     this.compositeRT.setSize(w, h)
     this.finalRT.setSize(w, h)
     this.screenPaint.resize(w, h)
-    let levelW = Math.ceil(w / 2)
-    let levelH = Math.ceil(h / 2)
-    this.highPassRT.setSize(levelW, levelH)
-    for (let i = 0; i < 5; i += 1) {
-      this.blurHorizontal[i].setSize(levelW, levelH)
-      this.blurVertical[i].setSize(levelW, levelH)
-      this.blurMaterials[i].uniforms.u_resolution.value.set(levelW, levelH)
-      levelW = Math.ceil(levelW / 2)
-      levelH = Math.ceil(levelH / 2)
+    const fft = goalConvolutionSize(w, h)
+    this.highPassRT.setSize(fft.width, fft.height)
+    if (fft.width !== this.fftWidth || fft.height !== this.fftHeight) {
+      this.fftWidth = fft.width
+      this.fftHeight = fft.height
+      this.fftSrcRT.setSize(fft.width, fft.height)
+      this.fftCacheRT1.setSize(fft.width, fft.height)
+      this.fftCacheRT2.setSize(fft.width, fft.height)
+      this.bloomOutRT.setSize(fft.width, fft.height)
+      // 核只随尺寸重建：src → FFT(forward) 存入 fftSrcRT（原版同）。
+      const aspectScale = h / Math.max(w, h)
+      this.convolutionSrcMaterial.uniforms.u_aspect.value.set(
+        (w / h) * aspectScale,
+        aspectScale
+      )
+      this.renderFs(this.convolutionSrcMaterial, this.fftCacheRT1)
+      this.renderFFT(this.fftCacheRT1, this.fftSrcRT, true)
+      this.convolutionMixMaterial.uniforms.u_kernelTexture.value = this.fftSrcRT.texture
+      this.compositeMaterial.uniforms.u_bloomTexture.value = this.bloomOutRT.texture
+    }
+  }
+
+  /**
+   * 原版 renderFFT：横向 log2(w) 遍 + 纵向 log2(h) 遍蝶形，
+   * 第一遍 normalization=1/sqrt(w×h)，其后为 1；总遍数为偶数时
+   * 结果落在输入 RT，copy 回输出 RT。
+   */
+  private renderFFT(
+    input: THREE.WebGLRenderTarget,
+    output: THREE.WebGLRenderTarget,
+    forward: boolean
+  ): void {
+    const w = input.width
+    const h = input.height
+    const horizontalPasses = Math.round(Math.log2(w))
+    const verticalPasses = Math.round(Math.log2(h))
+    const totalPasses = horizontalPasses + verticalPasses
+    const uniforms = this.fftHorizontalMaterial.uniforms
+    let source = input
+    let target = output
+    for (let pass = 0; pass < totalPasses; pass += 1) {
+      const horizontal = pass < horizontalPasses
+      uniforms.u_texture.value = source.texture
+      uniforms.u_normalization.value = pass === 0 ? 1 / Math.sqrt(w * h) : 1
+      uniforms.u_isForward.value = forward
+      uniforms.u_texelSize.value.set(1 / w, 1 / h)
+      uniforms.u_subtransformSize.value = 2 ** ((horizontal ? pass : pass - horizontalPasses) + 1)
+      this.renderFs(
+        horizontal ? this.fftHorizontalMaterial : this.fftVerticalMaterial,
+        target
+      )
+      const swap = source
+      source = target
+      target = swap
+    }
+    if (totalPasses % 2 === 0) {
+      this.copyTexture(source.texture, target)
     }
   }
 
@@ -498,10 +615,11 @@ export class GoalPostPipeline {
   private renderBloom(fromTexture: THREE.Texture, params: GoalPostParams): void {
     const w = this.width
     const h = this.height
-    // highPass：alpha 掩码 × highPassMultiplier（非卷积 ×1.5）+ halo。
+    // highPass：alpha 掩码 × highPassMultiplier（卷积模式 =1）+ halo。
     const hp = this.highPassMaterial
     hp.uniforms.u_texture.value = fromTexture
-    hp.uniforms.u_amount.value = 1.5
+    hp.uniforms.u_amount.value = 1
+    hp.uniforms.u_convolutionBuffer.value = GOAL_CONVOLUTION_BUFFER
     hp.uniforms.u_haloWidth.value = params.haloWidth
     hp.uniforms.u_haloRGBShift.value = params.haloRGBShift * w
     hp.uniforms.u_haloStrength.value = params.haloStrength
@@ -517,31 +635,26 @@ export class GoalPostPipeline {
       hp.needsUpdate = true
     }
     this.renderFs(hp, this.highPassRT)
-    // 5 级高斯金字塔（原版移动路径）。
-    let source: THREE.WebGLRenderTarget = this.highPassRT
-    for (let i = 0; i < 5; i += 1) {
-      const material = this.blurMaterials[i]
-      material.uniforms.u_texture.value = source.texture
-      material.uniforms.u_direction.value.set(1, 0)
-      this.renderFs(material, this.blurHorizontal[i])
-      material.uniforms.u_texture.value = this.blurHorizontal[i].texture
-      material.uniforms.u_direction.value.set(0, 1)
-      this.renderFs(material, this.blurVertical[i])
-      source = this.blurVertical[i]
-    }
+    // FFT 卷积：highPass → 频域 × 核 → 逆变换 → 增益/饱和度缓存。
+    this.copyTexture(this.highPassRT.texture, this.fftCacheRT1)
+    this.renderFFT(this.fftCacheRT1, this.fftCacheRT2, true)
+    this.convolutionMixMaterial.uniforms.u_texture.value = this.fftCacheRT2.texture
+    this.convolutionMixMaterial.uniforms.u_kernelTexture.value = this.fftSrcRT.texture
+    this.renderFs(this.convolutionMixMaterial, this.fftCacheRT1)
+    this.renderFFT(this.fftCacheRT1, this.fftCacheRT2, false)
+    const cache = this.convolutionCacheMaterial
+    cache.uniforms.u_texture.value = this.fftCacheRT2.texture
+    cache.uniforms.u_amount.value = goalConvolutionGain(
+      params.bloomAmount,
+      this.fftWidth,
+      this.fftHeight
+    )
+    cache.uniforms.u_saturation.value = params.bloomSaturation
+    this.renderFs(cache, this.bloomOutRT)
     const composite = this.compositeMaterial
     composite.uniforms.u_texture.value = fromTexture
-    composite.uniforms.u_saturation.value = 1 + (params.bloomSaturation - 1) * 0.5
-    for (let i = 0; i < 5; i += 1) {
-      composite.uniforms[`u_blurTexture${i}`].value = this.blurVertical[i].texture
-      const f = (5 - i) / 5
-      composite.uniforms.u_bloomWeights.value[i] =
-        (params.bloomAmount * 0.35 * f) / Math.pow(2, 5 - i - 1)
-    }
-    composite.uniforms.u_starTexture.value = this.highPassRT.texture
-    // 星芒强度：随 amount 缩放的小量（卷积核星芒项的近似，见文件头）。
-    composite.uniforms.u_starStrength.value = params.bloomAmount * 0.0014
-    composite.uniforms.u_texelSize.value.set(1 / w, 1 / h)
+    composite.uniforms.u_bloomTexture.value = this.bloomOutRT.texture
+    composite.uniforms.u_convolutionBuffer.value = GOAL_CONVOLUTION_BUFFER
     this.renderFs(composite, this.compositeRT)
   }
 
@@ -628,14 +741,21 @@ export class GoalPostPipeline {
     this.finalRT.dispose()
     this.screenPaint.dispose()
     this.highPassRT.dispose()
-    for (const rt of [...this.blurHorizontal, ...this.blurVertical]) rt.dispose()
+    this.fftSrcRT.dispose()
+    this.fftCacheRT1.dispose()
+    this.fftCacheRT2.dispose()
+    this.bloomOutRT.dispose()
     for (const material of [
       this.copyMaterial,
       this.efxMaterial,
       this.highPassMaterial,
+      this.fftHorizontalMaterial,
+      this.fftVerticalMaterial,
+      this.convolutionSrcMaterial,
+      this.convolutionMixMaterial,
+      this.convolutionCacheMaterial,
       this.compositeMaterial,
-      this.blur9Material,
-      ...this.blurMaterials
+      this.blur9Material
     ]) {
       material.dispose()
     }
