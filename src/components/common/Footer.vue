@@ -80,14 +80,21 @@ const city = computed(() => contact.location.replace(/^中国[，,]\s*/, ''))
 /* Footer — 纯白收尾屏，12 列贴边，无盒无徽章 */
 
 .sf {
+  /* 末屏上半：撑满蓝块之外的剩余高度，顶距避开固定页眉 */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   background: var(--color-white);
   color: var(--color-black);
-  padding: calc(var(--base-padding-y) * 2) var(--base-padding-x) var(--base-padding-y);
+  padding: calc(var(--us-header-height, 4.5rem) + var(--base-padding-y))
+    var(--base-padding-x) var(--base-padding-y);
 }
 
 .sf__grid {
+  flex: 1;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto auto auto 1fr;
   column-gap: var(--grid-gap);
 }
 
@@ -177,6 +184,7 @@ const city = computed(() => contact.location.replace(/^中国[，,]\s*/, ''))
 
 .sf__row {
   grid-column: 1 / span 12;
+  align-self: end;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

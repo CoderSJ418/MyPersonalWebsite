@@ -22,8 +22,14 @@
         </Suspense>
       </RouterView>
     </main>
-    <EndOfPageTurn :wipe-active="wipePhase !== 'idle'" :preloader-visible="showPreloader" />
-    <Footer />
+    <!-- 末屏：页脚在上、蓝色“下一页”块在下，合成为恰好一屏。
+         旧顺序（蓝块在页脚上方）滚到底时蓝块文字已滚出屏、只剩
+         一条蓝带压在页脚上方，且可见比不足 55% 使自动翻页守卫
+         永不触发。 -->
+    <div class="site-end">
+      <Footer />
+      <EndOfPageTurn :wipe-active="wipePhase !== 'idle'" :preloader-visible="showPreloader" />
+    </div>
     <ContactCTA />
     <ScrollProgress v-if="showScrollProgress" />
     <PrivacyPreferences />
@@ -33,8 +39,7 @@
       不要把哨兵直接 Teleport 到 #app——实测 Vue 会把它插到 #app 第一个
       子节点（落在页顶，永不武装，见 page-turn LOG §8）。专用容器内只有
       哨兵一个子节点，插前插后都在页底。 -->
-    <div id="page-turn-sentinel-target" aria-hidden="true"></div>
-  </div>
+    <div id="page-turn-sentinel-target" aria-hidden="true"></div>  </div>
 </template>
 
 <script setup lang="ts">
@@ -92,11 +97,30 @@ onUnmounted(() => clearTimeout(scrollProgressTimer))
   color: var(--color-black);
 }
 
+/* 末屏合成一屏：页脚撑满剩余高度，蓝块完整露出在屏底 */
+.site-end {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 813px) {
+  .site-end {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+}
+
+/* 哨兵容器不占流内高度：哨兵绝对定位叠在页底（蓝块底部内边距区），
+   否则末屏被顶出 16px、蓝块下方露一条浅色带。 */
+#page-turn-sentinel-target {
+  position: relative;
+  height: 0;
+}
+
 .route-fade-enter-active,
 .route-fade-leave-active {
   transition: opacity 180ms ease;
 }
-
 .route-fade-enter-from,
 .route-fade-leave-to {
   opacity: 0;

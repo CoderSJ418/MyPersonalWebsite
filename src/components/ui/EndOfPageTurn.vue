@@ -1,12 +1,15 @@
 <!--
   EndOfPageTurn — 滚到底转页（DOM 降级版，不接管滚动），全局挂载在
-  App.vue 的 </main> 与 <Footer/> 之间；哨兵 Teleport 到 App.vue
-  末尾专用容器 #page-turn-sentinel-target（页面最底部）。
+  App.vue 末屏容器内、<Footer/> 之后（页脚在上、蓝块在下合成一屏）；
+  哨兵 Teleport 到 App.vue 末尾专用容器 #page-turn-sentinel-target
+  （页面最底部）。
 
   v6 重做（2026-12-22 页尾误触 + 死空白）：提示不再是武装后才
   展开的细条（footer 未及可读就跳页、展开还顶布局），而是常驻的
-  整幅“下一页”大块——纯蓝平涂、8vw 路由名、整块可点，与页脚
-  一起填满末屏。武装只改变箭头与提示文案，不改变高度。
+  整幅“下一页”大块——纯蓝平涂、路由名大字、整块可点。
+  v9 重排（2026-12-23 用户反馈）：蓝块原在页脚上方，滚到底只剩
+  一条蓝带压屏、文字滚出且可见比不足守卫阈值；改到页脚之下，
+  与页脚合成恰好一屏的末屏，蓝块完整露出。
   自动转页须先静置 900ms，再累计 360px 故意 overscroll
   （useEndOfPageTurn 状态机），连续滚动惯性永远攒不满。
 
@@ -51,7 +54,7 @@
       ref="sentinelRef"
       data-testid="page-turn-sentinel"
       aria-hidden="true"
-      class="h-4 w-full"
+      class="page-turn-sentinel h-4 w-full"
     />
   </Teleport>
 </template>
@@ -207,6 +210,14 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* 哨兵叠在页底之上，不占流内高度（容器 height:0，见 App.vue） */
+.page-turn-sentinel {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+}
+
 /* 整幅纯蓝平涂（体系内章节色），12 列贴边、vw 量级，不做卡片。 */
 .page-turn {
   background: var(--color-blue, #1a2ffb);
@@ -216,16 +227,19 @@ onUnmounted(() => {
 .page-turn__link {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto 1fr auto;
   column-gap: var(--grid-gap, 2vw);
-  align-content: space-between;
-  min-height: clamp(18rem, 36vh, 26rem);
-  padding: var(--base-padding-y, 4vw) var(--base-padding-x, 5vw);
+  align-content: stretch;
+  /* 末屏下半预算：与页脚合成为一屏，蓝块文字完整露出 */
+  min-height: clamp(15rem, 28dvh, 22rem);
+  padding: clamp(1.5rem, 3dvh, 2.5rem) var(--base-padding-x, 5vw);
   color: inherit;
   text-decoration: none;
 }
 
 .page-turn__label {
   grid-column: 1 / span 6;
+  grid-row: 1;
   font-size: max(0.9vw, 0.8125rem);
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -234,8 +248,10 @@ onUnmounted(() => {
 
 .page-turn__name {
   grid-column: 1 / span 12;
+  grid-row: 3;
+  align-self: end;
   margin-left: -0.06em;
-  font-size: max(8vw, 3rem);
+  font-size: max(6vw, 2.75rem);
   font-weight: 400;
   line-height: 0.95;
   letter-spacing: -0.02em;
@@ -254,6 +270,7 @@ onUnmounted(() => {
 
 .page-turn__hint {
   grid-column: 7 / span 6;
+  grid-row: 1;
   justify-self: end;
   font-size: max(0.9vw, 0.8125rem);
   font-weight: 400;
@@ -276,7 +293,9 @@ onUnmounted(() => {
 
   .page-turn__hint {
     grid-column: 1 / span 12;
+    grid-row: 2;
     justify-self: start;
+    align-self: start;
     text-align: left;
   }
 }
